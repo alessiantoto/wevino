@@ -1,0 +1,44 @@
+﻿[
+    {
+        "region":  "bordeaux",
+        "file":  "File:Château Lafite Rothschild, Pauillac, France (48029770801).jpg",
+        "artist":  "Gilles Messian from Paris, France",
+        "license":  "CC BY 2.0",
+        "page":  "https://commons.wikimedia.org/wiki/File:Ch%C3%A2teau_Lafite_Rothschild,_Pauillac,_France_(48029770801).jpg"
+    },
+    {
+        "region":  "bourgogne",
+        "file":  "Meursault,Burgundy.jpg",
+        "artist":  "Original uploader was Gavin Sherry (talk); uploaded to the French language Wikipedia by BoLingua.",
+        "license":  "Public domain",
+        "page":  "https://commons.wikimedia.org/wiki/File:Meursault,Burgundy.jpg"
+    },
+    {
+        "region":  "loire",
+        "file":  "Toits de Sancerre et coteaux.jpg",
+        "artist":  "Cjp24",
+        "license":  "CC BY-SA 4.0",
+        "page":  "https://commons.wikimedia.org/wiki/File:Toits_de_Sancerre_et_coteaux.jpg"
+    },
+    {
+        "region":  "italie",
+        "file":  "Barolo Village (163795471).jpeg",
+        "artist":  "Bruno Sulis",
+        "license":  "CC0",
+        "page":  "https://commons.wikimedia.org/wiki/File:Barolo_Village_(163795471).jpeg"
+    },
+    {
+        "region":  "rhone",
+        "file":  "Chateauneuf du Pape, Southern France (7179088644).jpg",
+        "artist":  "Larry from Charlottetown, PEI, Canada",
+        "license":  "CC BY 2.0",
+        "page":  "https://commons.wikimedia.org/wiki/File:Chateauneuf_du_Pape,_Southern_France_(7179088644).jpg"
+    },
+    {
+        "region":  "espagne",
+        "file":  "Vinyes del Priorat, Gratallops..jpg",
+        "artist":  "Angela Llop",
+        "license":  "CC BY-SA 2.0",
+        "page":  "https://commons.wikimedia.org/wiki/File:Vinyes_del_Priorat,_Gratallops..jpg"
+    }
+]

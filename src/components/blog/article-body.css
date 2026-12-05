@@ -1,0 +1,315 @@
+@reference "../../app/globals.css";
+
+/* ───────────────────────────────────────────────────────────────
+   WeVino Journal Article Body — Limestone, Burgundy & Gold
+   Classes (.callout, .stats, .verdict, .tbl, .toc, .proscons, .chips, details.faq)
+   are preserved for rich HTML editorial content.
+   ─────────────────────────────────────────────────────────────── */
+
+.article-body {
+  @apply max-w-full text-base leading-[1.78] text-[#2D2225] wrap-break-word sm:text-[17px];
+}
+
+.article-body > div > :first-child {
+  @apply mt-0;
+}
+
+/* Editorial Headings (Lora via --font-cormorant) */
+.article-body h2 {
+  font-family: var(--font-cormorant), Georgia, serif;
+  @apply mt-[2.4em] mb-3.5 scroll-mt-24 border-l-4 border-[#5E1724] pl-3.5 text-[1.5rem] leading-tight font-bold tracking-tight text-[#190D10] sm:text-[1.75rem];
+}
+.article-body h3 {
+  font-family: var(--font-cormorant), Georgia, serif;
+  @apply mt-8 mb-2 text-[1.18rem] leading-snug font-bold text-[#190D10] sm:text-[1.3rem];
+}
+.article-body p {
+  @apply mb-5;
+}
+.article-body strong {
+  @apply font-bold text-[#190D10];
+}
+
+.article-body a:not([class]) {
+  @apply font-bold text-[#5E1724] underline decoration-[#C8A253]/65 underline-offset-[3px] transition-colors hover:text-[#3D0E17] hover:decoration-[#5E1724];
+}
+
+/* Lists */
+.article-body ul,
+.article-body ol {
+  @apply mb-5 list-none p-0;
+}
+.article-body ul > li {
+  @apply relative my-2 pl-6;
+}
+.article-body ul > li::before {
+  content: '';
+  @apply absolute top-[0.72em] left-[0.2em] size-[7px] rounded-full bg-[#C8A253];
+}
+.article-body ol {
+  counter-reset: ab-ol;
+}
+.article-body ol > li {
+  counter-increment: ab-ol;
+  @apply relative my-3 pl-10;
+}
+.article-body ol > li::before {
+  content: counter(ab-ol);
+  @apply absolute top-[0.15em] left-0 flex size-7 items-center justify-center rounded-full bg-[#5E1724] text-[0.78em] font-extrabold text-[#FAF6F0];
+}
+
+/* Blockquote & Divider */
+.article-body blockquote {
+  font-family: var(--font-cormorant), Georgia, serif;
+  @apply my-8 rounded-r-2xl border-l-4 border-[#C8A253] bg-[#F3ECE0] px-5 py-5 text-[1.12em] text-[#190D10] italic;
+}
+.article-body blockquote p:last-child {
+  @apply mb-0;
+}
+.article-body hr {
+  @apply my-10 h-px border-0 bg-[#5E1724]/15;
+}
+
+/* Figures */
+.article-body figure.fig {
+  @apply my-8;
+}
+.article-body figure.fig img {
+  @apply block h-auto w-full rounded-2xl border border-[#E6DDD0];
+}
+.article-body figure.fig figcaption {
+  @apply mt-2 text-center text-[0.78rem] text-[#66585B];
+}
+
+/* Table of Contents */
+.article-body .toc {
+  @apply mb-9 overflow-hidden rounded-2xl border border-[#5E1724]/15 bg-white shadow-2xs;
+}
+.article-body .toc summary {
+  @apply flex cursor-pointer list-none items-center gap-2 bg-[#F3ECE0] px-4 py-3.5 text-[0.78rem] font-extrabold tracking-widest text-[#5E1724] uppercase;
+}
+.article-body .toc summary::-webkit-details-marker {
+  display: none;
+}
+.article-body .toc ol {
+  @apply m-0 px-4 pt-3 pb-4;
+}
+.article-body .toc ol > li {
+  @apply my-1 pl-9 text-[0.93rem] leading-normal;
+}
+.article-body .toc ol > li::before {
+  @apply top-[0.12em] size-6 bg-[#5E1724]/10 text-[0.72em] text-[#5E1724];
+}
+.article-body .toc a {
+  @apply font-semibold text-[#2D2225] no-underline hover:text-[#5E1724];
+}
+
+/* Responsive Tables (cards on mobile, zero horizontal overflow) */
+.article-body .tbl-wrap {
+  @apply my-8 overflow-hidden rounded-2xl border border-[#E6DDD0] bg-white shadow-xs max-sm:overflow-visible max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none;
+}
+.article-body .tbl-wrap .tbl-wrap {
+  @apply my-0 border-0 rounded-none shadow-none bg-transparent;
+}
+.article-body table.tbl {
+  @apply w-full border-collapse text-[0.9rem] leading-normal;
+}
+.article-body table.tbl thead th {
+  @apply bg-[#5E1724] px-4 py-3 text-left text-[0.72rem] font-extrabold tracking-wider text-[#FAF6F0] uppercase;
+}
+.article-body table.tbl tbody td {
+  @apply border-t border-[#E6DDD0] px-4 py-3 align-top text-[#2D2225];
+}
+.article-body table.tbl tbody tr:nth-child(even) td {
+  @apply bg-[#FAF6F0]/75;
+}
+.article-body table.tbl tbody tr:hover td {
+  @apply bg-[#F3ECE0]/60;
+}
+.article-body table.tbl tbody td:first-child {
+  @apply font-bold text-[#190D10];
+}
+.article-body table.tbl .good {
+  @apply font-extrabold text-[#176B4A];
+}
+.article-body table.tbl .bad {
+  @apply font-extrabold text-[#9A3412];
+}
+
+@media (max-width: 640px) {
+  .article-body table.tbl,
+  .article-body table.tbl tbody,
+  .article-body table.tbl tr,
+  .article-body table.tbl td {
+    @apply block w-full;
+  }
+  .article-body table.tbl thead {
+    @apply hidden;
+  }
+  .article-body table.tbl tbody tr {
+    @apply mb-3 overflow-hidden rounded-2xl border border-[#E6DDD0] bg-white shadow-2xs;
+  }
+  .article-body table.tbl tbody td,
+  .article-body table.tbl tbody tr:nth-child(even) td {
+    @apply border-t border-[#E6DDD0]/60 bg-transparent px-3.5 py-2.5;
+  }
+  .article-body table.tbl tbody td:first-child {
+    @apply border-t-0 bg-[#F3ECE0] text-[0.95rem] text-[#190D10];
+  }
+  .article-body table.tbl tbody td[data-label]:not(:first-child)::before {
+    content: attr(data-label);
+    @apply mb-0.5 block text-[0.64rem] font-extrabold tracking-wider text-[#785719] uppercase;
+  }
+}
+
+/* Callouts */
+.article-body .callout {
+  @apply relative my-8 rounded-2xl border border-[#C8A253]/45 bg-[#FAF6F0] py-4 pr-5 pl-6;
+}
+.article-body .callout::before {
+  content: '';
+  @apply absolute top-3.5 bottom-3.5 left-0 w-1 rounded-r bg-[#5E1724];
+}
+.article-body .callout > strong:first-child {
+  @apply mb-1.5 block text-[0.72rem] font-extrabold tracking-[0.12em] text-[#5E1724] uppercase;
+}
+.article-body .callout p:last-child {
+  @apply mb-0;
+}
+.article-body .callout.warn {
+  @apply border-amber-300 bg-amber-50/70;
+}
+.article-body .callout.warn::before {
+  @apply bg-amber-700;
+}
+.article-body .callout.warn > strong:first-child {
+  @apply text-amber-900;
+}
+.article-body .callout.fact {
+  @apply border-[#5E1724]/15 bg-[#F3ECE0];
+}
+.article-body .callout.fact::before {
+  @apply bg-[#C8A253];
+}
+.article-body .callout.fact > strong:first-child {
+  @apply text-[#3D0E17];
+}
+
+/* Key Stats Grid */
+.article-body .stats {
+  @apply my-8 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5;
+}
+.article-body .stat {
+  @apply rounded-2xl border border-[#E6DDD0] bg-white px-4 py-4 text-center shadow-2xs;
+}
+.article-body .stat b {
+  font-family: var(--font-cormorant), Georgia, serif;
+  @apply block text-[1.75rem] leading-[1.1] font-bold tracking-tight text-[#5E1724];
+}
+.article-body .stat span {
+  @apply mt-1.5 block text-[0.78rem] leading-snug text-[#66585B];
+}
+
+/* Numbered Steps */
+.article-body ol.steps > li {
+  @apply my-3 rounded-2xl border border-[#E6DDD0] bg-white py-3.5 pr-4 pl-13 shadow-2xs;
+}
+.article-body ol.steps > li::before {
+  @apply top-3.5 left-3.5 size-8 text-[0.82em];
+}
+
+/* Pros / Cons */
+.article-body .proscons {
+  @apply my-8 grid grid-cols-1 gap-3 sm:grid-cols-2;
+}
+.article-body .proscons > div {
+  @apply rounded-2xl border border-[#E6DDD0] bg-white px-5 py-4;
+}
+.article-body .proscons > div > strong:first-child {
+  @apply mb-2 block text-[0.72rem] font-extrabold tracking-[0.12em] uppercase;
+}
+.article-body .proscons .pros {
+  @apply border-t-[3px] border-t-[#176B4A];
+}
+.article-body .proscons .pros > strong:first-child {
+  @apply text-[#176B4A];
+}
+.article-body .proscons .cons {
+  @apply border-t-[3px] border-t-[#5E1724];
+}
+.article-body .proscons .cons > strong:first-child {
+  @apply text-[#5E1724];
+}
+.article-body .proscons ul {
+  @apply mb-0;
+}
+.article-body .proscons li {
+  @apply text-[0.93rem] leading-relaxed;
+}
+
+/* Sommelier Verdict */
+.article-body .verdict {
+  @apply my-9 rounded-[18px] bg-linear-to-br from-[#3D0E17] via-[#5E1724] to-[#7A1E30] px-6 py-5 text-[#FAF6F0]/90 shadow-md;
+}
+.article-body .verdict > strong:first-child {
+  @apply mb-2 block text-[0.72rem] font-extrabold tracking-[0.14em] text-[#DFC078] uppercase;
+}
+.article-body .verdict p {
+  @apply mb-3 text-inherit;
+}
+.article-body .verdict p:last-child {
+  @apply mb-0;
+}
+.article-body .verdict strong {
+  @apply text-white;
+}
+
+/* Intensity Meter */
+.article-body .meter {
+  @apply relative h-2 min-w-[90px] overflow-hidden rounded-full bg-[#F3ECE0];
+}
+.article-body .meter > i {
+  width: var(--v, 50%);
+  @apply absolute inset-y-0 left-0 rounded-full bg-linear-to-r from-[#C8A253] to-[#5E1724];
+}
+.article-body .meter.hot > i {
+  @apply from-amber-600 to-[#3D0E17];
+}
+
+/* Chips */
+.article-body .chips {
+  @apply my-5 flex flex-wrap gap-2;
+}
+.article-body .chips > span {
+  @apply rounded-lg border border-[#C8A253]/40 bg-[#FAF6F0] px-3 py-1 text-[0.8rem] font-bold text-[#5E1724];
+}
+
+/* FAQ Accordion */
+.article-body details.faq {
+  @apply my-3 overflow-hidden rounded-2xl border border-[#E6DDD0] bg-white transition-colors;
+}
+.article-body details.faq summary {
+  @apply relative cursor-pointer list-none py-4 pr-12 pl-[18px] text-[0.97rem] leading-snug font-bold text-[#190D10];
+}
+.article-body details.faq summary::-webkit-details-marker {
+  display: none;
+}
+.article-body details.faq summary::after {
+  content: '';
+  @apply absolute top-1/2 right-[18px] -mt-1.5 size-2 rotate-45 border-r-2 border-b-2 border-[#5E1724] transition-transform duration-200;
+}
+.article-body details.faq[open] summary {
+  @apply bg-[#F3ECE0]/70 text-[#5E1724];
+}
+.article-body details.faq[open] summary::after {
+  @apply -mt-0.5 -rotate-135;
+}
+.article-body details.faq > :not(summary) {
+  @apply px-[18px];
+}
+.article-body details.faq > p:first-of-type {
+  @apply pt-3.5;
+}
+.article-body details.faq > p:last-child {
+  @apply mb-2.5 pb-1.5;
+}

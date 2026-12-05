@@ -1,0 +1,376 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-jakarta);
+  --font-serif: var(--font-cormorant);
+  --font-heading: var(--font-cormorant);
+  --font-mono: var(--font-mono);
+
+  /* WeVino Grand Cru Cellar Tokens */
+  --color-wine: #5E1724;
+  --color-wine-dark: #3D0E17;
+  --color-wine-noir: #140609;
+  --color-wine-light: #7A1E30;
+  --color-gold: #C8A253;
+  --color-gold-light: #DFC078;
+  --color-cream: #FAF6F0;
+  --color-parchment: #F3ECE1;
+
+  /* Compatibility aliases so existing components inherit wine tokens */
+  --color-olive: #5E1724;
+  --color-olive-dark: #3D0E17;
+  --color-olive-light: #7A1E30;
+
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+#packeta-widget, iframe[src*="packeta"], .packeta-widget, iframe[name="packeta-widget"], .packeta-selector {
+  z-index: 999999 !important;
+  pointer-events: auto !important;
+}
+
+:root {
+  --background: #FAF6F0;
+  --foreground: #190D10;
+  --card: #FFFFFF;
+  --card-foreground: #190D10;
+  --popover: #FFFFFF;
+  --popover-foreground: #190D10;
+  --primary: #5E1724; /* Grand Cru Pomerol Burgundy */
+  --primary-foreground: #FFFFFF;
+  --secondary: #EFE6D8; /* Limestone Cellar Parchment */
+  --secondary-foreground: #2A161B;
+  --muted: #F3ECE1;
+  --muted-foreground: #66585B;
+  --accent: #C8A253; /* Brushed Champagne Gold */
+  --accent-foreground: #190D10;
+  --destructive: #B91C1C;
+  --border: #E6DDD0;
+  --input: #E6DDD0;
+  --ring: #5E1724;
+  --radius: 0.75rem;
+
+  --chart-1: #5E1724;
+  --chart-2: #7A1E30;
+  --chart-3: #C8A253;
+  --chart-4: #3D0E17;
+  --chart-5: #190D10;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #190D10;
+  --sidebar-primary: #5E1724;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #F3ECE1;
+  --sidebar-accent-foreground: #190D10;
+  --sidebar-border: #E6DDD0;
+  --sidebar-ring: #5E1724;
+}
+
+.dark {
+  --background: #120609;
+  --foreground: #FAF6F0;
+  --card: #1C0A0F;
+  --card-foreground: #FAF6F0;
+  --popover: #1C0A0F;
+  --popover-foreground: #FAF6F0;
+  --primary: #C8A253;
+  --primary-foreground: #120609;
+  --secondary: #2A1118;
+  --secondary-foreground: #FAF6F0;
+  --muted: #240D13;
+  --muted-foreground: #B8A5A9;
+  --accent: #C8A253;
+  --accent-foreground: #120609;
+  --destructive: #991B1B;
+  --border: #33161E;
+  --input: #33161E;
+  --ring: #C8A253;
+
+  --chart-1: #C8A253;
+  --chart-2: #9F293F;
+  --chart-3: #5E1724;
+  --chart-4: #3D0E17;
+  --chart-5: #190D10;
+  --sidebar: #120609;
+  --sidebar-foreground: #FAF6F0;
+  --sidebar-primary: #C8A253;
+  --sidebar-primary-foreground: #120609;
+  --sidebar-accent: #240D13;
+  --sidebar-accent-foreground: #FAF6F0;
+  --sidebar-border: #33161E;
+  --sidebar-ring: #C8A253;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(94, 23, 36, 0.35) transparent;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(94, 23, 36, 0.3);
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    background-clip: content-box;
+    transition: background-color 0.2s ease;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(94, 23, 36, 0.65);
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:active {
+    background: #3D0E17;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  * {
+    border-color: var(--border);
+    outline-color: color-mix(in srgb, var(--ring) 50%, transparent);
+  }
+
+  body {
+    background-color: var(--background);
+    background-image:
+      url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.018'/%3E%3C/svg%3E"),
+      radial-gradient(ellipse 75% 50% at 88% -5%, rgba(200, 162, 83, 0.11) 0%, transparent 60%),
+      radial-gradient(ellipse 65% 50% at 5% 42%, rgba(94, 23, 36, 0.035) 0%, transparent 55%),
+      linear-gradient(180deg, #FBF8F3 0%, #F4EDE2 100%);
+    background-size: 256px 256px, 100% 100%, 100% 100%, 100% 100%;
+    background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+    color: var(--foreground);
+    position: relative;
+    min-height: 100vh;
+  }
+
+  html {
+    font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+    max-width: 100%;
+    color-scheme: light dark;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-cormorant), Georgia, serif;
+}
+
+@keyframes infinite-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.animate-infinite-scroll {
+  animation: infinite-scroll 18s linear infinite;
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar,
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar,
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 5px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #d6c8bc;
+    border-radius: 9999px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #5E1724;
+  }
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #d6c8bc transparent;
+  }
+
+  .glass {
+    background-color: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(94, 23, 36, 0.08);
+  }
+
+  .glass-card {
+    background-color: #ffffff;
+    border: 1px solid rgba(94, 23, 36, 0.09);
+    border-radius: 1.5rem;
+    box-shadow: 0 12px 40px -12px rgba(25, 13, 16, 0.08);
+  }
+
+  .glass-panel {
+    background-color: #ffffff;
+    border: 1px solid rgba(94, 23, 36, 0.07);
+    box-shadow: 0 0 30px rgba(94, 23, 36, 0.05);
+  }
+
+  .wevino-legal h2 {
+    font-family: var(--font-cormorant), Georgia, serif;
+    font-size: 1.5rem;
+    line-height: 2rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: #190D10;
+    margin-top: 3rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid rgba(94, 23, 36, 0.14);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  @media (min-width: 768px) {
+    .wevino-legal h2 {
+      font-size: 1.75rem;
+      line-height: 2.25rem;
+    }
+  }
+  .wevino-legal h2:first-child {
+    margin-top: 0;
+  }
+  .wevino-legal h2::before {
+    content: '';
+    width: 0.35rem;
+    height: 1.5rem;
+    background-color: #5E1724;
+    border-radius: 9999px;
+  }
+  .wevino-legal h3 {
+    font-size: 1.125rem;
+    line-height: 1.75rem;
+    font-weight: 800;
+    color: #190D10;
+    margin-top: 2rem;
+    margin-bottom: 0.75rem;
+  }
+  .wevino-legal p {
+    color: #3f3135;
+    line-height: 1.8;
+    font-size: 15px;
+    font-weight: 500;
+    margin-bottom: 1.25rem;
+  }
+  .wevino-legal ul {
+    list-style-type: none;
+    padding-left: 0;
+    margin-bottom: 2rem;
+  }
+  .wevino-legal ul > li + li {
+    margin-top: 0.85rem;
+  }
+  .wevino-legal li {
+    color: #3f3135;
+    font-size: 15px;
+    line-height: 1.65;
+    font-weight: 500;
+    padding-left: 1.75rem;
+    position: relative;
+  }
+  .wevino-legal li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 0.5rem;
+    height: 0.5rem;
+    background-color: rgba(200, 162, 83, 0.25);
+    border: 2px solid #C8A253;
+    border-radius: 9999px;
+  }
+  .wevino-legal strong {
+    color: #190D10;
+    font-weight: 800;
+  }
+  .wevino-legal p a,
+  .wevino-legal li a {
+    color: #5E1724;
+    font-weight: 700;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(94, 23, 36, 0.3);
+    transition: all 0.2s;
+  }
+  .wevino-legal p a:hover,
+  .wevino-legal li a:hover {
+    color: #3D0E17;
+    border-bottom-color: #3D0E17;
+  }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@layer base {
+  @media screen and (max-width: 768px) {
+    input, select, textarea, button[role="combobox"] {
+      font-size: 16px !important;
+    }
+  }
+  html, body {
+    touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
+  }
+}

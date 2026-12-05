@@ -1,0 +1,117 @@
+import { NextResponse } from 'next/server';
+import { supabaseAdmin } from '@/lib/supabase-admin';
+import { getSamedayAwbPdf } from '@/lib/sameday-api';
+import { getPacketaAwbPdf } from '@/lib/packeta-api';
+import { PDFDocument } from 'pdf-lib';
+import { isAdminAuthorized } from '@/app/actions/admin-auth';
+
+export async function GET(request: Request) {
+  const isAuthorized = await isAdminAuthorized();
+  if (!isAuthorized) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const { searchParams } = new URL(request.url);
+    const idsParam = searchParams.get('ids');
+
+    if (!idsParam) {
+      return NextResponse.json({ error: 'Niciun ID furnizat.' }, { status: 400 });
+    }
+
+    const ids = idsParam.split(',').map(id => id.trim()).filter(Boolean);
+    if (ids.length === 0) {
+      return NextResponse.json({ error: 'Niciun ID valid furnizat.' }, { status: 400 });
+    }
+
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const uuids = ids.filter(id => uuidRegex.test(id));
+    const nonUuids = ids.filter(id => !uuidRegex.test(id));
+
+    const ordersMap = new Map<string, any>();
+
+    if (uuids.length > 0) {
+      const { data: uuidOrders } = await supabaseAdmin
+        .from('orders')
+        .select('id, tracking_number, carrier_metadata')
+        .in('id', uuids);
+      if (uuidOrders) {
+        uuidOrders.forEach(o => ordersMap.set(o.id, o));
+      }
+    }
+
+    if (nonUuids.length > 0) {
+      for (const rawId of nonUuids) {
+        const { data: matchedOrder } = await supabaseAdmin
+          .from('orders')
+          .select('id, tracking_number, carrier_metadata')
+          .or(`payment_intent_id.eq.${rawId},receipt_url.ilike.%${rawId}%`)
+          .maybeSingle();
+        if (matchedOrder) {
+          ordersMap.set(matchedOrder.id, matchedOrder);
+        }
+      }
+    }
+
+    const orders = Array.from(ordersMap.values());
+
+    if (orders.length === 0) {
+      return NextResponse.json({ error: 'Comenzile nu au fost găsite.' }, { status: 404 });
+    }
+
+    const mergedPdf = await PDFDocument.create();
+    let hasAddedPages = false;
+    const hasNativeSameday = Boolean(process.env.SAMEDAY_USERNAME && process.env.SAMEDAY_PASSWORD);
+
+    for (const order of orders) {
+      if (!order.tracking_number) continue;
+
+      const trackingNumber = order.tracking_number;
+      const isLikelySameday = hasNativeSameday && isNaN(Number(trackingNumber)) && !trackingNumber.toUpperCase().startsWith('Z');
+
+      try {
+        let pdfData: Uint8Array | ArrayBuffer;
+        if (isLikelySameday) {
+          pdfData = await getSamedayAwbPdf(trackingNumber);
+        } else {
+          let packetId = order.carrier_metadata?.packeta_packet_id;
+          if (!packetId && trackingNumber.startsWith('Z')) {
+            packetId = trackingNumber.replace(/^Z/i, '');
+          } else if (!packetId && /^\d+$/.test(trackingNumber)) {
+            packetId = trackingNumber;
+          }
+          if (!packetId) {
+            console.warn(`[BULK AWB PDF] Skipping order ${order.id}: missing packetId`);
+            continue;
+          }
+          const courierNum = order.carrier_metadata?.courier_tracking_number || (trackingNumber.startsWith('Z') ? null : trackingNumber);
+          pdfData = await getPacketaAwbPdf(packetId, courierNum);
+        }
+        const pdfDoc = await PDFDocument.load(pdfData);
+        const copiedPages = await mergedPdf.copyPages(pdfDoc, pdfDoc.getPageIndices());
+        copiedPages.forEach((page) => mergedPdf.addPage(page));
+        hasAddedPages = true;
+      } catch (err) {
+        console.error(`Eroare la preluarea PDF-ului pentru comanda ${order.id}:`, err);
+        // Continua cu urmatorul daca pica unul
+      }
+    }
+
+    if (!hasAddedPages) {
+      return NextResponse.json({ error: 'Nu s-au putut genera AWB-uri PDF pentru comenzile selectate.' }, { status: 400 });
+    }
+
+    const mergedPdfBytes = await mergedPdf.save();
+
+    return new NextResponse(Buffer.from(mergedPdfBytes), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `inline; filename="awbs_bulk_${new Date().getTime()}.pdf"`,
+      },
+    });
+  } catch (err: any) {
+    console.error('❌ [ADMIN BULK AWB PDF API] Error:', err);
+    return NextResponse.json({ error: 'Eroare la generarea bulk PDF.' }, { status: 500 });
+  }
+}
