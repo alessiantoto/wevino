@@ -10,6 +10,7 @@ import {
   Truck,
   Wine,
   Clock,
+  FileText,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { WeVinoLogo } from "./WeVinoLogo";
@@ -23,7 +24,16 @@ const WINE_COUNT = WEVINO_WINES.length;
 
 export function Footer() {
   const lang = useWeVinoStore((s) => s.lang);
+  const vatMode = useWeVinoStore((s) => s.vatMode);
   const shippingConfig = useWeVinoStore((s) => s.shippingConfig);
+  const pdfLabel =
+    lang === "nl"
+      ? "Wijnlijst downloaden (PDF)"
+      : lang === "en"
+      ? "Download wine list (PDF)"
+      : lang === "de"
+      ? "Weinkarte laden (PDF)"
+      : "Télécharger la carte (PDF)";
   const t = WEVINO_COPY[lang].footer;
   const nav = WEVINO_COPY[lang].nav;
 
@@ -192,12 +202,12 @@ export function Footer() {
           : "Retrait gratuit · Liedekerke",
       desc:
         lang === "nl"
-          ? "Vijfhoekstraat 55 · Op afspraak"
+          ? "Op afspraak"
           : lang === "en"
-          ? "Vijfhoekstraat 55 · By appointment"
+          ? "By appointment"
           : lang === "de"
-          ? "Vijfhoekstraat 55 · Nach Vereinbarung"
-          : "Vijfhoekstraat 55 · Sur rendez-vous",
+          ? "Nach Vereinbarung"
+          : "Sur rendez-vous",
     },
   ];
 
@@ -330,6 +340,17 @@ export function Footer() {
                     </Link>
                   </li>
                 ))}
+                <li>
+                  <a
+                    href={`/api/wine-list?lang=${lang}&vat=${vatMode}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-[15px] font-semibold transition-colors hover:text-[#5E1724] text-[#2D2225]"
+                  >
+                    <FileText className="w-3.5 h-3.5 text-[#5E1724] shrink-0" />
+                    <span>{pdfLabel}</span>
+                  </a>
+                </li>
               </ul>
             </div>
 
@@ -383,7 +404,7 @@ export function Footer() {
                     <br />
                     <LocationLauncher
                       variant="link"
-                      label="Vijfhoekstraat 55, 1770 Liedekerke"
+                      label="Liedekerke"
                     />
                   </span>
                 </li>
@@ -433,7 +454,7 @@ export function Footer() {
           <div className="container mx-auto px-4 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
             <div className="space-y-1">
               <p className="text-xs text-[#2D2225] font-semibold">
-                © {new Date().getFullYear()} WEVINO · 1770 Liedekerke,{" "}
+                © {new Date().getFullYear()} WEVINO · Liedekerke,{" "}
                 {lang === "en"
                   ? "Belgium"
                   : lang === "de"

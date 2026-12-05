@@ -228,7 +228,7 @@ export async function POST(req: Request) {
 
     const receptionTextFr =
       receiveMethod === "pickup"
-        ? "Retrait Liedekerke (Gratuit · Vijfhoekstraat 55, 1770 Liedekerke)"
+        ? "Retrait Liedekerke (Gratuit · sur rendez-vous)"
         : `DPD ${country} (${parcelCount} colis) — ${street}, ${postalCode} ${city}`;
 
     const itemLines: { name: string; qty: number; lineTotal: string }[] = items.map(

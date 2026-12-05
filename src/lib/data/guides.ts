@@ -875,10 +875,10 @@ export const WINE_GUIDES: WineGuide[] = [
       de: "WeVino B2B & Gastronomie seit 2007: Preise exkl./inkl. MwSt., echter Lagerbestand in Liedekerke und DPD-Versand in 5 Länder.",
     },
     intro: {
-      fr: "Depuis 2007, WeVino accompagne les restaurateurs, sommeliers et entreprises depuis sa cave de Liedekerke (Vijfhoekstraat 55). Toutes les quantités affichées sur le site reflètent notre stock physique réel, avec bascule instantanée entre tarifs TVAC 21 % et HTVA.",
-      nl: "Sinds 2007 ondersteunt WeVino restaurants, sommeliers en bedrijven vanuit de kelder in Liedekerke (Vijfhoekstraat 55). Alle weergegeven aantallen stemmen overeen met onze reële voorraad, met directe omschakeling tussen prijzen incl. 21% btw en excl. btw.",
-      en: "Since 2007, WeVino has supplied restaurants, sommeliers and corporate buyers from its cellar in Liedekerke (Vijfhoekstraat 55). Displayed bottle counts reflect real physical inventory, with instant switching between Incl. 21% VAT and Excl. VAT pricing.",
-      de: "Seit 2007 beliefert WeVino Restaurants, Sommeliers und Unternehmen direkt aus dem Weinkeller in Liedekerke (Vijfhoekstraat 55). Alle angezeigten Mengen entsprechen dem tatsächlichen Bestand, mit direkter Umschaltung zwischen Preisen inkl. 21 % MwSt. und exkl. MwSt.",
+      fr: "Depuis 2007, WeVino accompagne les restaurateurs, sommeliers et entreprises depuis sa cave de Liedekerke. Toutes les quantités affichées sur le site reflètent notre stock physique réel, avec bascule instantanée entre tarifs TVAC 21 % et HTVA.",
+      nl: "Sinds 2007 ondersteunt WeVino restaurants, sommeliers en bedrijven vanuit de kelder in Liedekerke. Alle weergegeven aantallen stemmen overeen met onze reële voorraad, met directe omschakeling tussen prijzen incl. 21% btw en excl. btw.",
+      en: "Since 2007, WeVino has supplied restaurants, sommeliers and corporate buyers from its cellar in Liedekerke. Displayed bottle counts reflect real physical inventory, with instant switching between Incl. 21% VAT and Excl. VAT pricing.",
+      de: "Seit 2007 beliefert WeVino Restaurants, Sommeliers und Unternehmen direkt aus dem Weinkeller in Liedekerke. Alle angezeigten Mengen entsprechen dem tatsächlichen Bestand, mit direkter Umschaltung zwischen Preisen inkl. 21 % MwSt. und exkl. MwSt.",
     },
     sections: [
       {
@@ -950,10 +950,10 @@ export const WINE_GUIDES: WineGuide[] = [
         de: "Für Gastronomie-Beratung oder Sammelbestellungen direkt Jurgen De Weghe kontaktieren (+32 475 39 87 55 · jdeweghe@wevino.be).",
       },
       {
-        fr: "Planifier un retrait gratuit à Vijfhoekstraat 55, 1770 Liedekerke pour les commandes urgentes.",
-        nl: "Plan gratis afhaling aan de Vijfhoekstraat 55, 1770 Liedekerke voor dringende gelegenheden.",
-        en: "Schedule free cellar pickup at Vijfhoekstraat 55, 1770 Liedekerke for urgent events.",
-        de: "Für kurzfristige Anlässe kostenlose Abholung in der Vijfhoekstraat 55, 1770 Liedekerke vereinbaren.",
+        fr: "Planifier un retrait gratuit à Liedekerke pour les commandes urgentes.",
+        nl: "Plan gratis afhaling in Liedekerke voor dringende gelegenheden.",
+        en: "Schedule free cellar pickup in Liedekerke for urgent events.",
+        de: "Für kurzfristige Anlässe kostenlose Abholung in Liedekerke vereinbaren.",
       },
     ],
     shopHref: "/shop?rare=1",

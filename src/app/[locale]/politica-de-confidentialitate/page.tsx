@@ -19,7 +19,7 @@ export default function PrivacyPolicyPage() {
       <LegalContent title={title} lastUpdated="2026">
         <h2>1. Verwerkingsverantwoordelijke</h2>
         <p>
-          <strong>WeVino</strong> (Jurgen De Weghe), Vijfhoekstraat 55, 1770 Liedekerke, België ·{" "}
+          <strong>WeVino</strong> (Jurgen De Weghe), Liedekerke, België ·{" "}
           <a href="mailto:jdeweghe@wevino.be">jdeweghe@wevino.be</a> · +32 475 39 87 55.
         </p>
 
@@ -42,7 +42,7 @@ export default function PrivacyPolicyPage() {
       <LegalContent title={title} lastUpdated="2026">
         <h2>1. Data Controller</h2>
         <p>
-          <strong>WeVino</strong> (Jurgen De Weghe), Vijfhoekstraat 55, 1770 Liedekerke, Belgium ·{" "}
+          <strong>WeVino</strong> (Jurgen De Weghe), Liedekerke, Belgium ·{" "}
           <a href="mailto:jdeweghe@wevino.be">jdeweghe@wevino.be</a> · +32 475 39 87 55.
         </p>
 
@@ -65,7 +65,7 @@ export default function PrivacyPolicyPage() {
       <LegalContent title={title} lastUpdated="2026">
         <h2>1. Verantwortlicher</h2>
         <p>
-          <strong>WeVino</strong> (Jurgen De Weghe), Vijfhoekstraat 55, 1770 Liedekerke, Belgien ·{" "}
+          <strong>WeVino</strong> (Jurgen De Weghe), Liedekerke, Belgien ·{" "}
           <a href="mailto:jdeweghe@wevino.be">jdeweghe@wevino.be</a> · +32 475 39 87 55.
         </p>
 
@@ -87,7 +87,7 @@ export default function PrivacyPolicyPage() {
     <LegalContent title={title} lastUpdated="2026">
       <h2>1. Responsable du traitement</h2>
       <p>
-        <strong>WeVino</strong> (Jurgen De Weghe), Vijfhoekstraat 55, 1770 Liedekerke, Belgique ·{" "}
+        <strong>WeVino</strong> (Jurgen De Weghe), Liedekerke, Belgique ·{" "}
         <a href="mailto:jdeweghe@wevino.be">jdeweghe@wevino.be</a> · +32 475 39 87 55.
       </p>
 

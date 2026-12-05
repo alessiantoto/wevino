@@ -34,7 +34,7 @@ const HOME_FAQS_BY_LOCALE: Record<
     {
       question: "Puis-je retirer ma commande gratuitement à Liedekerke ?",
       answer:
-        "Oui. Le retrait est 100% gratuit sur rendez-vous à Vijfhoekstraat 55, 1770 Liedekerke. Règlement possible par virement anticipé ou sur place.",
+        "Oui. Le retrait est 100% gratuit sur rendez-vous à Liedekerke. Règlement possible par virement anticipé ou sur place.",
     },
     {
       question: "Les prix sont-ils affichés HTVA ou TVAC ?",
@@ -61,7 +61,7 @@ const HOME_FAQS_BY_LOCALE: Record<
     {
       question: "Kann ich meine Bestellung kostenlos in Liedekerke abholen?",
       answer:
-        "Ja. Die Abholung ist nach Vereinbarung an der Vijfhoekstraat 55, 1770 Liedekerke zu 100% kostenlos. Zahlung per Vorabüberweisung oder vor Ort.",
+        "Ja. Die Abholung ist nach Vereinbarung in Liedekerke zu 100% kostenlos. Zahlung per Vorabüberweisung oder vor Ort.",
     },
     {
       question: "Werden Preise inkl. oder exkl. MwSt. angezeigt?",
@@ -83,25 +83,25 @@ const HOME_META: Record<
   fr: {
     title: "WEVINO | Grands Crus & Vins Exclusifs | Liedekerke, Belgique",
     description:
-      "Caviste digital depuis 2007 à Vijfhoekstraat 55, 1770 Liedekerke (Belgique). 94+ vins d'exception en stock réel (Bordeaux, Bourgogne, Barolo, Priorat), prix HTVA & TVAC 21%. Livraison DPD en BE, NL, LU, DE, FR ou retrait gratuit sur place.",
+      "Caviste digital depuis 2007 à Liedekerke (Belgique). 94+ vins d'exception en stock réel (Bordeaux, Bourgogne, Barolo, Priorat), prix HTVA & TVAC 21%. Livraison DPD en BE, NL, LU, DE, FR ou retrait gratuit sur place.",
     imageAlt: "WEVINO | Grands Crus & Cave Sommelier à Liedekerke, Belgique",
   },
   nl: {
     title: "WEVINO | Grands Crus & Exclusieve Wijnen | Liedekerke, België",
     description:
-      "Digitale wijnkelder sinds 2007 aan de Vijfhoekstraat 55, 1770 Liedekerke (België). 94+ topwijnen op reële voorraad (Bordeaux, Bourgogne, Barolo, Priorat), prijzen excl. & incl. 21% btw. DPD-levering in BE, NL, LU, DE, FR of gratis afhaling.",
+      "Digitale wijnkelder sinds 2007 in Liedekerke (België). 94+ topwijnen op reële voorraad (Bordeaux, Bourgogne, Barolo, Priorat), prijzen excl. & incl. 21% btw. DPD-levering in BE, NL, LU, DE, FR of gratis afhaling.",
     imageAlt: "WEVINO | Grands Crus & Wijnkelder in Liedekerke, België",
   },
   en: {
     title: "WEVINO | Grand Crus & Fine Wines | Liedekerke, Belgium",
     description:
-      "Digital wine cellar since 2007 at Vijfhoekstraat 55, 1770 Liedekerke (Belgium). 94+ fine wines in real stock (Bordeaux, Burgundy, Barolo, Priorat), Excl. & Incl. 21% VAT pricing. DPD shipping to BE, NL, LU, DE, FR or free pickup.",
+      "Digital wine cellar since 2007 in Liedekerke (Belgium). 94+ fine wines in real stock (Bordeaux, Burgundy, Barolo, Priorat), Excl. & Incl. 21% VAT pricing. DPD shipping to BE, NL, LU, DE, FR or free pickup.",
     imageAlt: "WEVINO | Grand Crus & Wine Cellar in Liedekerke, Belgium",
   },
   de: {
     title: "WEVINO | Grands Crus & Spitzenweine | Liedekerke, Belgien",
     description:
-      "Digitaler Weinkeller seit 2007 an der Vijfhoekstraat 55, 1770 Liedekerke (Belgien). 94+ Spitzenweine im Echtbestand (Bordeaux, Burgund, Barolo, Priorat), Preise Exkl. & Inkl. 21% MwSt. DPD-Versand nach BE, NL, LU, DE, FR oder kostenlose Abholung.",
+      "Digitaler Weinkeller seit 2007 in Liedekerke (Belgien). 94+ Spitzenweine im Echtbestand (Bordeaux, Burgund, Barolo, Priorat), Preise Exkl. & Inkl. 21% MwSt. DPD-Versand nach BE, NL, LU, DE, FR oder kostenlose Abholung.",
     imageAlt: "WEVINO | Grands Crus & Weinkeller in Liedekerke, Belgien",
   },
 };

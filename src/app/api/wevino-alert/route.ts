@@ -124,7 +124,7 @@ export async function POST(req: Request) {
               <p style="margin:4px 0;"><strong>Langue :</strong> ${lang.toUpperCase()}</p>
             </div>
             <p style="font-size:12px;color:#66585B;margin-top:16px;margin-bottom:0;">
-              WeVino · Vijfhoekstraat 55, 1770 Liedekerke
+              WeVino · Liedekerke, Belgique
             </p>
           </div>
         `,

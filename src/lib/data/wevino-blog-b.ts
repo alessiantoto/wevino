@@ -1505,7 +1505,7 @@ export const WEVINO_BLOG_POSTS_B: WeVinoBlogPost[] = [
 [[produse:champagne-de-castellane-nv-champagne,dame-de-trotte-vieille-2016-saint-emilion,chateau-latour-a-pomerol-2017-pomerol]]
 
 <div class="callout fact">
-  <strong>Logistique simple depuis Liedekerke (Vijfhoekstraat 55)</strong>
+  <strong>Logistique simple depuis Liedekerke</strong>
   <p>Retrait gratuit sur rendez-vous à Liedekerke pour les commandes urgentes dans le Brabant flamand, à Bruxelles ou en Flandre-Orientale. Sinon, expédition protégée via DPD sous environ 48 heures ouvrables: 12 € TVAC en Belgique, 18 € aux Pays-Bas, au Luxembourg et en Allemagne, et 25 € en France (colis jusqu'à 20 kg).</p>
 </div>
 
@@ -1595,7 +1595,7 @@ export const WEVINO_BLOG_POSTS_B: WeVinoBlogPost[] = [
 
 <div class="callout fact">
   <strong>Vlotte afhaling in Liedekerke of DPD-verzending</strong>
-  <p>Gratis afhalen op afspraak kan in de Vijfhoekstraat 55 in Liedekerke (ideaal voor Pajottenland, Brussel, Aalst en Ninove). Liever laten verzenden? DPD levert veilig verpakt binnen ca. 48 werkuren: € 12 incl. btw in België, € 18 naar Nederland, Luxemburg en Duitsland, en € 25 naar Frankrijk (tot 20 kg per pakket).</p>
+  <p>Gratis afhalen op afspraak kan in Liedekerke (ideaal voor Pajottenland, Brussel, Aalst en Ninove). Liever laten verzenden? DPD levert veilig verpakt binnen ca. 48 werkuren: € 12 incl. btw in België, € 18 naar Nederland, Luxemburg en Duitsland, en € 25 naar Frankrijk (tot 20 kg per pakket).</p>
 </div>
 
 <h2>3. Ook voor Horeca en bedrijfsdiners</h2>
@@ -1683,7 +1683,7 @@ export const WEVINO_BLOG_POSTS_B: WeVinoBlogPost[] = [
 [[produse:champagne-de-castellane-nv-champagne,dame-de-trotte-vieille-2016-saint-emilion,chateau-latour-a-pomerol-2017-pomerol]]
 
 <div class="callout fact">
-  <strong>Simple logistics from Liedekerke (Vijfhoekstraat 55)</strong>
+  <strong>Simple logistics from Liedekerke</strong>
   <p>Free collection by appointment in Liedekerke for urgent orders around Brussels, Aalst or Ghent. Otherwise we ship in protective DPD packaging (~48h transit): €12 incl. VAT in Belgium, €18 to the Netherlands, Luxembourg and Germany, and €25 to France (up to 20 kg per parcel).</p>
 </div>
 
@@ -1772,7 +1772,7 @@ export const WEVINO_BLOG_POSTS_B: WeVinoBlogPost[] = [
 [[produse:champagne-de-castellane-nv-champagne,dame-de-trotte-vieille-2016-saint-emilion,chateau-latour-a-pomerol-2017-pomerol]]
 
 <div class="callout fact">
-  <strong>Unkomplizierte Logistik ab Liedekerke (Vijfhoekstraat 55)</strong>
+  <strong>Unkomplizierte Logistik ab Liedekerke</strong>
   <p>Für eilige Anlässe ist die Abholung nach Terminvereinbarung in Liedekerke kostenlos. Der geschützte DPD-Versand dauert rund 48 Werktage-Stunden: 12 € inkl. MwSt. in Belgien, 18 € in die Niederlande, nach Luxemburg und Deutschland sowie 25 € nach Frankreich (bis 20 kg pro Paket).</p>
 </div>
 

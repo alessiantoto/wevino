@@ -5,22 +5,22 @@ const PRIVACY_META: Record<string, { title: string; description: string }> = {
   fr: {
     title: "Politique de Confidentialité (RGPD) | WEVINO",
     description:
-      "Traitement des données personnelles et droits RGPD / AVG chez WeVino (Jurgen De Weghe), Vijfhoekstraat 55, 1770 Liedekerke, Belgique.",
+      "Traitement des données personnelles et droits RGPD / AVG chez WeVino (Jurgen De Weghe), Liedekerke, Belgique.",
   },
   nl: {
     title: "Privacybeleid (AVG / GDPR) | WEVINO",
     description:
-      "Verwerking van persoonsgegevens en AVG / GDPR-rechten bij WeVino (Jurgen De Weghe), Vijfhoekstraat 55, 1770 Liedekerke, België.",
+      "Verwerking van persoonsgegevens en AVG / GDPR-rechten bij WeVino (Jurgen De Weghe), Liedekerke, België.",
   },
   en: {
     title: "Privacy Policy (GDPR) | WEVINO",
     description:
-      "Personal data processing and GDPR rights at WeVino (Jurgen De Weghe), Vijfhoekstraat 55, 1770 Liedekerke, Belgium.",
+      "Personal data processing and GDPR rights at WeVino (Jurgen De Weghe), Liedekerke, Belgium.",
   },
   de: {
     title: "Datenschutzerklärung (DSGVO) | WEVINO",
     description:
-      "Verarbeitung personenbezogener Daten und DSGVO-Rechte bei WeVino (Jurgen De Weghe), Vijfhoekstraat 55, 1770 Liedekerke, Belgien.",
+      "Verarbeitung personenbezogener Daten und DSGVO-Rechte bei WeVino (Jurgen De Weghe), Liedekerke, Belgien.",
   },
 };
 

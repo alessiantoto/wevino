@@ -232,7 +232,7 @@ export async function POST(req: Request) {
 
         <hr style="border:0;border-top:1px solid #eee;margin:28px 0;" />
         <p style="font-size:12px;color:#777;">
-          WeVino · Jurgen De Weghe · Vijfhoekstraat 55, 1770 Liedekerke · wevino.be
+          WeVino · Jurgen De Weghe · Liedekerke · wevino.be
         </p>
       </div>
     `;

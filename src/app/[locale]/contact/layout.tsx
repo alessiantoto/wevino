@@ -5,22 +5,22 @@ const CONTACT_META: Record<string, { title: string; description: string }> = {
   fr: {
     title: "Contact & Retrait Liedekerke | WEVINO",
     description:
-      "Contactez Jurgen De Weghe (WeVino) à Liedekerke : Vijfhoekstraat 55, +32 475 39 87 55, jdeweghe@wevino.be. Expédition DPD 48h ou retrait gratuit sur RDV.",
+      "Contactez Jurgen De Weghe (WeVino) à Liedekerke : +32 475 39 87 55, jdeweghe@wevino.be. Expédition DPD 48h ou retrait gratuit sur RDV.",
   },
   nl: {
     title: "Contact & Afhaling Liedekerke | WEVINO",
     description:
-      "Contacteer Jurgen De Weghe (WeVino) in Liedekerke: Vijfhoekstraat 55, +32 475 39 87 55, jdeweghe@wevino.be. DPD-verzending ~48u of gratis afhaling op afspraak.",
+      "Contacteer Jurgen De Weghe (WeVino) in Liedekerke: +32 475 39 87 55, jdeweghe@wevino.be. DPD-verzending ~48u of gratis afhaling op afspraak.",
   },
   en: {
     title: "Contact & Liedekerke Pickup | WEVINO",
     description:
-      "Contact Jurgen De Weghe (WeVino) in Liedekerke: Vijfhoekstraat 55, +32 475 39 87 55, jdeweghe@wevino.be. 48h DPD shipping or free collection by appointment.",
+      "Contact Jurgen De Weghe (WeVino) in Liedekerke: +32 475 39 87 55, jdeweghe@wevino.be. 48h DPD shipping or free collection by appointment.",
   },
   de: {
     title: "Kontakt & Abholung Liedekerke | WEVINO",
     description:
-      "Kontaktieren Sie Jurgen De Weghe (WeVino) in Liedekerke: Vijfhoekstraat 55, +32 475 39 87 55, jdeweghe@wevino.be. DPD-Versand 48 Std. oder kostenlose Abholung nach Vereinbarung.",
+      "Kontaktieren Sie Jurgen De Weghe (WeVino) in Liedekerke: +32 475 39 87 55, jdeweghe@wevino.be. DPD-Versand 48 Std. oder kostenlose Abholung nach Vereinbarung.",
   },
 };
 

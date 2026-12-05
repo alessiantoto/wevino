@@ -2,7 +2,7 @@
 
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, FileDown } from "lucide-react";
 import { Link } from "@/i18n/routing";
 import { SommelierCatalog } from "@/components/shop/SommelierCatalog";
 import { useWeVinoStore } from "@/store/useWeVinoStore";
@@ -25,7 +25,8 @@ const DE_SHOP_COPY = {
 
 function ShopContent() {
   const searchParams = useSearchParams();
-  const lang = useWeVinoStore((s) => s.lang) as "fr" | "nl" | "en" | "de";
+  const { lang: rawLang, vatMode } = useWeVinoStore();
+  const lang = rawLang as "fr" | "nl" | "en" | "de";
   const copyMap = WEVINO_COPY as Record<string, (typeof WEVINO_COPY)["fr"]>;
   const localizedCopy = copyMap[lang];
   const t =
@@ -64,11 +65,19 @@ function ShopContent() {
       : lang === "de"
       ? "Regionen"
       : "Régions";
+  const pdfLabel =
+    lang === "nl"
+      ? "Volledige wijnlijst downloaden (PDF)"
+      : lang === "en"
+      ? "Download full wine list (PDF)"
+      : lang === "de"
+      ? "Komplette Weinkarte (PDF)"
+      : "Télécharger la liste complète (PDF)";
 
   return (
     <div className="flex flex-col min-h-screen bg-transparent relative z-10 pb-20">
       {/* Compact Editorial Sommelier Header (puts wines above the fold on mobile) */}
-      <section className="pt-2.5 sm:pt-5 md:pt-6 pb-3 sm:pb-5 border-b border-[#5E1724]/10">
+      <section className="pt-2.5 sm:pt-5 md:pt-6 pb-3.5 sm:pb-5 border-b border-[#5E1724]/10">
         <div className="container mx-auto px-4 md:px-8 max-w-7xl">
           <nav className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-[#66585B] min-w-0 mb-1.5 sm:mb-2.5">
             <Link href="/" className="hover:text-[#5E1724] transition-colors shrink-0">
@@ -78,7 +87,7 @@ function ShopContent() {
             <span className="text-[#5E1724] truncate">{nav.catalog}</span>
           </nav>
 
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3.5">
             <div className="max-w-2xl">
               <p className="hidden md:block text-[10.5px] font-black uppercase tracking-[0.2em] text-[#785719] mb-1">
                 {t.eyebrow}
@@ -90,6 +99,17 @@ function ShopContent() {
               <p className="hidden sm:block text-sm md:text-base text-[#3D3134] font-medium mt-2 leading-relaxed max-w-xl">
                 {t.subtitle}
               </p>
+              <div className="mt-2.5 sm:mt-3">
+                <a
+                  href={`/api/wine-list?lang=${lang}&vat=${vatMode}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#5E1724]/25 bg-white/90 hover:bg-[#5E1724] text-[#5E1724] hover:text-white text-xs font-bold transition-colors no-underline shadow-2xs"
+                >
+                  <FileDown className="w-3.5 h-3.5 shrink-0" />
+                  <span>{pdfLabel}</span>
+                </a>
+              </div>
             </div>
 
             {/* Desktop Architectural Cellar Ledger */}

@@ -28,7 +28,7 @@ export function PrimeraFaq() {
       },
       {
         q: "Puis-je retirer ma commande gratuitement à Liedekerke ?",
-        a: "Oui. Le retrait est gratuit sur rendez-vous à Vijfhoekstraat 55, 1770 Liedekerke, avec règlement par virement anticipé ou sur place (Bancontact / Payconiq / espèces).",
+        a: "Oui. Le retrait est gratuit sur rendez-vous à Liedekerke, avec règlement par virement anticipé ou sur place (Bancontact / Payconiq / espèces).",
       },
       {
         q: "Proposez-vous des tarifs HTVA et une facturation B2B pour l'Horeca ?",
@@ -51,7 +51,7 @@ export function PrimeraFaq() {
       },
       {
         q: "Kan ik mijn wijn gratis afhalen in Liedekerke?",
-        a: "Ja, afhaling is gratis op afspraak aan de Vijfhoekstraat 55, 1770 Liedekerke, met betaling vooraf of ter plaatse (Bancontact / Payconiq / contant).",
+        a: "Ja, afhaling is gratis op afspraak in Liedekerke, met betaling vooraf of ter plaatse (Bancontact / Payconiq / contant).",
       },
       {
         q: "Biedt WeVino prijzen excl. BTW en B2B-facturatie voor Horeca?",
@@ -74,7 +74,7 @@ export function PrimeraFaq() {
       },
       {
         q: "Is free pickup in Liedekerke available?",
-        a: "Yes, collection is free by appointment at Vijfhoekstraat 55, 1770 Liedekerke, with advance bank transfer or on-site payment (Bancontact / Payconiq / cash).",
+        a: "Yes, collection is free by appointment in Liedekerke, with advance bank transfer or on-site payment (Bancontact / Payconiq / cash).",
       },
       {
         q: "Do you offer Excl. VAT pricing and B2B invoicing?",
@@ -97,7 +97,7 @@ export function PrimeraFaq() {
       },
       {
         q: "Kann ich meine Bestellung kostenlos in Liedekerke abholen?",
-        a: "Ja. Die Abholung nach Vereinbarung in der Vijfhoekstraat 55, 1770 Liedekerke ist kostenfrei (Vorabüberweisung oder vor Ort).",
+        a: "Ja. Die Abholung nach Vereinbarung in Liedekerke ist kostenfrei (Vorabüberweisung oder vor Ort).",
       },
       {
         q: "Bieten Sie Preise exkl. MwSt. und B2B-Rechnungen an?",

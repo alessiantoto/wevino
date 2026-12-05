@@ -125,12 +125,12 @@ const CUSTOMER_EMAIL_COPY: Record<
     nextStepSepa:
       "Jurgen De Weghe vérifie la disponibilité immédiate de vos bouteilles en cave et vous transmettra par e-mail la confirmation ainsi que les coordonnées pour le virement bancaire SEPA anticipé (en mentionnant votre référence).",
     nextStepPickupPay:
-      "Jurgen De Weghe vérifie la disponibilité de vos bouteilles en cave et vous contactera par e-mail ou téléphone pour convenir d'un rendez-vous de retrait au Vijfhoekstraat 55, 1770 Liedekerke. Le règlement s'effectuera sur place (Bancontact / Payconiq / Espèces).",
+      "Jurgen De Weghe vérifie la disponibilité de vos bouteilles en cave et vous contactera par e-mail ou téléphone pour convenir d'un rendez-vous de retrait à Liedekerke. Le règlement s'effectuera sur place (Bancontact / Payconiq / Espèces).",
     customerTitle: "Coordonnées",
     companyLabel: "Société",
     vatLabel: "N° TVA",
     receptionLabel: "Mode de réception",
-    pickupText: "Retrait gratuit au chai — Vijfhoekstraat 55, 1770 Liedekerke (sur rendez-vous)",
+    pickupText: "Retrait gratuit au chai — Liedekerke (sur rendez-vous)",
     deliveryPrefix: "Livraison DPD",
     parcelSingular: "colis",
     parcelPlural: "colis",
@@ -159,7 +159,7 @@ const CUSTOMER_EMAIL_COPY: Record<
     sepaTransferHint:
       "Veuillez mentionner la communication ci-dessus afin d'accélérer le traitement de votre commande (un QR code EPC SEPA est également disponible sur votre reçu de commande).",
     footerLine:
-      "WeVino · Jurgen De Weghe · Vijfhoekstraat 55, 1770 Liedekerke · jdeweghe@wevino.be · +32 475 39 87 55",
+      "WeVino · Jurgen De Weghe · Liedekerke · jdeweghe@wevino.be · +32 475 39 87 55",
   },
   nl: {
     subjectPrefix: "Bevestiging van uw WeVino-bestelling",
@@ -172,12 +172,12 @@ const CUSTOMER_EMAIL_COPY: Record<
     nextStepSepa:
       "Jurgen De Weghe controleert de voorraad in onze kelder en bezorgt u per e-mail de bevestiging samen met de gegevens voor de voorafgaande SEPA-overschrijving (met vermelding van uw referentie).",
     nextStepPickupPay:
-      "Jurgen De Weghe controleert de voorraad in onze kelder en neemt contact met u op om een afhaalmoment af te spreken in de Vijfhoekstraat 55, 1770 Liedekerke. Betaling gebeurt ter plaatse (Bancontact / Payconiq / Contant).",
+      "Jurgen De Weghe controleert de voorraad in onze kelder en neemt contact met u op om een afhaalmoment in Liedekerke af te spreken. Betaling gebeurt ter plaatse (Bancontact / Payconiq / Contant).",
     customerTitle: "Gegevens",
     companyLabel: "Bedrijf",
     vatLabel: "Btw-nummer",
     receptionLabel: "Levering / Afhaling",
-    pickupText: "Gratis afhaling in Liedekerke — Vijfhoekstraat 55, 1770 Liedekerke (op afspraak)",
+    pickupText: "Gratis afhaling — Liedekerke (op afspraak)",
     deliveryPrefix: "DPD-levering",
     parcelSingular: "pakket",
     parcelPlural: "pakketten",
@@ -206,7 +206,7 @@ const CUSTOMER_EMAIL_COPY: Record<
     sepaTransferHint:
       "Gelieve bovenstaande mededeling te vermelden voor een vlotte verwerking (op uw bestelbon staat ook een scanbare EPC SEPA QR-code).",
     footerLine:
-      "WeVino · Jurgen De Weghe · Vijfhoekstraat 55, 1770 Liedekerke · jdeweghe@wevino.be · +32 475 39 87 55",
+      "WeVino · Jurgen De Weghe · Liedekerke · jdeweghe@wevino.be · +32 475 39 87 55",
   },
   en: {
     subjectPrefix: "Confirmation of your WeVino order",
@@ -219,12 +219,12 @@ const CUSTOMER_EMAIL_COPY: Record<
     nextStepSepa:
       "Jurgen De Weghe will verify bottle availability in the cellar and send you an email confirmation along with the advance SEPA bank transfer details (referencing your order code).",
     nextStepPickupPay:
-      "Jurgen De Weghe will verify bottle availability in the cellar and contact you by email or phone to arrange a pickup appointment at Vijfhoekstraat 55, 1770 Liedekerke. Payment is made on-site upon pickup (Bancontact / Payconiq / Cash).",
+      "Jurgen De Weghe will verify bottle availability in the cellar and contact you by email or phone to arrange a pickup appointment in Liedekerke. Payment is made on-site upon pickup (Bancontact / Payconiq / Cash).",
     customerTitle: "Contact details",
     companyLabel: "Company",
     vatLabel: "VAT number",
     receptionLabel: "Delivery / Pickup",
-    pickupText: "Free cellar pickup — Vijfhoekstraat 55, 1770 Liedekerke (by appointment)",
+    pickupText: "Free cellar pickup — Liedekerke (by appointment)",
     deliveryPrefix: "DPD delivery",
     parcelSingular: "parcel",
     parcelPlural: "parcels",
@@ -253,7 +253,7 @@ const CUSTOMER_EMAIL_COPY: Record<
     sepaTransferHint:
       "Please include the reference above so we can process your order promptly (an EPC SEPA QR code is also available on your order receipt).",
     footerLine:
-      "WeVino · Jurgen De Weghe · Vijfhoekstraat 55, 1770 Liedekerke · jdeweghe@wevino.be · +32 475 39 87 55",
+      "WeVino · Jurgen De Weghe · Liedekerke · jdeweghe@wevino.be · +32 475 39 87 55",
   },
   de: {
     subjectPrefix: "Bestätigung Ihrer WeVino-Bestellung",
@@ -266,12 +266,12 @@ const CUSTOMER_EMAIL_COPY: Record<
     nextStepSepa:
       "Jurgen De Weghe prüft die sofortige Verfügbarkeit Ihrer Flaschen im Weinkeller und sendet Ihnen per E-Mail die Bestätigung sowie die Bankdaten für die SEPA-Vorabüberweisung (unter Angabe Ihrer Referenz).",
     nextStepPickupPay:
-      "Jurgen De Weghe prüft die Verfügbarkeit Ihrer Flaschen im Weinkeller und kontaktiert Sie per E-Mail oder Telefon, um einen Abholtermin in der Vijfhoekstraat 55, 1770 Liedekerke zu vereinbaren. Die Zahlung erfolgt vor Ort (Bancontact / Payconiq / Bar).",
+      "Jurgen De Weghe prüft die Verfügbarkeit Ihrer Flaschen im Weinkeller und kontaktiert Sie per E-Mail oder Telefon, um einen Abholtermin in Liedekerke zu vereinbaren. Die Zahlung erfolgt vor Ort (Bancontact / Payconiq / Bar).",
     customerTitle: "Kontaktdaten",
     companyLabel: "Firma",
     vatLabel: "USt-IdNr.",
     receptionLabel: "Lieferung / Abholung",
-    pickupText: "Kostenlose Abholung im Weinkeller — Vijfhoekstraat 55, 1770 Liedekerke (nach Termin)",
+    pickupText: "Kostenlose Abholung im Weinkeller — Liedekerke (nach Termin)",
     deliveryPrefix: "DPD-Lieferung",
     parcelSingular: "Paket",
     parcelPlural: "Pakete",
@@ -300,7 +300,7 @@ const CUSTOMER_EMAIL_COPY: Record<
     sepaTransferHint:
       "Bitte geben Sie den oben genannten Verwendungszweck an, um die Bearbeitung Ihrer Bestellung zu beschleunigen (ein EPC-SEPA-QR-Code befindet sich auch auf Ihrer Bestellbestätigung).",
     footerLine:
-      "WeVino · Jurgen De Weghe · Vijfhoekstraat 55, 1770 Liedekerke · jdeweghe@wevino.be · +32 475 39 87 55",
+      "WeVino · Jurgen De Weghe · Liedekerke · jdeweghe@wevino.be · +32 475 39 87 55",
   },
 };
 
@@ -414,7 +414,7 @@ export async function POST(req: Request) {
     }
     const receptionTextFr =
       receiveMethod === "pickup"
-        ? "Retrait Liedekerke (Gratuit · Vijfhoekstraat 55, 1770 Liedekerke)"
+        ? "Retrait Liedekerke (Gratuit · sur rendez-vous)"
         : `DPD ${country} (${parcelCount} colis) — ${street}, ${postalCode} ${city}`;
     const paymentTextFr =
       paymentMethod === "pickup_pay"

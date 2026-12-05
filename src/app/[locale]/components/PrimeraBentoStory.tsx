@@ -27,7 +27,7 @@ export function PrimeraBentoStory() {
       stat3Label: "Stock réel",
       pickupTitle: "Retrait Liedekerke",
       pickupPrice: "€0 · Sur rendez-vous",
-      pickupSub: "Vijfhoekstraat 55 · Paiement virement ou sur place.",
+      pickupSub: "Liedekerke · Paiement virement ou sur place.",
       shipTitle: "DPD Express ~48h",
       shipPrice: "≤ 20 kg",
       shipRows: [
@@ -53,7 +53,7 @@ export function PrimeraBentoStory() {
       stat3Label: "Echte stock",
       pickupTitle: "Afhaling Liedekerke",
       pickupPrice: "€0 · Op afspraak",
-      pickupSub: "Vijfhoekstraat 55 · Overschrijving of ter plaatse.",
+      pickupSub: "Liedekerke · Overschrijving of ter plaatse.",
       shipTitle: "DPD Verzending ~48u",
       shipPrice: "≤ 20 kg",
       shipRows: [
@@ -79,7 +79,7 @@ export function PrimeraBentoStory() {
       stat3Label: "Real stock",
       pickupTitle: "Liedekerke Pickup",
       pickupPrice: "€0 · By appointment",
-      pickupSub: "Vijfhoekstraat 55 · Bank transfer or cash.",
+      pickupSub: "Liedekerke · Bank transfer or cash.",
       shipTitle: "DPD Insured ~48h",
       shipPrice: "≤ 20 kg",
       shipRows: [
@@ -105,7 +105,7 @@ export function PrimeraBentoStory() {
       stat3Label: "Echtbestand",
       pickupTitle: "Abholung Liedekerke",
       pickupPrice: "€0 · Nach Vereinbarung",
-      pickupSub: "Vijfhoekstraat 55 · Überweisung oder vor Ort.",
+      pickupSub: "Liedekerke · Überweisung oder vor Ort.",
       shipTitle: "DPD Express ~48 Std.",
       shipPrice: "≤ 20 kg",
       shipRows: [

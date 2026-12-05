@@ -59,8 +59,7 @@ export function generateWineStoreSchema(locale: string = "fr") {
     priceRange: "€€–€€€",
     address: {
       "@type": "PostalAddress",
-      streetAddress: SITE_ADDRESS.street,
-      postalCode: SITE_ADDRESS.postalCode,
+      ...(SITE_ADDRESS.street ? { streetAddress: SITE_ADDRESS.street } : {}),
       addressLocality: SITE_ADDRESS.city,
       addressCountry: SITE_ADDRESS.countryCode,
     },

@@ -83,7 +83,7 @@ export const useWeVinoStore = create<WeVinoState>()(
 
 export const WEVINO_WHATSAPP_NUMBER = "32475398755";
 export const WEVINO_EMAIL = "jdeweghe@wevino.be";
-export const WEVINO_ADDRESS = "Vijfhoekstraat 55, 1770 Liedekerke, België";
+export const WEVINO_ADDRESS = "Liedekerke, België";
 
 export function buildWhatsAppUrl(message: string): string {
   return `https://wa.me/${WEVINO_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;

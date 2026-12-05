@@ -204,7 +204,7 @@ const PDF_COPY: Record<
     companyLabel: "Société",
     vatLabel: "N° TVA",
     phoneLabel: "Tél",
-    pickupText: "Retrait au chai - Vijfhoekstraat 55, 1770 Liedekerke",
+    pickupText: "Retrait au chai - Liedekerke (sur rendez-vous)",
     deliveryPrefix: "Livraison DPD",
     parcelWord: "colis",
     parcelsWord: "colis",
@@ -234,7 +234,7 @@ const PDF_COPY: Record<
     onlinePayInstr:
       "Paiement en ligne initié via Mollie. Référence de commande à conserver ci-dessus.",
     footer:
-      "WeVino - Jurgen De Weghe - Vijfhoekstraat 55, 1770 Liedekerke, Belgium - jdeweghe@wevino.be - +32 475 39 87 55",
+      "WeVino - Jurgen De Weghe - Liedekerke, Belgium - jdeweghe@wevino.be - +32 475 39 87 55",
   },
   nl: {
     docTitle: "PROFORMA / BESTELBEVESTIGING",
@@ -247,7 +247,7 @@ const PDF_COPY: Record<
     companyLabel: "Bedrijf",
     vatLabel: "Btw-nr.",
     phoneLabel: "Tel",
-    pickupText: "Afhaling in Liedekerke - Vijfhoekstraat 55, 1770 Liedekerke",
+    pickupText: "Afhaling in Liedekerke (op afspraak)",
     deliveryPrefix: "DPD-levering",
     parcelWord: "pakket",
     parcelsWord: "pakketten",
@@ -277,7 +277,7 @@ const PDF_COPY: Record<
     onlinePayInstr:
       "Online betaling via Mollie. Bewaar uw bovenstaande bestelreferentie.",
     footer:
-      "WeVino - Jurgen De Weghe - Vijfhoekstraat 55, 1770 Liedekerke, Belgium - jdeweghe@wevino.be - +32 475 39 87 55",
+      "WeVino - Jurgen De Weghe - Liedekerke, Belgium - jdeweghe@wevino.be - +32 475 39 87 55",
   },
   en: {
     docTitle: "PROFORMA / ORDER CONFIRMATION",
@@ -290,7 +290,7 @@ const PDF_COPY: Record<
     companyLabel: "Company",
     vatLabel: "VAT No.",
     phoneLabel: "Phone",
-    pickupText: "Cellar pickup - Vijfhoekstraat 55, 1770 Liedekerke",
+    pickupText: "Cellar pickup - Liedekerke (by appointment)",
     deliveryPrefix: "DPD Delivery",
     parcelWord: "parcel",
     parcelsWord: "parcels",
@@ -320,7 +320,7 @@ const PDF_COPY: Record<
     onlinePayInstr:
       "Online payment initiated via Mollie. Keep the order reference above for your records.",
     footer:
-      "WeVino - Jurgen De Weghe - Vijfhoekstraat 55, 1770 Liedekerke, Belgium - jdeweghe@wevino.be - +32 475 39 87 55",
+      "WeVino - Jurgen De Weghe - Liedekerke, Belgium - jdeweghe@wevino.be - +32 475 39 87 55",
   },
   de: {
     docTitle: "PROFORMA / BESTELLBESTÄTIGUNG",
@@ -333,7 +333,7 @@ const PDF_COPY: Record<
     companyLabel: "Firma",
     vatLabel: "USt-IdNr.",
     phoneLabel: "Tel.",
-    pickupText: "Abholung im Weinkeller - Vijfhoekstraat 55, 1770 Liedekerke",
+    pickupText: "Abholung im Weinkeller - Liedekerke (nach Termin)",
     deliveryPrefix: "DPD-Lieferung",
     parcelWord: "Paket",
     parcelsWord: "Pakete",
@@ -363,7 +363,7 @@ const PDF_COPY: Record<
     onlinePayInstr:
       "Online-Zahlung über Mollie eingeleitet. Bitte bewahren Sie die obige Bestellreferenz auf.",
     footer:
-      "WeVino - Jurgen De Weghe - Vijfhoekstraat 55, 1770 Liedekerke, Belgium - jdeweghe@wevino.be - +32 475 39 87 55",
+      "WeVino - Jurgen De Weghe - Liedekerke, Belgium - jdeweghe@wevino.be - +32 475 39 87 55",
   },
 };
 
@@ -499,7 +499,7 @@ export async function generateOrderInvoicePdf(
   drawText(c.subtitle, marginX, y - 14, { font: fontBold, size: 9.5, color: gold });
 
   drawRight("Jurgen De Weghe", pageW - marginX, y + 4, { font: fontBold, size: 10, color: ink });
-  drawRight("Vijfhoekstraat 55, 1770 Liedekerke, Belgium", pageW - marginX, y - 8, {
+  drawRight("Liedekerke, Belgium", pageW - marginX, y - 8, {
     size: 8.5,
     color: muted,
   });

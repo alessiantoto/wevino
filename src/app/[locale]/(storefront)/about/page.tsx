@@ -48,7 +48,7 @@ export default function AboutPage() {
         {
           icon: MapPin,
           title: "Retrait gratuit · Liedekerke",
-          desc: "Vijfhoekstraat 55, 1770 Liedekerke · Sur rendez-vous.",
+          desc: "Liedekerke · Sur rendez-vous.",
           isLocation: true,
           linkLabel: "Itinéraire",
         },
@@ -89,7 +89,7 @@ export default function AboutPage() {
         {
           icon: MapPin,
           title: "Gratis afhaling · Liedekerke",
-          desc: "Vijfhoekstraat 55, 1770 Liedekerke · Op afspraak.",
+          desc: "Liedekerke · Op afspraak.",
           isLocation: true,
           linkLabel: "Route",
         },
@@ -130,7 +130,7 @@ export default function AboutPage() {
         {
           icon: MapPin,
           title: "Free pickup · Liedekerke",
-          desc: "Vijfhoekstraat 55, 1770 Liedekerke · By appointment.",
+          desc: "Liedekerke · By appointment.",
           isLocation: true,
           linkLabel: "Directions",
         },
@@ -171,7 +171,7 @@ export default function AboutPage() {
         {
           icon: MapPin,
           title: "Kostenlose Abholung · Liedekerke",
-          desc: "Vijfhoekstraat 55, 1770 Liedekerke · Nach Vereinbarung.",
+          desc: "Liedekerke · Nach Vereinbarung.",
           isLocation: true,
           linkLabel: "Anfahrt",
         },
@@ -214,7 +214,7 @@ export default function AboutPage() {
             <div className="relative aspect-[16/10] sm:aspect-[4/3] rounded-xl overflow-hidden border border-[#5E1724]/12">
               <Image
                 src="/images/wine/cellar-crates.jpg"
-                alt="WeVino · Vijfhoekstraat 55, Liedekerke"
+                alt="WeVino · Liedekerke"
                 fill
                 sizes="(max-width: 1024px) 100vw, 50vw"
                 className="object-cover"

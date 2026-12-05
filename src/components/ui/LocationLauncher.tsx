@@ -6,8 +6,8 @@ import { MapPin, Navigation, ExternalLink, Copy, Check, X } from "lucide-react";
 import { useWeVinoStore } from "@/store/useWeVinoStore";
 import { cn } from "@/lib/utils";
 
-const ADDRESS_DISPLAY = "Vijfhoekstraat 55, 1770 Liedekerke";
-const ADDRESS_FULL = "Vijfhoekstraat 55, 1770 Liedekerke, Belgium";
+const ADDRESS_DISPLAY = "Liedekerke";
+const ADDRESS_FULL = "Liedekerke, Belgium";
 const ENCODED = encodeURIComponent(ADDRESS_FULL);
 
 interface LocationLauncherProps {

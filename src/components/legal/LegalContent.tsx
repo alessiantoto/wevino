@@ -77,7 +77,7 @@ export function LegalContent({ title, lastUpdated, children }: LegalContentProps
               <div className="flex items-center gap-2 mb-4">
                 <Wine className="w-4 h-4 text-[#5E1724]" />
                 <span className="text-xs font-black uppercase tracking-[0.16em] text-[#5E1724]">
-                  WeVino · 1770 Liedekerke, {countryLabel}
+                  WeVino · Liedekerke, {countryLabel}
                 </span>
               </div>
               <h1 className="font-editorial text-3xl md:text-5xl font-bold text-[#190D10] leading-tight mb-4">

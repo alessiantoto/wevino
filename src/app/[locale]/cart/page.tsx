@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { ArrowLeft, Check, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { Link } from "@/i18n/routing";
 import { useCartStore } from "@/store/useCartStore";
 import { useWeVinoStore } from "@/store/useWeVinoStore";
@@ -179,12 +179,12 @@ export default function CartPage() {
         : "Conditions Générales de Vente",
     checkout:
       lang === "nl"
-        ? "Bestellen en betalen"
+        ? "Verder naar afrekenen"
         : lang === "en"
         ? "Proceed to checkout"
         : lang === "de"
-        ? "Zur Kasse gehen"
-        : "Commander et payer",
+        ? "Weiter zur Kasse"
+        : "Passer à la caisse",
     upsellTitle:
       lang === "nl"
         ? "Om uw bestelling aan te vullen"
@@ -442,12 +442,12 @@ export default function CartPage() {
                         </div>
                         <p className="text-xs text-[#66585B] leading-relaxed">
                           {lang === "nl"
-                            ? `Nog ${formatRawPrice(remainingDisplay)} (${vatShortLabel}) voor gratis DPD-levering vanaf ${formatRawPrice(shippingConfig.freeShippingThresholdEur)} · of gratis afhaling in Liedekerke.`
+                            ? `Nog ${formatRawPrice(remainingDisplay)} (${vatShortLabel}) voor gratis DPD-levering vanaf ${formatRawPrice(shippingConfig.freeShippingThresholdEur)} incl. btw · of gratis afhaling in Liedekerke.`
                             : lang === "en"
-                            ? `${formatRawPrice(remainingDisplay)} (${vatShortLabel}) away from free DPD delivery over ${formatRawPrice(shippingConfig.freeShippingThresholdEur)} · or free pickup in Liedekerke.`
+                            ? `${formatRawPrice(remainingDisplay)} (${vatShortLabel}) away from free DPD delivery over ${formatRawPrice(shippingConfig.freeShippingThresholdEur)} incl. VAT · or free pickup in Liedekerke.`
                             : lang === "de"
-                            ? `Noch ${formatRawPrice(remainingDisplay)} (${vatShortLabel}) bis Gratis-Versand ab ${formatRawPrice(shippingConfig.freeShippingThresholdEur)} · oder kostenlose Abholung in Liedekerke.`
-                            : `Plus que ${formatRawPrice(remainingDisplay)} (${vatShortLabel}) pour la livraison DPD offerte dès ${formatRawPrice(shippingConfig.freeShippingThresholdEur)} · ou retrait gratuit à Liedekerke.`}
+                            ? `Noch ${formatRawPrice(remainingDisplay)} (${vatShortLabel}) bis Gratis-Versand ab ${formatRawPrice(shippingConfig.freeShippingThresholdEur)} inkl. MwSt. · oder kostenlose Abholung in Liedekerke.`
+                            : `Plus que ${formatRawPrice(remainingDisplay)} (${vatShortLabel}) pour la livraison DPD offerte dès ${formatRawPrice(shippingConfig.freeShippingThresholdEur)} TVAC · ou retrait gratuit à Liedekerke.`}
                         </p>
                       </div>
                     )
@@ -475,9 +475,10 @@ export default function CartPage() {
 
                   <Link
                     href="/checkout"
-                    className="w-full py-4 px-5 rounded-lg bg-[#5E1724] hover:bg-[#3D0E17] text-white font-bold text-sm flex items-center justify-center transition-colors"
+                    className="w-full py-4 px-5 rounded-lg bg-[#5E1724] hover:bg-[#3D0E17] text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors no-underline"
                   >
-                    {copy.checkout}
+                    <span>{copy.checkout}</span>
+                    <ArrowRight className="w-4 h-4 text-[#DFC078]" />
                   </Link>
                 </div>
               </div>

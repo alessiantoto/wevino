@@ -11,7 +11,7 @@ export const WHATSAPP_NUMBER = "32475398755";
 export const INSTAGRAM_URL = "https://www.instagram.com/wevino.be";
 
 export const SITE_ADDRESS = {
-  street: "Vijfhoekstraat 55",
+  street: "",
   postalCode: "1770",
   city: "Liedekerke",
   country: "Belgium",

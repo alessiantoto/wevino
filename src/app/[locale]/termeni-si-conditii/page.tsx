@@ -28,7 +28,7 @@ export default function TermsPage() {
     <LegalContent title={title} lastUpdated="2026">
       <h2>WeVino · Liedekerke ({country})</h2>
       <p>
-        <strong>WeVino</strong> · Jurgen De Weghe · Vijfhoekstraat 55, 1770 Liedekerke, {country} ·{" "}
+        <strong>WeVino</strong> · Jurgen De Weghe · Liedekerke, {country} ·{" "}
         {lang === "fr" ? "Tél." : "Tel."} / WhatsApp : +32 475 39 87 55 · E-mail : jdeweghe@wevino.be.
       </p>
 
@@ -83,12 +83,12 @@ export default function TermsPage() {
       <ul>
         <li>
           {lang === "nl"
-            ? "Afhaling in Liedekerke (Vijfhoekstraat 55) is gratis na afspraak."
+            ? "Afhaling in Liedekerke is gratis na afspraak."
             : lang === "en"
-            ? "Collection in Liedekerke (Vijfhoekstraat 55) is free by appointment."
+            ? "Collection in Liedekerke is free by appointment."
             : lang === "de"
-            ? "Die Abholung in Liedekerke (Vijfhoekstraat 55) ist nach Vereinbarung kostenlos."
-            : "L'enlèvement à Liedekerke (Vijfhoekstraat 55) est gratuit sur rendez-vous."}
+            ? "Die Abholung in Liedekerke ist nach Vereinbarung kostenlos."
+            : "L'enlèvement à Liedekerke est gratuit sur rendez-vous."}
         </li>
         <li>
           {lang === "nl"

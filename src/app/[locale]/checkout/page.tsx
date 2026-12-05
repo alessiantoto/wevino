@@ -381,12 +381,26 @@ export default function CheckoutPage() {
   const freeShippingActive =
     shippingConfig.freeShippingEnabled && freeShippingThresholdEur > 0;
 
+  const dpdPreview = calculateDpdShipping({
+    subtotalInclEur: subtotalIncl,
+    receiveMethod: "delivery",
+    country,
+    parcelCount,
+    freeShippingEnabled: shippingConfig.freeShippingEnabled,
+    freeShippingThresholdEur: shippingConfig.freeShippingThresholdEur,
+    shippingRatesEur: shippingConfig.shippingRatesEur,
+  });
+  const dpdPreviewDisplayShipping =
+    vatMode === "incl"
+      ? dpdPreview.shippingInclEur
+      : Number((dpdPreview.shippingInclEur / 1.21).toFixed(2));
+
   const t = {
     fr: {
       backShop: "Retour au catalogue",
       pageTitle: "Finaliser la commande",
       steps: ["Coordonnées", "Livraison", "Paiement"],
-      step1Title: "1. Vos coordonnées",
+      step1Title: "1. Vos coordonnées & adresse",
       step2Title: "2. Livraison ou retrait",
       step3Title: "3. Récapitulatif & confirmation",
       firstName: "Prénom *",
@@ -405,8 +419,8 @@ export default function CheckoutPage() {
       deliveryOpt: "Livraison à domicile (DPD)",
       deliverySub: "Expédition assurée ~48h en caisse renforcée",
       pickupOpt: "Retrait au chai à Liedekerke",
-      pickupSub: "Gratuit · Vijfhoekstraat 55 (sur rendez-vous)",
-      countryLabel: "Pays de livraison *",
+      pickupSub: "Gratuit · Liedekerke (sur rendez-vous)",
+      countryLabel: "Pays *",
       rateSummary: (
         countryName: string,
         parcelRate: number,
@@ -424,7 +438,7 @@ export default function CheckoutPage() {
       cityLabel: "Ville *",
       cityPh: "Bruxelles",
       pickupNote:
-        "Votre commande sera préparée pour un retrait gratuit au Vijfhoekstraat 55, 1770 Liedekerke. Nous vous contacterons pour convenir du rendez-vous.",
+        "Votre commande sera préparée pour un retrait gratuit à Liedekerke. Nous vous contacterons pour convenir du rendez-vous.",
       next: "Continuer",
       back: "Retour",
       summary: "Votre commande",
@@ -447,7 +461,7 @@ export default function CheckoutPage() {
         "À réception de la confirmation de stock par e-mail (coordonnées bancaires transmises par Jurgen De Weghe).",
       pickupPayTitle: "Paiement sur place lors du retrait à Liedekerke",
       pickupPayDesc:
-        "Bancontact / Payconiq / Espèces au Vijfhoekstraat 55, 1770 Liedekerke.",
+        "Bancontact / Payconiq / Espèces lors du retrait à Liedekerke.",
       onlineTitle: "Paiement en ligne",
       onlineDesc: "Bancontact · Payconiq · iDEAL · Carte",
       sepaQrTitle: "Scanner pour payer (QR SEPA)",
@@ -523,7 +537,7 @@ export default function CheckoutPage() {
       backShop: "Terug naar wijnlijst",
       pageTitle: "Bestelling afronden",
       steps: ["Gegevens", "Levering", "Betaling"],
-      step1Title: "1. Uw gegevens",
+      step1Title: "1. Uw gegevens & adres",
       step2Title: "2. Levering of afhaling",
       step3Title: "3. Overzicht & bevestiging",
       firstName: "Voornaam *",
@@ -542,8 +556,8 @@ export default function CheckoutPage() {
       deliveryOpt: "Thuislevering (DPD)",
       deliverySub: "Verzekerde verzending ~48u in stevige wijndoos",
       pickupOpt: "Afhaling in Liedekerke",
-      pickupSub: "Gratis · Vijfhoekstraat 55 (op afspraak)",
-      countryLabel: "Land van levering *",
+      pickupSub: "Gratis · Liedekerke (op afspraak)",
+      countryLabel: "Land *",
       rateSummary: (
         countryName: string,
         parcelRate: number,
@@ -561,7 +575,7 @@ export default function CheckoutPage() {
       cityLabel: "Stad / Gemeente *",
       cityPh: "Brussel",
       pickupNote:
-        "Uw bestelling staat klaar voor gratis afhaling in de Vijfhoekstraat 55, 1770 Liedekerke. Wij spreken samen een afhaalmoment af.",
+        "Uw bestelling staat klaar voor gratis afhaling in Liedekerke. Wij spreken samen een afhaalmoment af.",
       next: "Volgende stap",
       back: "Vorige stap",
       summary: "Uw bestelling",
@@ -584,7 +598,7 @@ export default function CheckoutPage() {
         "Na voorraadbevestiging per e-mail (bankgegevens bezorgd door Jurgen De Weghe).",
       pickupPayTitle: "Betaling ter plaatse bij afhaling in Liedekerke",
       pickupPayDesc:
-        "Bancontact / Payconiq / Contant in de Vijfhoekstraat 55, 1770 Liedekerke.",
+        "Bancontact / Payconiq / Contant bij afhaling in Liedekerke.",
       onlineTitle: "Online betalen",
       onlineDesc: "Bancontact · Payconiq · iDEAL · Kaart",
       sepaQrTitle: "Scan om te betalen (SEPA QR)",
@@ -659,7 +673,7 @@ export default function CheckoutPage() {
       backShop: "Back to wine list",
       pageTitle: "Checkout",
       steps: ["Details", "Delivery", "Payment"],
-      step1Title: "1. Your contact details",
+      step1Title: "1. Contact details & address",
       step2Title: "2. Delivery or pickup",
       step3Title: "3. Review & confirm",
       firstName: "First name *",
@@ -678,8 +692,8 @@ export default function CheckoutPage() {
       deliveryOpt: "Home delivery (DPD)",
       deliverySub: "Insured shipping ~48h in reinforced wine packaging",
       pickupOpt: "Cellar pickup in Liedekerke",
-      pickupSub: "Free · Vijfhoekstraat 55 (by appointment)",
-      countryLabel: "Delivery country *",
+      pickupSub: "Free · Liedekerke (by appointment)",
+      countryLabel: "Country *",
       rateSummary: (
         countryName: string,
         parcelRate: number,
@@ -697,7 +711,7 @@ export default function CheckoutPage() {
       cityLabel: "City *",
       cityPh: "Brussels",
       pickupNote:
-        "Your order will be prepared for free pickup at Vijfhoekstraat 55, 1770 Liedekerke. We will coordinate a convenient time.",
+        "Your order will be prepared for free pickup in Liedekerke. We will coordinate a convenient time.",
       next: "Continue",
       back: "Back",
       summary: "Your order",
@@ -720,7 +734,7 @@ export default function CheckoutPage() {
         "Upon email stock confirmation (bank details sent by Jurgen De Weghe).",
       pickupPayTitle: "On-site payment on pickup in Liedekerke",
       pickupPayDesc:
-        "Bancontact / Payconiq / Cash at Vijfhoekstraat 55, 1770 Liedekerke.",
+        "Bancontact / Payconiq / Cash upon pickup in Liedekerke.",
       onlineTitle: "Online payment",
       onlineDesc: "Bancontact · Payconiq · iDEAL · Card",
       sepaQrTitle: "Scan to Pay (SEPA QR)",
@@ -795,7 +809,7 @@ export default function CheckoutPage() {
       backShop: "Zurück zum Katalog",
       pageTitle: "Zur Kasse",
       steps: ["Kontaktdaten", "Lieferung", "Zahlung"],
-      step1Title: "1. Ihre Kontaktdaten",
+      step1Title: "1. Kontaktdaten & Adresse",
       step2Title: "2. Lieferung oder Abholung",
       step3Title: "3. Übersicht & Bestätigung",
       firstName: "Vorname *",
@@ -814,8 +828,8 @@ export default function CheckoutPage() {
       deliveryOpt: "Hauslieferung (DPD)",
       deliverySub: "Versicherter Versand ~48 Std. im verstärkten Weinkarton",
       pickupOpt: "Abholung im Weinkeller Liedekerke",
-      pickupSub: "Kostenlos · Vijfhoekstraat 55 (nach Terminvereinbarung)",
-      countryLabel: "Lieferland *",
+      pickupSub: "Kostenlos · Liedekerke (nach Terminvereinbarung)",
+      countryLabel: "Land *",
       rateSummary: (
         countryName: string,
         parcelRate: number,
@@ -833,7 +847,7 @@ export default function CheckoutPage() {
       cityLabel: "Stadt *",
       cityPh: "Berlin",
       pickupNote:
-        "Ihre Bestellung wird zur kostenlosen Abholung in der Vijfhoekstraat 55, 1770 Liedekerke vorbereitet. Wir stimmen gemeinsam einen passenden Termin ab.",
+        "Ihre Bestellung wird zur kostenlosen Abholung in Liedekerke vorbereitet. Wir stimmen gemeinsam einen passenden Termin ab.",
       next: "Weiter",
       back: "Zurück",
       summary: "Ihre Bestellung",
@@ -856,7 +870,7 @@ export default function CheckoutPage() {
         "Nach Bestätigung der Verfügbarkeit per E-Mail (Bankdaten durch Jurgen De Weghe).",
       pickupPayTitle: "Zahlung vor Ort bei Abholung in Liedekerke",
       pickupPayDesc:
-        "Bancontact / Payconiq / Bar in der Vijfhoekstraat 55, 1770 Liedekerke.",
+        "Bancontact / Payconiq / Bar bei Abholung in Liedekerke.",
       onlineTitle: "Online-Zahlung",
       onlineDesc: "Bancontact · Payconiq · iDEAL · Karte",
       sepaQrTitle: "Scannen zum Bezahlen (SEPA-QR)",
@@ -998,6 +1012,9 @@ export default function CheckoutPage() {
     if (!isValidEmail(email)) {
       return t.errEmail;
     }
+    if (!street.trim() || !postalCode.trim() || !city.trim()) {
+      return t.errStep2;
+    }
     return null;
   };
 
@@ -1012,13 +1029,6 @@ export default function CheckoutPage() {
   };
 
   const handleStep2Next = () => {
-    if (
-      receiveMethod === "delivery" &&
-      (!street.trim() || !postalCode.trim() || !city.trim())
-    ) {
-      setFormError(t.errStep2);
-      return;
-    }
     setFormError("");
     goToStep(3);
   };
@@ -1444,7 +1454,7 @@ export default function CheckoutPage() {
                   : `DPD ${r.countryLabel} (${r.parcelCount} ${receiptParcelLabel})`}
               </p>
               {r.receiveMethod === "pickup" ? (
-                <p className="text-[#3D3134]">Vijfhoekstraat 55, 1770 Liedekerke</p>
+                <p className="text-[#3D3134]">Liedekerke, Belgique</p>
               ) : (
                 <p className="text-[#3D3134]">
                   {r.street}, {r.postalCode} {r.city} ({r.countryLabel})
@@ -1558,8 +1568,7 @@ export default function CheckoutPage() {
           </div>
 
           <p className="text-xs text-[#5B4D50] text-center pt-2 border-t border-[#5E1724]/10">
-            WeVino · Jurgen De Weghe · Vijfhoekstraat 55, 1770 Liedekerke ·
-            jdeweghe@wevino.be · +32 475 39 87 55
+            WeVino · Jurgen De Weghe · Liedekerke · jdeweghe@wevino.be · +32 475 39 87 55
           </p>
 
           {/* Actions */}
@@ -1804,14 +1813,6 @@ export default function CheckoutPage() {
                     setFormError(step1Err);
                     return;
                   }
-                  if (
-                    receiveMethod === "delivery" &&
-                    (!street.trim() || !postalCode.trim() || !city.trim())
-                  ) {
-                    goToStep(2);
-                    setFormError(t.errStep2);
-                    return;
-                  }
                   setFormError("");
                   goToStep(3);
                 }}
@@ -1977,6 +1978,128 @@ export default function CheckoutPage() {
                     </div>
                   </div>
 
+                  {/* Address Fields inside Step 1 (known before choosing delivery) */}
+                  <div className="border-t border-[#5E1724]/10 pt-4 space-y-4">
+                    <div className="space-y-1.5" ref={countryRef}>
+                      <label
+                        id="checkout-country-label"
+                        className="block text-xs font-bold uppercase tracking-wider text-[#2D2225]"
+                      >
+                        {t.countryLabel}
+                      </label>
+                      <div className="relative">
+                        <button
+                          type="button"
+                          aria-labelledby="checkout-country-label"
+                          aria-expanded={countryOpen}
+                          onClick={() => setCountryOpen((prev) => !prev)}
+                          className="w-full h-12 px-3.5 rounded-lg bg-[#FAF6F0] border border-[#5E1724]/20 hover:border-[#5E1724]/45 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer focus:outline-none focus:border-[#5E1724]"
+                        >
+                          <span className="flex items-center gap-2.5 min-w-0">
+                            <CountryFlag code={selectedCountry.code} />
+                            <span className="text-base sm:text-sm font-semibold text-[#190D10] truncate">
+                              {selectedCountry.label[activeLang]}
+                            </span>
+                          </span>
+                          <ChevronDown
+                            className={`w-4 h-4 text-[#5E1724] transition-transform duration-200 shrink-0 ${countryOpen ? "rotate-180" : ""
+                              }`}
+                          />
+                        </button>
+
+                        {countryOpen && (
+                          <div className="absolute left-0 right-0 mt-1.5 rounded-xl bg-white border border-[#5E1724]/15 shadow-xl overflow-hidden z-30 divide-y divide-[#5E1724]/8">
+                            {COUNTRY_OPTIONS.map((c) => {
+                              const isSelected = c.code === country;
+                              return (
+                                <button
+                                  key={c.code}
+                                  type="button"
+                                  onClick={() => {
+                                    setCountry(c.code);
+                                    setCountryOpen(false);
+                                  }}
+                                  className={`w-full px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${isSelected
+                                      ? "bg-[#5E1724]/[0.06] text-[#5E1724]"
+                                      : "hover:bg-[#FAF6F0] text-[#190D10]"
+                                    }`}
+                                >
+                                  <span className="flex items-center gap-2.5">
+                                    <CountryFlag code={c.code} />
+                                    <span className="text-sm font-semibold">
+                                      {c.label[activeLang]}
+                                    </span>
+                                  </span>
+                                  {isSelected && (
+                                    <Check className="w-4 h-4 text-[#5E1724] shrink-0" />
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="checkout-street"
+                        className="block text-xs font-bold uppercase tracking-wider text-[#2D2225]"
+                      >
+                        {t.streetLabel}
+                      </label>
+                      <input
+                        id="checkout-street"
+                        type="text"
+                        required
+                        autoComplete="street-address"
+                        placeholder={t.streetPh}
+                        value={street}
+                        onChange={(e) => setStreet(e.target.value)}
+                        className="w-full h-12 px-4 rounded-lg bg-[#FAF6F0] border border-[#5E1724]/20 text-base sm:text-sm text-[#190D10] placeholder:text-[#66585B] focus:outline-none focus:border-[#5E1724]"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor="checkout-postal-code"
+                          className="block text-xs font-bold uppercase tracking-wider text-[#2D2225]"
+                        >
+                          {t.postalLabel}
+                        </label>
+                        <input
+                          id="checkout-postal-code"
+                          type="text"
+                          required
+                          autoComplete="postal-code"
+                          placeholder={t.postalPh}
+                          value={postalCode}
+                          onChange={(e) => setPostalCode(e.target.value)}
+                          className="w-full h-12 px-4 rounded-lg bg-[#FAF6F0] border border-[#5E1724]/20 text-base sm:text-sm text-[#190D10] placeholder:text-[#66585B] focus:outline-none focus:border-[#5E1724]"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor="checkout-city"
+                          className="block text-xs font-bold uppercase tracking-wider text-[#2D2225]"
+                        >
+                          {t.cityLabel}
+                        </label>
+                        <input
+                          id="checkout-city"
+                          type="text"
+                          required
+                          autoComplete="address-level2"
+                          placeholder={t.cityPh}
+                          value={city}
+                          onChange={(e) => setCity(e.target.value)}
+                          className="w-full h-12 px-4 rounded-lg bg-[#FAF6F0] border border-[#5E1724]/20 text-base sm:text-sm text-[#190D10] placeholder:text-[#66585B] focus:outline-none focus:border-[#5E1724]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
                   {/* Optional B2B / VAT Collapsible Section */}
                   <div className="border-t border-[#5E1724]/10 pt-5 space-y-4">
                     <button
@@ -2062,202 +2185,128 @@ export default function CheckoutPage() {
               </>
             )}
 
-            {/* STEP 2: Delivery Method + Country Dropdown + Address */}
+            {/* STEP 2: Delivery Method Options (calculated from Step 1 Address) */}
             {step === 2 && (
               <>
-                <h2 className="font-editorial text-2xl font-bold text-[#190D10]">
-                  {t.step2Title}
-                </h2>
+                <div className="flex items-start justify-between gap-3">
+                  <h2 className="font-editorial text-2xl font-bold text-[#190D10]">
+                    {t.step2Title}
+                  </h2>
+                </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Compact Destination Recap */}
+                <div className="rounded-lg bg-[#FAF6F0] border border-[#5E1724]/12 px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center gap-2 min-w-0 text-[#2D2225]">
+                    <CountryFlag code={selectedCountry.code} />
+                    <span className="truncate font-medium">
+                      {street}, {postalCode} {city} · {selectedCountry.label[activeLang]}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormError("");
+                      goToStep(1);
+                    }}
+                    className="font-bold text-[#5E1724] hover:underline shrink-0 cursor-pointer"
+                  >
+                    {t.edit}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3">
                   <button
                     type="button"
                     onClick={() => setReceiveMethod("delivery")}
-                    className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${receiveMethod === "delivery"
+                    className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start justify-between gap-3 ${receiveMethod === "delivery"
                         ? "bg-[#5E1724] text-white border-[#5E1724] shadow-sm"
                         : "bg-[#FAF6F0] text-[#190D10] border-[#5E1724]/15 hover:border-[#5E1724]/40"
                       }`}
                   >
-                    <Truck
-                      className={`w-5 h-5 shrink-0 mt-0.5 ${receiveMethod === "delivery"
-                          ? "text-[#E8CFA0]"
-                          : "text-[#5E1724]"
-                        }`}
-                    />
-                    <div>
-                      <p className="text-sm font-bold">{t.deliveryOpt}</p>
-                      <p
-                        className={`text-xs mt-0.5 ${receiveMethod === "delivery"
-                            ? "text-[#F2DA9C]"
-                            : "text-[#5B4D50]"
+                    <div className="flex items-start gap-3 min-w-0">
+                      <Truck
+                        className={`w-5 h-5 shrink-0 mt-0.5 ${receiveMethod === "delivery"
+                            ? "text-[#E8CFA0]"
+                            : "text-[#5E1724]"
                           }`}
-                      >
-                        {t.deliverySub}
-                      </p>
+                      />
+                      <div>
+                        <p className="text-sm font-bold">
+                          {t.deliveryOpt} · {selectedCountry.label[activeLang]}
+                        </p>
+                        <p
+                          className={`text-xs mt-0.5 ${receiveMethod === "delivery"
+                              ? "text-[#F2DA9C]"
+                              : "text-[#5B4D50]"
+                            }`}
+                        >
+                          {t.deliverySub}
+                        </p>
+                      </div>
                     </div>
+                    <span
+                      className={`font-mono text-sm font-extrabold shrink-0 ${receiveMethod === "delivery"
+                          ? "text-[#DFC078]"
+                          : dpdPreview.qualifiesFreeShipping
+                            ? "text-[#176B4A]"
+                            : "text-[#5E1724]"
+                        }`}
+                    >
+                      {dpdPreview.qualifiesFreeShipping
+                        ? t.free
+                        : formatRawPrice(dpdPreviewDisplayShipping)}
+                    </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setReceiveMethod("pickup")}
-                    className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${receiveMethod === "pickup"
+                    className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start justify-between gap-3 ${receiveMethod === "pickup"
                         ? "bg-[#5E1724] text-white border-[#5E1724] shadow-sm"
                         : "bg-[#FAF6F0] text-[#190D10] border-[#5E1724]/15 hover:border-[#5E1724]/40"
                       }`}
                   >
-                    <MapPin
-                      className={`w-5 h-5 shrink-0 mt-0.5 ${receiveMethod === "pickup"
-                          ? "text-[#E8CFA0]"
-                          : "text-[#5E1724]"
-                        }`}
-                    />
-                    <div>
-                      <p className="text-sm font-bold">{t.pickupOpt}</p>
-                      <p
-                        className={`text-xs mt-0.5 ${receiveMethod === "pickup"
-                            ? "text-[#F2DA9C]"
-                            : "text-[#5B4D50]"
+                    <div className="flex items-start gap-3 min-w-0">
+                      <MapPin
+                        className={`w-5 h-5 shrink-0 mt-0.5 ${receiveMethod === "pickup"
+                            ? "text-[#E8CFA0]"
+                            : "text-[#5E1724]"
                           }`}
-                      >
-                        {t.pickupSub}
-                      </p>
+                      />
+                      <div>
+                        <p className="text-sm font-bold">{t.pickupOpt}</p>
+                        <p
+                          className={`text-xs mt-0.5 ${receiveMethod === "pickup"
+                              ? "text-[#F2DA9C]"
+                              : "text-[#5B4D50]"
+                            }`}
+                        >
+                          {t.pickupSub}
+                        </p>
+                      </div>
                     </div>
+                    <span
+                      className={`font-mono text-sm font-extrabold shrink-0 ${receiveMethod === "pickup"
+                          ? "text-[#DFC078]"
+                          : "text-[#176B4A]"
+                        }`}
+                    >
+                      {t.free}
+                    </span>
                   </button>
                 </div>
 
                 {receiveMethod === "delivery" ? (
-                  <div className="space-y-4">
-                    {/* Country Dropdown (flags without prices inside dropdown) */}
-                    <div className="space-y-1.5" ref={countryRef}>
-                      <label
-                        id="checkout-country-label"
-                        className="block text-xs font-bold uppercase tracking-wider text-[#2D2225]"
-                      >
-                        {t.countryLabel}
-                      </label>
-                      <div className="relative">
-                        <button
-                          type="button"
-                          aria-labelledby="checkout-country-label"
-                          aria-expanded={countryOpen}
-                          onClick={() => setCountryOpen((prev) => !prev)}
-                          className="w-full h-12 px-3.5 rounded-lg bg-[#FAF6F0] border border-[#5E1724]/20 hover:border-[#5E1724]/45 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer focus:outline-none focus:border-[#5E1724]"
-                        >
-                          <span className="flex items-center gap-2.5 min-w-0">
-                            <CountryFlag code={selectedCountry.code} />
-                            <span className="text-base sm:text-sm font-semibold text-[#190D10] truncate">
-                              {selectedCountry.label[activeLang]}
-                            </span>
-                          </span>
-                          <ChevronDown
-                            className={`w-4 h-4 text-[#5E1724] transition-transform duration-200 shrink-0 ${countryOpen ? "rotate-180" : ""
-                              }`}
-                          />
-                        </button>
-
-                        {countryOpen && (
-                          <div className="absolute left-0 right-0 mt-1.5 rounded-xl bg-white border border-[#5E1724]/15 shadow-xl overflow-hidden z-30 divide-y divide-[#5E1724]/8">
-                            {COUNTRY_OPTIONS.map((c) => {
-                              const isSelected = c.code === country;
-                              return (
-                                <button
-                                  key={c.code}
-                                  type="button"
-                                  onClick={() => {
-                                    setCountry(c.code);
-                                    setCountryOpen(false);
-                                  }}
-                                  className={`w-full px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${isSelected
-                                      ? "bg-[#5E1724]/[0.06] text-[#5E1724]"
-                                      : "hover:bg-[#FAF6F0] text-[#190D10]"
-                                    }`}
-                                >
-                                  <span className="flex items-center gap-2.5">
-                                    <CountryFlag code={c.code} />
-                                    <span className="text-sm font-semibold">
-                                      {c.label[activeLang]}
-                                    </span>
-                                  </span>
-                                  {isSelected && (
-                                    <Check className="w-4 h-4 text-[#5E1724] shrink-0" />
-                                  )}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-
-                      {country === "NL" && (
-                        <p className="mt-2 flex items-start gap-2 rounded-lg bg-[#FAF6F0] border border-[#5E1724]/15 px-3 py-2 text-xs text-[#2D2225] leading-snug">
-                          <ShieldCheck className="w-4 h-4 text-[#5E1724] shrink-0 mt-0.5" />
-                          <span>{t.nlAgeNotice}</span>
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Street & Number */}
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="checkout-street"
-                        className="block text-xs font-bold uppercase tracking-wider text-[#2D2225]"
-                      >
-                        {t.streetLabel}
-                      </label>
-                      <input
-                        id="checkout-street"
-                        type="text"
-                        required
-                        autoComplete="street-address"
-                        placeholder={t.streetPh}
-                        value={street}
-                        onChange={(e) => setStreet(e.target.value)}
-                        className="w-full h-12 px-4 rounded-lg bg-[#FAF6F0] border border-[#5E1724]/20 text-base sm:text-sm text-[#190D10] placeholder:text-[#66585B] focus:outline-none focus:border-[#5E1724]"
-                      />
-                    </div>
-
-                    {/* Postal Code + City */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="space-y-1.5">
-                        <label
-                          htmlFor="checkout-postal-code"
-                          className="block text-xs font-bold uppercase tracking-wider text-[#2D2225]"
-                        >
-                          {t.postalLabel}
-                        </label>
-                        <input
-                          id="checkout-postal-code"
-                          type="text"
-                          required
-                          autoComplete="postal-code"
-                          placeholder={t.postalPh}
-                          value={postalCode}
-                          onChange={(e) => setPostalCode(e.target.value)}
-                          className="w-full h-12 px-4 rounded-lg bg-[#FAF6F0] border border-[#5E1724]/20 text-base sm:text-sm text-[#190D10] placeholder:text-[#66585B] focus:outline-none focus:border-[#5E1724]"
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        <label
-                          htmlFor="checkout-city"
-                          className="block text-xs font-bold uppercase tracking-wider text-[#2D2225]"
-                        >
-                          {t.cityLabel}
-                        </label>
-                        <input
-                          id="checkout-city"
-                          type="text"
-                          required
-                          autoComplete="address-level2"
-                          placeholder={t.cityPh}
-                          value={city}
-                          onChange={(e) => setCity(e.target.value)}
-                          className="w-full h-12 px-4 rounded-lg bg-[#FAF6F0] border border-[#5E1724]/20 text-base sm:text-sm text-[#190D10] placeholder:text-[#66585B] focus:outline-none focus:border-[#5E1724]"
-                        />
-                      </div>
-                    </div>
+                  <div className="space-y-3 border-t border-[#5E1724]/10 pt-4">
+                    {country === "NL" && (
+                      <p className="flex items-start gap-2 rounded-lg bg-[#FAF6F0] border border-[#5E1724]/15 px-3 py-2 text-xs text-[#2D2225] leading-snug">
+                        <ShieldCheck className="w-4 h-4 text-[#5E1724] shrink-0 mt-0.5" />
+                        <span>{t.nlAgeNotice}</span>
+                      </p>
+                    )}
 
                     {/* Single Merged DPD Rate + 20 kg Parcel Summary */}
-                    <div className="border-t border-[#5E1724]/10 pt-5 space-y-2.5">
+                    <div className="space-y-2">
                       <div className="flex items-center justify-between gap-3 text-sm font-bold text-[#190D10]">
                         <span className="flex items-center gap-2 text-[#5E1724]">
                           <Package className="w-4 h-4 text-[#785719] shrink-0" />
@@ -2319,7 +2368,7 @@ export default function CheckoutPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="border-t border-[#5E1724]/10 pt-5 text-sm text-[#2D2225] flex items-start gap-3 leading-relaxed">
+                  <div className="border-t border-[#5E1724]/10 pt-4 text-sm text-[#2D2225] flex items-start gap-3 leading-relaxed">
                     <MapPin className="w-5 h-5 text-[#5E1724] shrink-0 mt-0.5" />
                     <span>{t.pickupNote}</span>
                   </div>

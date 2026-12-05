@@ -2,6 +2,7 @@
 
 import {
   ArrowRight,
+  FileDown,
   Mail,
   MapPin,
   MessageCircle,
@@ -46,6 +47,7 @@ export default function HorecaPage() {
       stockUnit: "btl",
       htvaTag: "HTVA",
       viewAllTrade: `Toutes les cuvées HTVA (${WINE_COUNT})`,
+      pdfTrade: "Télécharger la carte HTVA (PDF)",
       directEyebrow: "CONTACT DIRECT · LIEDEKERKE",
       directName: "Jurgen De Weghe",
       directNote: "Sur rendez-vous",
@@ -62,6 +64,7 @@ export default function HorecaPage() {
       stockUnit: "fl.",
       htvaTag: "Excl. btw",
       viewAllTrade: `Volledige kaart Excl. btw (${WINE_COUNT})`,
+      pdfTrade: "Wijnlijst Excl. btw downloaden (PDF)",
       directEyebrow: "DIRECT CONTACT · LIEDEKERKE",
       directName: "Jurgen De Weghe",
       directNote: "Op afspraak",
@@ -78,6 +81,7 @@ export default function HorecaPage() {
       stockUnit: "btl",
       htvaTag: "Excl. VAT",
       viewAllTrade: `Full cellar Excl. VAT (${WINE_COUNT})`,
+      pdfTrade: "Download trade list Excl. VAT (PDF)",
       directEyebrow: "DIRECT CONTACT · LIEDEKERKE",
       directName: "Jurgen De Weghe",
       directNote: "By appointment",
@@ -94,6 +98,7 @@ export default function HorecaPage() {
       stockUnit: "Fl.",
       htvaTag: "Exkl. MwSt.",
       viewAllTrade: `Gesamter Keller (${WINE_COUNT})`,
+      pdfTrade: "Netto-Weinkarte laden (PDF)",
       directEyebrow: "DIREKTKONTAKT · LIEDEKERKE",
       directName: "Jurgen De Weghe",
       directNote: "Nach Vereinbarung",
@@ -119,24 +124,36 @@ export default function HorecaPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-2 sm:inline-flex gap-2 shrink-0">
-              <Link
-                href="/shop"
-                onClick={() => setVatMode("excl")}
-                className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-lg bg-[#5E1724] hover:bg-[#3D0E17] text-white text-xs font-bold tracking-wide transition-colors no-underline"
-              >
-                <span>{copy.ctaHtva}</span>
-                <ArrowRight className="w-3.5 h-3.5 text-[#DFC078]" />
-              </Link>
+            <div className="flex flex-col gap-2 shrink-0">
+              <div className="grid grid-cols-2 sm:inline-flex gap-2">
+                <Link
+                  href="/shop"
+                  onClick={() => setVatMode("excl")}
+                  className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-lg bg-[#5E1724] hover:bg-[#3D0E17] text-white text-xs font-bold tracking-wide transition-colors no-underline"
+                >
+                  <span>{copy.ctaHtva}</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#DFC078]" />
+                </Link>
+
+                <a
+                  href={buildWhatsAppUrl(copy.waMsg)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-lg bg-white border border-[#5E1724]/20 hover:border-[#5E1724]/45 text-[#190D10] text-xs font-bold transition-colors no-underline"
+                >
+                  <MessageCircle className="w-3.5 h-3.5 text-[#176B4A]" />
+                  <span>{copy.ctaWa}</span>
+                </a>
+              </div>
 
               <a
-                href={buildWhatsAppUrl(copy.waMsg)}
+                href={`/api/wine-list?lang=${lang}&vat=excl`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-lg bg-white border border-[#5E1724]/20 hover:border-[#5E1724]/45 text-[#190D10] text-xs font-bold transition-colors no-underline"
+                className="w-full inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-white/95 hover:bg-[#5E1724] border border-[#5E1724]/25 text-[#5E1724] hover:text-white text-xs font-bold transition-colors no-underline"
               >
-                <MessageCircle className="w-3.5 h-3.5 text-[#176B4A]" />
-                <span>{copy.ctaWa}</span>
+                <FileDown className="w-3.5 h-3.5 shrink-0" />
+                <span>{copy.pdfTrade}</span>
               </a>
             </div>
           </div>
@@ -175,7 +192,7 @@ export default function HorecaPage() {
                 <div className="flex items-center gap-2 text-[#EFE8DC]/85">
                   <MapPin className="w-3.5 h-3.5 text-[#DFC078] shrink-0" />
                   <span>
-                    Vijfhoekstraat 55 · {copy.directNote}
+                    Liedekerke · {copy.directNote}
                   </span>
                 </div>
               </div>
