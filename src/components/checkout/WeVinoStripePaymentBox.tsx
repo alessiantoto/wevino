@@ -271,13 +271,24 @@ const StripeElementsInner = forwardRef<WeVinoStripeBoxHandle, InnerProps>(
               onReady={() => {
                 setReady(true);
                 setInlineError("");
+                window.setTimeout(() => {
+                  window.dispatchEvent(new Event("resize"));
+                }, 120);
+                window.setTimeout(() => {
+                  window.dispatchEvent(new Event("resize"));
+                }, 450);
+              }}
+              onChange={() => {
+                window.setTimeout(() => {
+                  window.dispatchEvent(new Event("resize"));
+                }, 80);
               }}
               options={{
                 layout: {
                   type: "accordion",
                   defaultCollapsed: true,
                   radios: true,
-                  spacedAccordionItems: false,
+                  spacedAccordionItems: true,
                   visibleAccordionItemsCount: 10,
                 },
                 paymentMethodOrder: ["bancontact", "card", "ideal", "revolut_pay"],
@@ -370,14 +381,32 @@ export const WeVinoStripePaymentBox = forwardRef<
         clientSecret,
         locale,
         appearance: {
-          theme: "stripe",
+          theme: "flat",
           variables: {
             colorPrimary: "#5E1724",
             colorBackground: "#FFFFFF",
             colorText: "#190D10",
             colorDanger: "#B91C1C",
-            borderRadius: "8px",
+            borderRadius: "10px",
+            spacingAccordionItem: "8px",
             fontFamily: "system-ui, -apple-system, sans-serif",
+          },
+          rules: {
+            ".AccordionItem": {
+              backgroundColor: "#FFFFFF",
+              border: "1px solid #E2D8CA",
+              boxShadow: "none",
+              padding: "12px 14px",
+              marginBottom: "4px",
+            },
+            ".AccordionItem--selected": {
+              border: "1.5px solid #5E1724",
+              boxShadow: "none",
+            },
+            ".Input": {
+              border: "1px solid #DFD4C4",
+              boxShadow: "none",
+            },
           },
         },
       }}
