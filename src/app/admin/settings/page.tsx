@@ -657,7 +657,7 @@ export default function AdminSettingsPage() {
         if (couponsList && Array.isArray(couponsList)) {
           setAvailableCoupons(couponsList);
         }
-        setCookieConsentEnabled(cookieRaw === 'true');
+        setCookieConsentEnabled(cookieRaw === 'true' || (cookieRaw as unknown) === true);
         if (dbCheckoutControls) {
           setCheckoutControls(dbCheckoutControls);
         }
@@ -1764,10 +1764,10 @@ export default function AdminSettingsPage() {
                   </div>
                   <div>
                     <h2 className="text-lg sm:text-xl font-black text-slate-900 leading-tight">
-                      GDPR Cookie Consent Banner
+                      GDPR Cookie Consent Banner (Google Analytics &amp; Pixels)
                     </h2>
                     <p className="text-xs text-slate-500 font-medium">
-                      Control visibility of the EU privacy consent modal for storefront visitors
+                      Keep OFF while only using essential cart/language cookies &amp; cookieless analytics; switch ON when activating GA4 or ad pixels.
                     </p>
                   </div>
                 </div>
@@ -1799,7 +1799,7 @@ export default function AdminSettingsPage() {
               </div>
 
               <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                Determines whether first-time visitors are prompted with the cookie preference dialog on arrival.
+                Determines whether first-time visitors see the bottom-left cookie preference card. When disabled, no consent popup is shown on entry and Google Analytics remains gated.
               </p>
             </div>
 

@@ -2,7 +2,7 @@
 
 import { supabaseAdmin, isSupabaseAdminConfigured } from "@/lib/supabase-admin";
 import { isAdminAuthorized } from "./admin-auth";
-import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
+import { revalidatePath, unstable_cache, updateTag } from "next/cache";
 
 import { isR2Configured, uploadBufferToR2 } from "@/lib/r2";
 import { safeDeleteMediaUrls } from "@/lib/media-cleanup";
@@ -86,9 +86,10 @@ export async function updateSiteSetting(id: string, value: any) {
     await safeDeleteMediaUrls([oldPromoImage]);
   }
 
-  revalidateTag('settings', 'max');
-  revalidateTag('store_settings', 'max');
+  updateTag('settings');
+  updateTag('store_settings');
   revalidatePath('/', 'layout');
+  revalidatePath('/[locale]', 'layout');
   revalidatePath('/fr', 'page');
   revalidatePath('/nl', 'page');
   revalidatePath('/en', 'page');
