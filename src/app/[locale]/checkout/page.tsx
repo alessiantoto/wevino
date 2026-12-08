@@ -21,6 +21,7 @@ import {
   WeVinoStripePaymentBox,
   type WeVinoStripeBoxHandle,
 } from "@/components/checkout/WeVinoStripePaymentBox";
+import { WeVinoPaymentBadges } from "@/components/ui/WeVinoPaymentBadges";
 import { Link } from "@/i18n/routing";
 import { WineBottleVisual } from "@/components/product/WineBottleVisual";
 import type { WineColor } from "@/lib/data/wines";
@@ -282,6 +283,7 @@ export default function CheckoutPage() {
   const [stripeInitError, setStripeInitError] = useState("");
   const stripeBoxRef = useRef<WeVinoStripeBoxHandle | null>(null);
   const stripePiIdRef = useRef<string | null>(null);
+  const userPickedPaymentRef = useRef(false);
   const [notes, setNotes] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
 
@@ -317,6 +319,9 @@ export default function CheckoutPage() {
       .then((data) => {
         if (active && data?.available === true) {
           setStripeAvailable(true);
+          if (!userPickedPaymentRef.current) {
+            setPaymentMethod("online");
+          }
         }
       })
       .catch(() => {
@@ -2969,7 +2974,10 @@ export default function CheckoutPage() {
                     {stripeAvailable && totalIncl > 0 && (
                       <button
                         type="button"
-                        onClick={() => setPaymentMethod("online")}
+                        onClick={() => {
+                          userPickedPaymentRef.current = true;
+                          setPaymentMethod("online");
+                        }}
                         aria-pressed={paymentMethod === "online"}
                         className={`w-full p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${paymentMethod === "online"
                           ? "bg-[#5E1724] text-white border-[#5E1724] shadow-sm"
@@ -3024,7 +3032,10 @@ export default function CheckoutPage() {
 
                     <button
                       type="button"
-                      onClick={() => setPaymentMethod("sepa")}
+                      onClick={() => {
+                        userPickedPaymentRef.current = true;
+                        setPaymentMethod("sepa");
+                      }}
                       aria-pressed={paymentMethod === "sepa"}
                       className={`w-full p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${paymentMethod === "sepa"
                         ? "bg-[#5E1724] text-white border-[#5E1724] shadow-sm"
@@ -3053,7 +3064,10 @@ export default function CheckoutPage() {
                     {receiveMethod === "pickup" && (
                       <button
                         type="button"
-                        onClick={() => setPaymentMethod("pickup_pay")}
+                        onClick={() => {
+                          userPickedPaymentRef.current = true;
+                          setPaymentMethod("pickup_pay");
+                        }}
                         aria-pressed={paymentMethod === "pickup_pay"}
                         className={`w-full p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${paymentMethod === "pickup_pay"
                           ? "bg-[#5E1724] text-white border-[#5E1724] shadow-sm"
@@ -3155,6 +3169,10 @@ export default function CheckoutPage() {
                       </span>
                     </button>
                   </div>
+
+                  {stripeAvailable && (
+                    <WeVinoPaymentBadges className="pt-0.5" />
+                  )}
 
                   <div className="text-center">
                     <Link
