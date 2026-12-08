@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
-import { routing } from "@/i18n/routing";
 import {
   WINE_GUIDES,
   WINE_GUIDE_SLUGS,
@@ -33,8 +32,12 @@ function normalizeLocale(locale: string): GuideLocale {
   return "fr";
 }
 
+export const revalidate = 604800;
+export const dynamicParams = true;
+
 export function generateStaticParams() {
-  return routing.locales.flatMap((locale) =>
+  // Pre-build primary Belgian locales (fr/nl) at deploy time; en/de build lazily via ISR (24h).
+  return (["fr", "nl"] as const).flatMap((locale) =>
     WINE_GUIDE_SLUGS.map((slug) => ({ locale, slug }))
   );
 }

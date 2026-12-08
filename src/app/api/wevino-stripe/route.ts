@@ -10,9 +10,16 @@ import {
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  return NextResponse.json({
-    available: isStripeConfigured(),
-  });
+  return NextResponse.json(
+    {
+      available: isStripeConfigured(),
+    },
+    {
+      headers: {
+        "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+      },
+    }
+  );
 }
 
 export async function POST(req: Request) {

@@ -12,7 +12,6 @@ import { getProductPrice } from "@/utils/pricing";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
-import { routing } from "@/i18n/routing";
 import { getShippingConfig } from "@/app/actions/shipping";
 import { COUNTRY_OPTIONS, DEFAULT_DPD_RATES_EUR } from "@/utils/shipping";
 import { REGION_SLUG_MAP } from "@/lib/data/regions";
@@ -21,7 +20,7 @@ import type { WineRegion } from "@/lib/data/wines";
 
 const BASE_URL = "https://www.wevino.be";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 export const dynamicParams = true;
 
 type ProductLocale = "fr" | "nl" | "en" | "de";
@@ -189,14 +188,14 @@ export async function generateMetadata({
 }
 
 export async function generateStaticParams() {
+  // Pre-build only the top 16 active wines in the default locale (fr) to keep
+  // Vercel Deployment Storage lean; all other wines/locales generate on-demand via ISR (24h cache).
   const products = await getProducts();
-  const params = [];
-  for (const locale of routing.locales) {
-    for (const product of products) {
-      params.push({ locale, slug: product.slug });
-    }
-  }
-  return params;
+  const topWines = products.slice(0, 16);
+  return topWines.map((product) => ({
+    locale: "fr",
+    slug: product.slug,
+  }));
 }
 
 export default async function ProductPage({

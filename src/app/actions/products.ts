@@ -118,7 +118,7 @@ const getCachedProducts = unstable_cache(
   },
   ['public-products-list-wevino-v2'],
   {
-    revalidate: 86400, // 24 hours cache
+    revalidate: 604800, // 7 days cache (invalidated immediately on product edit/order)
     tags: ['products']
   }
 );
@@ -148,7 +148,7 @@ const getCachedActiveProductCount = unstable_cache(
   },
   ['public-products-count-wevino-v1'],
   {
-    revalidate: 86400,
+    revalidate: 604800,
     tags: ['products'],
   }
 );
@@ -200,7 +200,7 @@ const getCachedProductBySlug = unstable_cache(
   },
   ['product-by-slug-wevino-v2'],
   {
-    revalidate: 86400, // 24 hours cache
+    revalidate: 604800, // 7 days cache (invalidated immediately on product edit/order)
     tags: ['products']
   }
 );
@@ -234,7 +234,7 @@ const getCachedPublicInfluencers = unstable_cache(
   },
   ['public-influencers-list-v3'],
   {
-    revalidate: 86400, // 24h, invalidated via revalidateTag('videos') from admin
+    revalidate: 604800, // 7d, invalidated via revalidateTag('videos') from admin
     tags: ['videos', 'influencers']
   }
 );

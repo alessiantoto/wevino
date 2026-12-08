@@ -124,7 +124,7 @@ const getCachedFullConfig = unstable_cache(
   async (): Promise<WeVinoBusinessConfig> => fetchWeVinoFullConfigUncached(),
   ["wevino-business-config-v1"],
   {
-    revalidate: 3600,
+    revalidate: 604800, // 7d; invalidated immediately on admin save via revalidateTag('settings')
     tags: ["settings", "store_settings"],
   }
 );

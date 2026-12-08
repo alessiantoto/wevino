@@ -70,6 +70,7 @@ const nextConfig: NextConfig = {
       './node_modules/three-stdlib/**/*',
       './node_modules/@mediapipe/**/*',
       './node_modules/hls.js/**/*',
+      './node_modules/googleapis/**/*',
     ],
   },
 

@@ -33,7 +33,7 @@ const getCachedSiteSetting = unstable_cache(
   },
   ['site-setting-cache-wevino'],
   {
-    revalidate: 3600,
+    revalidate: 604800, // 7d; invalidated immediately on admin save via updateTag('settings')
     tags: ['settings', 'store_settings']
   }
 );
@@ -89,11 +89,6 @@ export async function updateSiteSetting(id: string, value: any) {
   updateTag('settings');
   updateTag('store_settings');
   revalidatePath('/', 'layout');
-  revalidatePath('/[locale]', 'layout');
-  revalidatePath('/fr', 'page');
-  revalidatePath('/nl', 'page');
-  revalidatePath('/en', 'page');
-  revalidatePath('/de', 'page');
   return data.value;
 }
 

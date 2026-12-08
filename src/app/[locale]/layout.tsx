@@ -45,12 +45,12 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 const getCachedLayoutPublicConfig = unstable_cache(
   async () => getWeVinoPublicConfig(),
   ["layout-public-business-config-v1"],
-  { revalidate: 86400, tags: ["settings", "store_settings"] }
+  { revalidate: 604800, tags: ["settings", "store_settings"] }
 );
 
 const getCachedCookieConsentEnabled = unstable_cache(
@@ -59,7 +59,7 @@ const getCachedCookieConsentEnabled = unstable_cache(
     return raw === "true" || raw === true;
   },
   ["layout-cookie-consent-v1"],
-  { revalidate: 86400, tags: ["settings", "store_settings"] }
+  { revalidate: 604800, tags: ["settings", "store_settings"] }
 );
 
 export function generateStaticParams() {

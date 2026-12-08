@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
-import { Link, routing } from "@/i18n/routing";
+import { Link } from "@/i18n/routing";
 import {
   ArrowLeft,
   ArrowRight,
@@ -55,8 +55,12 @@ function normalizeLocale(locale: string): WeVinoLang {
   return "fr";
 }
 
+export const revalidate = 604800;
+export const dynamicParams = true;
+
 export function generateStaticParams() {
-  return routing.locales.flatMap((locale) =>
+  // Pre-build primary Belgian locales (fr/nl) at deploy time; en/de build lazily via ISR (24h).
+  return (["fr", "nl"] as const).flatMap((locale) =>
     WEVINO_BLOG_SLUGS.map((slug) => ({ locale, slug }))
   );
 }

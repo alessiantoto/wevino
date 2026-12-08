@@ -222,11 +222,6 @@ export async function saveShippingConfig(config: Partial<ShippingPlatformConfig>
     revalidateTag('settings', 'max');
     revalidateTag('store_settings', 'max');
     revalidatePath('/', 'layout');
-    revalidatePath('/fr', 'layout');
-    revalidatePath('/nl', 'layout');
-    revalidatePath('/en', 'layout');
-    revalidatePath('/de', 'layout');
-    revalidatePath('/[locale]', 'layout');
     revalidatePath('/admin/shipping', 'page');
     return { success: true, config: merged };
   } catch (error: any) {

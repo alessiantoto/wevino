@@ -22,8 +22,8 @@ import {
 const SUPPORTED_LOCALES = ["fr", "nl", "en", "de"] as const;
 type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 
-export const revalidate = 86400;
-export const dynamicParams = false;
+export const revalidate = 604800;
+export const dynamicParams = true;
 
 function normalizeLocale(locale: string): SupportedLocale {
   if (locale === "nl" || locale === "en" || locale === "de" || locale === "fr") {
@@ -38,10 +38,11 @@ function getRegionUrl(slug: RegionSlug, lang: SupportedLocale): string {
 }
 
 export function generateStaticParams() {
-  const routingLocales = routing.locales.filter((l) =>
-    (SUPPORTED_LOCALES as readonly string[]).includes(l)
+  // Pre-build primary Belgian locales (fr/nl) at deploy time; en/de build lazily via ISR (24h).
+  const primaryLocales = routing.locales.filter(
+    (l) => l === "fr" || l === "nl"
   );
-  const locales = routingLocales.length > 0 ? routingLocales : routing.locales;
+  const locales = primaryLocales.length > 0 ? primaryLocales : ["fr"];
 
   return locales.flatMap((locale) =>
     WINE_REGION_SLUGS.map((region) => ({ locale, region }))

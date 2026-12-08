@@ -212,7 +212,7 @@ const getCachedWeVinoWines = unstable_cache(
   },
   ["wevino-live-wines-v2"],
   {
-    revalidate: 86400, // 24h; invalidated immediately via revalidateTag/updateTag('products')
+    revalidate: 604800, // 7d; invalidated immediately via revalidateTag/updateTag('products')
     tags: ["products"],
   }
 );
@@ -333,7 +333,7 @@ const getCachedWeVinoBlogPosts = unstable_cache(
   },
   ["wevino-live-blog-posts-v1"],
   {
-    revalidate: 86400, // 24h; invalidated immediately via revalidateTag/updateTag('blog')
+    revalidate: 604800, // 7d; invalidated immediately via revalidateTag/updateTag('blog')
     tags: ["blog"],
   }
 );

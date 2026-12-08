@@ -4,7 +4,7 @@ import { generateBreadcrumbSchema, generateProductListSchema } from "@/lib/schem
 import { SITE_URL } from "@/lib/site-config";
 import { ShopClientPage } from "./ShopClientPage";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 export default async function ShopPage({
   params,

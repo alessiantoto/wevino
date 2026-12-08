@@ -8,6 +8,34 @@ import { isAdminAuthorized } from './admin-auth';
 import { uploadBufferToR2 } from '@/lib/r2';
 import { safeDeleteMediaUrls } from '@/lib/media-cleanup';
 
+const STOREFRONT_LOCALES = ['fr', 'nl', 'en', 'de'] as const;
+
+/** Invalidate product data cache and ONLY the affected product/storefront paths (avoids wiping the entire site layout). */
+function invalidateProductCache(slug?: string | null) {
+  try {
+    updateTag('products');
+  } catch {
+    try {
+      revalidateTag('products', 'max');
+    } catch {
+      // Ignore outside request context
+    }
+  }
+
+  for (const loc of STOREFRONT_LOCALES) {
+    revalidatePath(`/${loc}`, 'page');
+    revalidatePath(`/${loc}/shop`, 'page');
+    if (slug) {
+      revalidatePath(`/${loc}/product/${slug}`, 'page');
+    }
+  }
+
+  revalidatePath('/admin/products', 'page');
+  if (slug) {
+    revalidatePath(`/admin/products/${slug}`, 'page');
+  }
+}
+
 export async function updateProductAdmin(product: Partial<Product> & { id: string }) {
   const isAuthorized = await isAdminAuthorized();
   if (!isAuthorized) throw new Error('Unauthorized');
@@ -110,29 +138,7 @@ export async function updateProductAdmin(product: Partial<Product> & { id: strin
     }
   }
 
-  // Revalidate caching
-  try {
-    updateTag('products');
-  } catch (e) {
-    revalidateTag('products', 'max');
-  }
-  revalidatePath('/', 'layout');
-  revalidatePath('/fr', 'page');
-  revalidatePath('/nl', 'page');
-  revalidatePath('/en', 'page');
-  revalidatePath('/de', 'page');
-  revalidatePath('/fr/product/[slug]', 'page');
-  revalidatePath('/nl/product/[slug]', 'page');
-  revalidatePath('/en/product/[slug]', 'page');
-  revalidatePath('/de/product/[slug]', 'page');
-  revalidatePath('/fr/shop', 'page');
-  revalidatePath('/nl/shop', 'page');
-  revalidatePath('/en/shop', 'page');
-  revalidatePath('/de/shop', 'page');
-  revalidatePath('/admin/products');
-  if (product.slug) {
-    revalidatePath(`/admin/products/${product.slug}`);
-  }
+  invalidateProductCache(data?.slug || product.slug);
 
   return { success: true, data };
 }
@@ -179,7 +185,7 @@ export async function deleteProductAdmin(id: string, imageUrls?: string[]) {
   // Fetch product first to ensure all images (gallery + variants) are deleted from R2
   const { data: product } = await supabaseAdmin
     .from('products')
-    .select('images, main_image, variants')
+    .select('slug, images, main_image, variants')
     .eq('id', id)
     .single();
 
@@ -213,20 +219,7 @@ export async function deleteProductAdmin(id: string, imageUrls?: string[]) {
     await deleteFilesFromStorage(Array.from(allImagesToDelete));
   }
 
-  try {
-    updateTag('products');
-  } catch {
-    revalidateTag('products', 'max');
-  }
-  revalidatePath('/fr', 'page');
-  revalidatePath('/nl', 'page');
-  revalidatePath('/en', 'page');
-  revalidatePath('/de', 'page');
-  revalidatePath('/fr/shop', 'page');
-  revalidatePath('/nl/shop', 'page');
-  revalidatePath('/en/shop', 'page');
-  revalidatePath('/de/shop', 'page');
-  revalidatePath('/admin/products');
+  invalidateProductCache(product?.slug);
   return { success: true };
 }
 
@@ -285,22 +278,7 @@ export async function createProductAdmin(product: Partial<Product>) {
     throw new Error(error.message);
   }
 
-  try {
-    revalidateTag('products', 'max');
-  } catch (e) {
-    // Ignore outside request context
-  }
-
-  revalidatePath('/', 'layout');
-  revalidatePath('/fr', 'page');
-  revalidatePath('/nl', 'page');
-  revalidatePath('/en', 'page');
-  revalidatePath('/de', 'page');
-  revalidatePath('/admin/products');
-  revalidatePath('/fr/shop', 'page');
-  revalidatePath('/nl/shop', 'page');
-  revalidatePath('/en/shop', 'page');
-  revalidatePath('/de/shop', 'page');
+  invalidateProductCache(data?.slug || slug);
 
   return { success: true, data };
 }
@@ -331,17 +309,7 @@ export async function toggleProductFeaturedOnHome(productId: string, featured: b
 
   if (updateErr) throw new Error(updateErr.message);
 
-  try {
-    revalidateTag('products', 'max');
-  } catch (e) {
-    // Ignore outside request context
-  }
-
-  revalidatePath('/fr', 'page');
-  revalidatePath('/nl', 'page');
-  revalidatePath('/en', 'page');
-  revalidatePath('/de', 'page');
-  revalidatePath('/admin/products');
+  invalidateProductCache(data?.slug);
 
   return { success: true, featured, data };
 }
