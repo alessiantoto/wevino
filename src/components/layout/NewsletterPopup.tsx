@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { useLocale } from "next-intl";
@@ -9,6 +9,8 @@ import { Check, Copy, FileText, Loader2, X } from "lucide-react";
 import { subscribeToNewsletter } from "@/app/actions/newsletter";
 import type { PopupSettingsConfig } from "@/app/actions/admin-settings";
 import type { WeVinoLang } from "@/store/useWeVinoStore";
+
+const POPUP_IMAGE_SRC = "/images/ui/christmas-popup.webp";
 
 const STORAGE_KEY = "wevino_holiday_popup_state_v1";
 const DISMISS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -140,10 +142,42 @@ export function NewsletterPopup({
 
   const isEnabled = config?.enabled !== false;
   const delayMs = Math.max(1500, Math.min(30000, (config?.delay_seconds ?? 4) * 1000));
+  const preloadedRef = useRef<Promise<void> | null>(null);
+
+  const preloadPopupImage = () => {
+    if (typeof window === "undefined") return Promise.resolve();
+    if (!preloadedRef.current) {
+      preloadedRef.current = new Promise<void>((resolve) => {
+        const img = new window.Image();
+        img.src = POPUP_IMAGE_SRC;
+        const done = () => resolve();
+        if (img.complete) {
+          if (typeof img.decode === "function") {
+            img.decode().then(done).catch(done);
+          } else {
+            done();
+          }
+          return;
+        }
+        img.onload = () => {
+          if (typeof img.decode === "function") {
+            img.decode().then(done).catch(done);
+          } else {
+            done();
+          }
+        };
+        img.onerror = done;
+      });
+    }
+    return Promise.race([
+      preloadedRef.current,
+      new Promise<void>((r) => window.setTimeout(r, 900)),
+    ]);
+  };
 
   useEffect(() => {
     if (!isEnabled) return;
-    if (pathname && pathname.startsWith("/admin")) return;
+    if (pathname && (pathname.startsWith("/admin") || pathname.includes("/checkout"))) return;
 
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -157,11 +191,16 @@ export function NewsletterPopup({
       // Ignore malformed storage
     }
 
+    // Start downloading & decoding WebP image immediately so zero pop-in occurs when modal opens
+    void preloadPopupImage();
+
+    let cancelled = false;
     let timer: number | undefined;
     const scheduleOpen = (ms: number) => {
       if (timer) window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        setIsOpen(true);
+      timer = window.setTimeout(async () => {
+        await preloadPopupImage();
+        if (!cancelled) setIsOpen(true);
       }, ms);
     };
 
@@ -185,13 +224,15 @@ export function NewsletterPopup({
     }
 
     return () => {
+      cancelled = true;
       if (timer) window.clearTimeout(timer);
       window.removeEventListener("consent_updated", onConsentUpdated);
     };
   }, [cookieConsentEnabled, delayMs, isEnabled, pathname]);
 
   useEffect(() => {
-    const onOpenManual = () => {
+    const onOpenManual = async () => {
+      await preloadPopupImage();
       setIsOpen(true);
     };
     window.addEventListener("wevino:open-newsletter-popup", onOpenManual);
@@ -294,17 +335,18 @@ export function NewsletterPopup({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
             onClick={handleDismiss}
-            className="fixed inset-0 bg-[#140609]/65 backdrop-blur-sm"
+            className="fixed inset-0 bg-[#140609]/68"
           />
 
           <motion.div
-            initial={{ opacity: 0, y: 12, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.98 }}
-            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full max-w-[390px] md:max-w-[740px] bg-[#FAF6F0] text-[#190D10] rounded-2xl shadow-2xl border border-[#E6DDD0] overflow-hidden grid grid-cols-1 md:grid-cols-[330px_1fr]"
+            initial={{ opacity: 0, scale: 0.985 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.985 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            style={{ willChange: "transform, opacity" }}
+            className="relative z-10 w-full max-w-[390px] md:max-w-[740px] bg-[#FAF6F0] text-[#190D10] rounded-2xl shadow-[0_24px_60px_rgba(20,6,9,0.4)] border border-[#E6DDD0] overflow-hidden grid grid-cols-1 md:grid-cols-[330px_1fr]"
           >
             {/* Minimal Close Button */}
             <button
@@ -316,12 +358,15 @@ export function NewsletterPopup({
               <X className="w-4 h-4" />
             </button>
 
-            {/* Clean Untouched Christmas Bottles Photo */}
+            {/* Preloaded & Decoded Holiday Bottles Photo */}
             <div className="relative aspect-[4/3] md:aspect-auto md:min-h-[440px] bg-[#140609] overflow-hidden">
               <Image
-                src="/images/ui/christmas-popup.webp"
+                src={POPUP_IMAGE_SRC}
                 alt="Champagne Lallier, Château Branaire-Ducru et Brunello Banfi"
                 fill
+                priority
+                loading="eager"
+                decoding="sync"
                 sizes="(max-width: 768px) 390px, 330px"
                 className="object-cover object-[50%_58%] md:object-center"
               />
