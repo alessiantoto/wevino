@@ -297,6 +297,42 @@ function CountryFlag({ code }: { code: CountryCode }) {
   );
 }
 
+function WeVinoCheckbox({
+  checked,
+  onChange,
+  required,
+  hasError = false,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  required?: boolean;
+  hasError?: boolean;
+}) {
+  return (
+    <span className="relative inline-flex items-center justify-center mt-0.5 shrink-0">
+      <input
+        type="checkbox"
+        checked={checked}
+        aria-required={required}
+        onChange={(e) => onChange(e.target.checked)}
+        className="sr-only peer"
+      />
+      <span
+        aria-hidden="true"
+        className={`w-5 h-5 rounded-md border-[1.5px] flex items-center justify-center transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-[#5E1724]/30 ${
+          checked
+            ? "bg-[#5E1724] border-[#5E1724] text-white shadow-xs"
+            : hasError
+            ? "bg-white border-red-400"
+            : "bg-white border-[#5E1724]/30 group-hover:border-[#5E1724]/60"
+        }`}
+      >
+        {checked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+      </span>
+    </span>
+  );
+}
+
 function NonCoreEuNotice({
   lang,
   thresholdFormatted,
@@ -693,6 +729,7 @@ export default function CheckoutPage() {
     }
 
     let cancelled = false;
+    const delayMs = stripePiIdRef.current ? 180 : 0;
     const timer = window.setTimeout(async () => {
       setStripeInitLoading((prev) => (stripePiIdRef.current ? prev : true));
       setStripeInitError("");
@@ -756,7 +793,7 @@ export default function CheckoutPage() {
           setStripeInitLoading(false);
         }
       }
-    }, 180);
+    }, delayMs);
 
     return () => {
       cancelled = true;
@@ -2967,12 +3004,10 @@ export default function CheckoutPage() {
                   <p className="text-xs font-bold uppercase tracking-wider text-[#5E1724]">
                     {t.giftSectionTitle}
                   </p>
-                  <label className="flex items-start gap-3 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
+                  <label className="group flex items-start gap-3 cursor-pointer select-none">
+                    <WeVinoCheckbox
                       checked={isGift}
-                      onChange={(e) => setIsGift(e.target.checked)}
-                      className="mt-0.5 w-5 h-5 accent-[#5E1724] rounded cursor-pointer shrink-0"
+                      onChange={(next) => setIsGift(next)}
                     />
                     <span className="text-sm text-[#190D10] font-medium flex items-start gap-2">
                       <Gift className="w-4 h-4 text-[#5E1724] shrink-0 mt-0.5" />
@@ -3001,12 +3036,10 @@ export default function CheckoutPage() {
                   )}
 
                   {totalBottles >= 6 && (
-                    <label className="flex items-start gap-3 cursor-pointer select-none pt-1">
-                      <input
-                        type="checkbox"
+                    <label className="group flex items-start gap-3 cursor-pointer select-none pt-1">
+                      <WeVinoCheckbox
                         checked={requestOwc}
-                        onChange={(e) => setRequestOwc(e.target.checked)}
-                        className="mt-0.5 w-5 h-5 accent-[#5E1724] rounded cursor-pointer shrink-0"
+                        onChange={(next) => setRequestOwc(next)}
                       />
                       <span className="text-sm text-[#3D3134] leading-snug flex items-start gap-2">
                         <PackageCheck className="w-4 h-4 text-[#785719] shrink-0 mt-0.5" />
@@ -3134,12 +3167,12 @@ export default function CheckoutPage() {
                   )}
                 </div>
 
-                {/* Explicit Payment Method Selector */}
-                <div className="border-t border-[#5E1724]/10 pt-5 space-y-2.5">
+                {/* Explicit Payment Method Selector (stable radio list first, details below) */}
+                <div className="border-t border-[#5E1724]/10 pt-5 space-y-3">
                   <label className="block text-xs font-bold uppercase tracking-wider text-[#2D2225]">
                     {t.paymentMethodLabel}
                   </label>
-                  <div className="space-y-2.5">
+                  <div className="space-y-2">
                     {stripeAvailable && totalIncl > 0 && (
                       <button
                         type="button"
@@ -3148,18 +3181,30 @@ export default function CheckoutPage() {
                           setPaymentMethod("online");
                         }}
                         aria-pressed={paymentMethod === "online"}
-                        className={`w-full p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${paymentMethod === "online"
+                        className={`w-full p-3.5 sm:p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${paymentMethod === "online"
                           ? "bg-[#5E1724] text-white border-[#5E1724] shadow-sm"
                           : "bg-[#FAF6F0] text-[#190D10] border-[#5E1724]/15 hover:border-[#5E1724]/40"
                           }`}
                       >
+                        <span
+                          aria-hidden="true"
+                          className={`mt-1 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                            paymentMethod === "online"
+                              ? "border-[#E8CFA0]"
+                              : "border-[#5E1724]/35 bg-white"
+                          }`}
+                        >
+                          {paymentMethod === "online" && (
+                            <span className="w-2 h-2 rounded-full bg-[#E8CFA0]" />
+                          )}
+                        </span>
                         <CreditCard
                           className={`w-5 h-5 shrink-0 mt-0.5 ${paymentMethod === "online"
                             ? "text-[#E8CFA0]"
                             : "text-[#5E1724]"
                             }`}
                         />
-                        <div className="flex-1">
+                        <div className="flex-1 min-w-0">
                           <p className="text-sm font-bold">{t.onlineTitle}</p>
                           <p
                             className={`text-xs mt-0.5 leading-relaxed ${paymentMethod === "online"
@@ -3173,7 +3218,98 @@ export default function CheckoutPage() {
                       </button>
                     )}
 
-                    {stripeAvailable && paymentMethod === "online" && totalIncl > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        userPickedPaymentRef.current = true;
+                        setPaymentMethod("sepa");
+                      }}
+                      aria-pressed={paymentMethod === "sepa"}
+                      className={`w-full p-3.5 sm:p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${paymentMethod === "sepa"
+                        ? "bg-[#5E1724] text-white border-[#5E1724] shadow-sm"
+                        : "bg-[#FAF6F0] text-[#190D10] border-[#5E1724]/15 hover:border-[#5E1724]/40"
+                        }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`mt-1 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                          paymentMethod === "sepa"
+                            ? "border-[#E8CFA0]"
+                            : "border-[#5E1724]/35 bg-white"
+                        }`}
+                      >
+                        {paymentMethod === "sepa" && (
+                          <span className="w-2 h-2 rounded-full bg-[#E8CFA0]" />
+                        )}
+                      </span>
+                      <Landmark
+                        className={`w-5 h-5 shrink-0 mt-0.5 ${paymentMethod === "sepa"
+                          ? "text-[#E8CFA0]"
+                          : "text-[#5E1724]"
+                          }`}
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-bold">{t.sepaTitle}</p>
+                        <p
+                          className={`text-xs mt-0.5 leading-relaxed ${paymentMethod === "sepa"
+                            ? "text-[#F2DA9C]"
+                            : "text-[#5B4D50]"
+                            }`}
+                        >
+                          {t.sepaDesc}
+                        </p>
+                      </div>
+                    </button>
+
+                    {receiveMethod === "pickup" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          userPickedPaymentRef.current = true;
+                          setPaymentMethod("pickup_pay");
+                        }}
+                        aria-pressed={paymentMethod === "pickup_pay"}
+                        className={`w-full p-3.5 sm:p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${paymentMethod === "pickup_pay"
+                          ? "bg-[#5E1724] text-white border-[#5E1724] shadow-sm"
+                          : "bg-[#FAF6F0] text-[#190D10] border-[#5E1724]/15 hover:border-[#5E1724]/40"
+                          }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`mt-1 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                            paymentMethod === "pickup_pay"
+                              ? "border-[#E8CFA0]"
+                              : "border-[#5E1724]/35 bg-white"
+                          }`}
+                        >
+                          {paymentMethod === "pickup_pay" && (
+                            <span className="w-2 h-2 rounded-full bg-[#E8CFA0]" />
+                          )}
+                        </span>
+                        <Wallet
+                          className={`w-5 h-5 shrink-0 mt-0.5 ${paymentMethod === "pickup_pay"
+                            ? "text-[#E8CFA0]"
+                            : "text-[#5E1724]"
+                            }`}
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-bold">{t.pickupPayTitle}</p>
+                          <p
+                            className={`text-xs mt-0.5 leading-relaxed ${paymentMethod === "pickup_pay"
+                              ? "text-[#F2DA9C]"
+                              : "text-[#5B4D50]"
+                              }`}
+                          >
+                            {t.pickupPayDesc}
+                          </p>
+                        </div>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Stable active payment details panel below selector (no button jumping) */}
+                  {stripeAvailable && totalIncl > 0 && (paymentMethod === "online" || Boolean(stripeClientSecret)) && (
+                    <div className={paymentMethod === "online" ? "block pt-1" : "hidden"}>
                       <WeVinoStripePaymentBox
                         ref={stripeBoxRef}
                         clientSecret={stripeClientSecret}
@@ -3197,72 +3333,22 @@ export default function CheckoutPage() {
                         onBeforeExpressConfirm={prepareStripeBeforeConfirm}
                         onError={(msg) => setFormError(msg)}
                       />
-                    )}
+                    </div>
+                  )}
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        userPickedPaymentRef.current = true;
-                        setPaymentMethod("sepa");
-                      }}
-                      aria-pressed={paymentMethod === "sepa"}
-                      className={`w-full p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${paymentMethod === "sepa"
-                        ? "bg-[#5E1724] text-white border-[#5E1724] shadow-sm"
-                        : "bg-[#FAF6F0] text-[#190D10] border-[#5E1724]/15 hover:border-[#5E1724]/40"
-                        }`}
-                    >
-                      <Landmark
-                        className={`w-5 h-5 shrink-0 mt-0.5 ${paymentMethod === "sepa"
-                          ? "text-[#E8CFA0]"
-                          : "text-[#5E1724]"
-                          }`}
-                      />
-                      <div className="flex-1">
-                        <p className="text-sm font-bold">{t.sepaTitle}</p>
-                        <p
-                          className={`text-xs mt-0.5 leading-relaxed ${paymentMethod === "sepa"
-                            ? "text-[#F2DA9C]"
-                            : "text-[#5B4D50]"
-                            }`}
-                        >
-                          {t.sepaDesc}
-                        </p>
-                      </div>
-                    </button>
+                  {paymentMethod === "sepa" && (
+                    <div className="p-3.5 rounded-xl bg-[#FAF6F0] border border-[#5E1724]/15 text-xs text-[#3D3134] leading-relaxed flex items-start gap-2.5">
+                      <Landmark className="w-4 h-4 text-[#5E1724] shrink-0 mt-0.5" />
+                      <span>{t.sepaDesc}</span>
+                    </div>
+                  )}
 
-                    {receiveMethod === "pickup" && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          userPickedPaymentRef.current = true;
-                          setPaymentMethod("pickup_pay");
-                        }}
-                        aria-pressed={paymentMethod === "pickup_pay"}
-                        className={`w-full p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${paymentMethod === "pickup_pay"
-                          ? "bg-[#5E1724] text-white border-[#5E1724] shadow-sm"
-                          : "bg-[#FAF6F0] text-[#190D10] border-[#5E1724]/15 hover:border-[#5E1724]/40"
-                          }`}
-                      >
-                        <Wallet
-                          className={`w-5 h-5 shrink-0 mt-0.5 ${paymentMethod === "pickup_pay"
-                            ? "text-[#E8CFA0]"
-                            : "text-[#5E1724]"
-                            }`}
-                        />
-                        <div className="flex-1">
-                          <p className="text-sm font-bold">{t.pickupPayTitle}</p>
-                          <p
-                            className={`text-xs mt-0.5 leading-relaxed ${paymentMethod === "pickup_pay"
-                              ? "text-[#F2DA9C]"
-                              : "text-[#5B4D50]"
-                              }`}
-                          >
-                            {t.pickupPayDesc}
-                          </p>
-                        </div>
-                      </button>
-                    )}
-                  </div>
+                  {paymentMethod === "pickup_pay" && (
+                    <div className="p-3.5 rounded-xl bg-[#FAF6F0] border border-[#5E1724]/15 text-xs text-[#3D3134] leading-relaxed flex items-start gap-2.5">
+                      <Wallet className="w-4 h-4 text-[#5E1724] shrink-0 mt-0.5" />
+                      <span>{t.pickupPayDesc}</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Optional Order Notes */}
@@ -3285,18 +3371,17 @@ export default function CheckoutPage() {
                 </div>
 
                 {/* +18 Age & Terms Agreement Checkbox */}
-                <label className="border-t border-[#5E1724]/10 pt-5 flex items-start gap-3 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
+                <label className="group border-t border-[#5E1724]/10 pt-5 flex items-start gap-3 cursor-pointer select-none">
+                  <WeVinoCheckbox
                     checked={acceptedTerms}
-                    aria-required="true"
-                    onChange={(e) => {
-                      setAcceptedTerms(e.target.checked);
-                      if (e.target.checked && formError === t.errTerms) {
+                    required
+                    hasError={formError === t.errTerms}
+                    onChange={(next) => {
+                      setAcceptedTerms(next);
+                      if (next && formError === t.errTerms) {
                         setFormError("");
                       }
                     }}
-                    className="mt-0.5 w-5 h-5 accent-[#5E1724] rounded cursor-pointer shrink-0"
                   />
                   <span className="text-sm text-[#2D2225] leading-snug flex items-start gap-1.5">
                     <ShieldCheck className="w-4 h-4 text-[#5E1724] shrink-0 mt-0.5" />

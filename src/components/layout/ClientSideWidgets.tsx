@@ -21,10 +21,6 @@ const NewsletterPopup = dynamic(
   () => import("@/components/layout/NewsletterPopup").then((mod) => mod.NewsletterPopup),
   { ssr: false }
 );
-const AgeGateModal = dynamic(
-  () => import("@/components/legal/AgeGateModal").then((mod) => mod.AgeGateModal),
-  { ssr: false }
-);
 
 export function ClientSideWidgets({
   isMaintenanceMode,
@@ -59,7 +55,6 @@ export function ClientSideWidgets({
   return (
     <>
       {isCookieConsentEnabled && <ConsentBanner />}
-      {!isMaintenanceMode && <AgeGateModal />}
       {!isMaintenanceMode && popupConfig?.enabled && (
         <NewsletterPopup
           config={popupConfig}
