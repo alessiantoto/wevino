@@ -4,6 +4,7 @@ import { generateEpcSepaQrBuffer, verifySepaQrToken } from "@/lib/epc-qr";
 import { getWeVinoFullConfig } from "@/lib/wevino-settings";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
 /**
  * Serves a verifiable, read-only EPC069-12 SEPA QR PNG image for order emails.
