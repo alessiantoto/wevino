@@ -1,6 +1,9 @@
 "use server";
 
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { headers } from "next/headers";
+import { rateLimiters, getClientIpFromHeaders, checkRateLimit } from "@/lib/ratelimit";
+import { verifyScopedToken } from "@/lib/security";
 
 /**
  * TRACK CHECKOUT SESSION (GDPR Compliant)
@@ -25,13 +28,24 @@ export async function trackCheckoutSession(data: {
   items: any[];
   totalAmount: number;
   currency?: string;
+  locale?: string;
 }) {
   try {
+    const headersList = await headers();
+    const ip = getClientIpFromHeaders(headersList);
+    const { allowed } = await checkRateLimit(rateLimiters.checkoutUpdate, ip, "checkoutUpdate");
+    if (!allowed) {
+      return { success: false, error: "Too many requests" };
+    }
+
     if (!data.email) {
       return { success: false, error: "Email is required" };
     }
 
-    const emailClean = data.email.trim().toLowerCase();
+    const emailClean = data.email.trim().toLowerCase().slice(0, 150);
+    if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(emailClean)) {
+      return { success: false, error: "Invalid email" };
+    }
     const payload = {
       payment_intent_id: data.paymentIntentId || null,
       email: emailClean,
@@ -43,14 +57,17 @@ export async function trackCheckoutSession(data: {
       city: data.city ? data.city.trim() : null,
       state: data.state?.trim() || null,
       postal_code: data.postalCode ? data.postalCode.trim() : null,
-      country: data.country || "RO",
+      country: data.country || "BE",
       shipping_type: data.shippingType || null,
       carrier_id: data.carrierId ? String(data.carrierId) : null,
       branch_id: data.branchId ? String(data.branchId) : null,
       branch_name: data.branchName || null,
       items: data.items || [],
       total_amount: Number(data.totalAmount) || 0,
-      currency: data.currency || "RON",
+      currency: data.currency || "EUR",
+      locale: ['fr', 'nl', 'en', 'de'].includes(String(data.locale || '').toLowerCase())
+        ? String(data.locale).toLowerCase()
+        : 'fr',
       status: "initiated",
       updated_at: new Date().toISOString()
     };
@@ -111,38 +128,35 @@ export async function trackCheckoutSession(data: {
     return { success: true };
   } catch (error: any) {
     console.error("❌ [trackCheckoutSession] Error:", error.message || error);
-    return { success: false, error: error.message || "Eroare internă la salvarea coșului." };
+    return { success: false, error: error.message || "Internal error saving cart session." };
   }
 }
 
 /**
- * COMPLETE CHECKOUT SESSION
- * Marks a checkout session as completed.
+ * CLEAR ABANDONED CHECKOUT SESSION WHEN SHOPPER EMPTIES CART
+ * Prevents sending abandoned-cart recovery emails for an intentionally emptied cart.
  */
-export async function completeCheckoutSession(paymentIntentId: string | null, email?: string) {
+export async function clearActiveCheckoutSession(email: string) {
   try {
-    if (!paymentIntentId && !email) {
-      return { success: false, error: "Either paymentIntentId or email is required" };
+    const headersList = await headers();
+    const ip = getClientIpFromHeaders(headersList);
+    const { allowed } = await checkRateLimit(rateLimiters.checkoutUpdate, ip, "checkoutUpdate");
+    if (!allowed) return { success: false };
+
+    const cleanEmail = String(email || "").trim().toLowerCase().slice(0, 150);
+    if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(cleanEmail)) {
+      return { success: false };
     }
 
-    let query = supabaseAdmin
+    await supabaseAdmin
       .from("checkout_sessions")
-      .update({ status: "completed" });
+      .update({ status: "cancelled", updated_at: new Date().toISOString() })
+      .eq("email", cleanEmail)
+      .eq("status", "initiated");
 
-    if (paymentIntentId) {
-      query = query.eq("payment_intent_id", paymentIntentId);
-    } else if (email) {
-      query = query.eq("email", email.trim().toLowerCase()).eq("status", "initiated");
-    }
-
-    const { error } = await query;
-    if (error) throw error;
-
-    console.log(`✅ [completeCheckoutSession] Session marked completed: ID=${paymentIntentId}, Email=${email}`);
     return { success: true };
-  } catch (error: any) {
-    console.error("❌ [completeCheckoutSession] Error:", error.message || error);
-    return { success: false, error: error.message };
+  } catch {
+    return { success: false };
   }
 }
 
@@ -151,8 +165,15 @@ export async function completeCheckoutSession(paymentIntentId: string | null, em
  * Allows a customer returning via recovery email (even on another device like a mobile phone)
  * to automatically restore their cart items and checkout progress.
  */
-export async function restoreAbandonedCartSession(sessionId: string) {
+export async function restoreAbandonedCartSession(sessionId: string, token?: string) {
   try {
+    const headersList = await headers();
+    const ip = getClientIpFromHeaders(headersList);
+    const { allowed } = await checkRateLimit(rateLimiters.checkoutUpdate, ip, "checkoutUpdate");
+    if (!allowed) {
+      return { success: false, error: 'Too many requests' };
+    }
+
     if (!sessionId || typeof sessionId !== 'string') {
       return { success: false, error: 'Invalid session ID' };
     }
@@ -163,6 +184,10 @@ export async function restoreAbandonedCartSession(sessionId: string) {
       return { success: false, error: 'Invalid session format' };
     }
 
+    if (!token || !verifyScopedToken('abandoned-cart', cleanId, token)) {
+      return { success: false, error: 'Invalid or expired recovery link' };
+    }
+
     const { data: session, error } = await supabaseAdmin
       .from('checkout_sessions')
       .select('id, items, first_name, last_name, email, phone, line1, line2, city, state, postal_code, country, shipping_type, carrier_id, branch_id, branch_name, currency, status')
@@ -171,6 +196,10 @@ export async function restoreAbandonedCartSession(sessionId: string) {
 
     if (error || !session) {
       return { success: false, error: 'Session not found' };
+    }
+
+    if (session.status === 'completed' || session.status === 'recovered') {
+      return { success: false, alreadyCompleted: true, error: 'This order has already been completed.' };
     }
 
     // Filter out internal metadata items
@@ -190,13 +219,13 @@ export async function restoreAbandonedCartSession(sessionId: string) {
         city: session.city || '',
         state: session.state || '',
         postalCode: session.postal_code || '',
-        country: session.country || 'RO',
+        country: session.country || 'BE',
         shippingType: session.shipping_type || 'hd',
         carrierId: session.carrier_id || '',
         branchId: session.branch_id || '',
         branchName: session.branch_name || '',
       },
-      currency: session.currency || 'RON'
+      currency: session.currency || 'EUR'
     };
   } catch (err: any) {
     console.error('Error restoring abandoned cart session:', err);

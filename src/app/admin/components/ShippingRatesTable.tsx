@@ -28,32 +28,32 @@ export function ShippingRatesTable() {
   const [savingControls, setSavingControls] = useState(false);
 
   const countryNames: Record<string, string> = {
-    RO: 'România',
+    RO: 'Romania',
     BG: 'Bulgaria',
-    HU: 'Ungaria',
-    CZ: 'Cehia',
-    SK: 'Slovacia',
+    HU: 'Hungary',
+    CZ: 'Czech Republic',
+    SK: 'Slovakia',
     AT: 'Austria',
-    BE: 'Belgia',
-    CY: 'Cipru',
-    HR: 'Croația',
+    BE: 'Belgium',
+    CY: 'Cyprus',
+    HR: 'Croatia',
     EE: 'Estonia',
-    FI: 'Finlanda',
-    FR: 'Franța',
-    DE: 'Germania',
-    GR: 'Grecia',
-    IT: 'Italia',
-    LV: 'Letonia',
-    LT: 'Lituania',
-    LU: 'Luxemburg',
-    NL: 'Olanda',
-    PL: 'Polonia',
-    PT: 'Portugalia',
-    GB: 'Marea Britanie',
+    FI: 'Finland',
+    FR: 'France',
+    DE: 'Germany',
+    GR: 'Greece',
+    IT: 'Italy',
+    LV: 'Latvia',
+    LT: 'Lithuania',
+    LU: 'Luxembourg',
+    NL: 'Netherlands',
+    PL: 'Poland',
+    PT: 'Portugal',
+    GB: 'United Kingdom',
     SI: 'Slovenia',
-    ES: 'Spania',
-    SE: 'Suedia',
-    DEFAULT: 'Restul Lumii'
+    ES: 'Spain',
+    SE: 'Sweden',
+    DEFAULT: 'Rest of World'
   };
 
   useEffect(() => {
@@ -106,19 +106,20 @@ export function ShippingRatesTable() {
       setIsAdding(false);
       setAddingCountry(null);
       setEditForm({});
-      toast.success('Modificarile au fost salvate!');
+      toast.success('Changes saved!');
     } catch (e: any) {
-      toast.error('Eroare la salvare: ' + e.message);
+      toast.error('Error saving: ' + e.message);
     }
   }
 
-  function handleDelete(id: number) {
+  async function handleDelete(id: number) {
     try {
+      await deleteShippingRate(id);
       const remainingRates = rates.filter(r => r.id !== id);
       setRates(remainingRates);
-      toast.success('Tariful a fost șters.');
+      toast.success('Shipping rate deleted.');
     } catch (e: any) {
-      toast.error('Eroare la ștergere: ' + e.message);
+      toast.error('Error deleting: ' + e.message);
     }
   }
 
@@ -128,9 +129,9 @@ export function ShippingRatesTable() {
       const newControls = { ...checkoutControls, [key]: value };
       setCheckoutControls(newControls);
       await updateCheckoutControls(newControls);
-      toast.success('Statusul a fost actualizat');
+      toast.success('Status updated');
     } catch (e: any) {
-      toast.error('Eroare: ' + e.message);
+      toast.error('Error: ' + e.message);
       setCheckoutControls({ ...checkoutControls });
     } finally {
       setSavingControls(false);
@@ -169,27 +170,27 @@ export function ShippingRatesTable() {
       <div className="flex items-center justify-between bg-white p-6 rounded-3xl border border-slate-200/50 shadow-sm">
         <div>
           <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-            <Package size={20} className="text-secondary" /> Prețuri Livrare
+            <Package size={20} className="text-secondary" /> Shipping Rates
           </h2>
-          <p className="text-slate-500 text-sm mt-1">Gestionează tarifele de curierat pe țări (în RON)</p>
+          <p className="text-slate-500 text-sm mt-1">Manage courier shipping rates by country (in EUR)</p>
         </div>
       </div>
 
       {error && (
         <div className="p-4 bg-red-50 text-red-600 border border-red-200 rounded-2xl">
-          Eroare: {error}
+          Error: {error}
         </div>
       )}
 
       {loading && rates.length === 0 ? (
         <div className="py-20 text-center text-slate-400">
-          <Loader2 size={32} className="animate-spin mx-auto mb-4" /> Se încarcă...
+          <Loader2 size={32} className="animate-spin mx-auto mb-4" /> Loading...
         </div>
       ) : (
         <div className="space-y-6">
           {sortedCountries.map((countryCode) => (
             <div key={countryCode} className="bg-white rounded-3xl border border-slate-200/50 shadow-sm overflow-hidden flex flex-col">
-              {/* Header Tara */}
+              {/* Country Header */}
               <div className="px-4 sm:px-6 py-4 bg-slate-50 border-b border-slate-200/50 flex justify-between items-center">
                 <div className="flex items-center gap-3">
                   <span className={`w-3 h-3 rounded-full ${countryCode === 'RO' ? 'bg-blue-500' : 'bg-rose-500'}`}></span>
@@ -198,11 +199,11 @@ export function ShippingRatesTable() {
                   </h3>
                 </div>
                 <button onClick={() => handleAddNew(countryCode)} className="text-sm font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1 bg-white border border-slate-200 px-3 py-1.5 rounded-lg shadow-sm">
-                  <Plus size={14} /> Tarif
+                  <Plus size={14} /> Rate
                 </button>
               </div>
 
-              {/* Grupari pe metode de livrare */}
+              {/* Grouped by shipping method */}
               <div className="flex flex-col">
                 {(['hd', 'pudo'] as const).map(shippingType => {
                   const ratesForType = groupedRates[countryCode].filter((r: any) => r.shipping_type === shippingType).sort((a: any, b: any) => parseFloat(a.max_weight) - parseFloat(b.max_weight));
@@ -224,10 +225,10 @@ export function ShippingRatesTable() {
                         <table className="w-full text-left text-sm text-slate-600">
                           <thead className="bg-white text-slate-400 font-semibold text-xs tracking-wider">
                             <tr>
-                              <th className="px-4 sm:px-6 py-2 w-1/3">Până la (kg)</th>
-                              <th className="px-4 sm:px-6 py-2 w-1/3">Preț (RON)</th>
-                              <th className="px-4 sm:px-6 py-2 w-1/3">Preț Estimat (EUR)</th>
-                              <th className="px-4 sm:px-6 py-2 text-right">Acțiuni</th>
+                              <th className="px-4 sm:px-6 py-2 w-1/3">Up to (kg)</th>
+                              <th className="px-4 sm:px-6 py-2 w-1/3">Base Rate</th>
+                              <th className="px-4 sm:px-6 py-2 w-1/3">Estimated Price (EUR)</th>
+                              <th className="px-4 sm:px-6 py-2 text-right">Actions</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-50">
@@ -244,12 +245,12 @@ export function ShippingRatesTable() {
                                     <td className="px-4 sm:px-6 py-2">
                                       <div className="relative">
                                         <input type="number" step="0.01" className="w-28 p-2 pr-8 border border-blue-200 bg-blue-50 text-blue-700 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none font-bold" value={editForm.price_ron} onChange={e => setEditForm({...editForm, price_ron: parseFloat(e.target.value)})} />
-                                        <span className="absolute right-3 lg:right-[calc(100%-7rem)] top-2.5 text-xs text-blue-500 font-bold">lei</span>
+                                        <span className="absolute right-3 lg:right-[calc(100%-7rem)] top-2.5 text-xs text-blue-500 font-bold">base</span>
                                       </div>
                                     </td>
                                     <td className="px-4 sm:px-6 py-2">
                                       <span className="text-slate-400 font-medium text-sm flex items-center gap-1">
-                                        {editForm.price_ron ? (editForm.price_ron / 5.4).toFixed(2) : '0.00'} € <span className="text-[10px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-400">auto</span>
+                                        €{editForm.price_ron ? (editForm.price_ron / 5.4).toFixed(2) : '0.00'} <span className="text-[10px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-400">auto</span>
                                       </span>
                                     </td>
                                     <td className="px-4 sm:px-6 py-2 text-right">
@@ -262,13 +263,13 @@ export function ShippingRatesTable() {
                                 ) : (
                                   <>
                                     <td className="px-4 sm:px-6 py-3 text-sm font-medium text-slate-700">{rate.max_weight} kg</td>
-                                    <td className="px-4 sm:px-6 py-3 font-black text-slate-900 text-sm sm:text-base">{rate.price_ron} lei</td>
-                                    <td className="px-4 sm:px-6 py-3 text-sm font-medium text-slate-400">{rate.price_eur || (rate.price_ron / 5.4).toFixed(2)} €</td>
+                                    <td className="px-4 sm:px-6 py-3 font-medium text-slate-500 text-sm">{rate.price_ron}</td>
+                                    <td className="px-4 sm:px-6 py-3 text-sm sm:text-base font-black text-slate-900">€{rate.price_eur || (rate.price_ron / 5.4).toFixed(2)}</td>
                                     <td className="px-4 sm:px-6 py-3 text-right">
                                       {countryCode === 'RO' ? (
                                         <div className="flex items-center justify-end gap-3">
                                           <span className={`text-[10px] font-black uppercase px-2 py-1 rounded-full ${checkoutControls[shippingType === 'hd' ? 'enable_home_delivery' : 'enable_locker'] ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>
-                                            {checkoutControls[shippingType === 'hd' ? 'enable_home_delivery' : 'enable_locker'] ? 'Activ' : 'Dezactivat'}
+                                            {checkoutControls[shippingType === 'hd' ? 'enable_home_delivery' : 'enable_locker'] ? 'Active' : 'Disabled'}
                                           </span>
                                           <button 
                                             type="button"
@@ -298,38 +299,38 @@ export function ShippingRatesTable() {
                 })}
               </div>
 
-              {/* Formular Adaugare */}
+              {/* Add Rate Form */}
               {isAdding && addingCountry === countryCode && editingId === -1 && (
                 <div className="bg-blue-50/50 p-4 sm:p-6 border-t border-blue-100">
-                  <h4 className="text-sm font-bold text-blue-900 mb-4 flex items-center gap-2"><Plus size={16}/> Adaugă tarif nou pentru {countryNames[countryCode] || countryCode}</h4>
+                  <h4 className="text-sm font-bold text-blue-900 mb-4 flex items-center gap-2"><Plus size={16}/> Add new rate for {countryNames[countryCode] || countryCode}</h4>
                   <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-500 mb-1">Serviciu</label>
+                      <label className="block text-xs font-semibold text-slate-500 mb-1">Service</label>
                       <select className="w-full p-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none font-medium" value={editForm.shipping_type} onChange={e => setEditForm({...editForm, shipping_type: e.target.value})}>
                         <option value="hd">Home Delivery</option>
                         {countryCode === 'RO' && <option value="pudo">Locker (PUDO)</option>}
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-500 mb-1">Greutate maximă (kg)</label>
+                      <label className="block text-xs font-semibold text-slate-500 mb-1">Max Weight (kg)</label>
                       <div className="relative">
                         <input type="number" step="0.1" className="w-full p-2.5 pr-8 border border-slate-200 rounded-xl text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none font-medium" value={editForm.max_weight} onChange={e => setEditForm({...editForm, max_weight: parseFloat(e.target.value)})} />
                         <span className="absolute right-3 top-3 text-xs text-slate-400">kg</span>
                       </div>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-500 mb-1">Preț (RON)</label>
+                      <label className="block text-xs font-semibold text-slate-500 mb-1">Base Rate</label>
                       <div className="relative">
-                        <input type="number" step="0.01" className="w-full p-2.5 pr-8 border border-blue-200 bg-white text-blue-700 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none font-bold" value={editForm.price_ron} onChange={e => setEditForm({...editForm, price_ron: parseFloat(e.target.value)})} />
-                        <span className="absolute right-3 top-3 text-xs text-blue-500 font-bold">lei</span>
+                        <input type="number" step="0.01" className="w-full p-2.5 pr-12 border border-blue-200 bg-white text-blue-700 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none font-bold" value={editForm.price_ron} onChange={e => setEditForm({...editForm, price_ron: parseFloat(e.target.value)})} />
+                        <span className="absolute right-3 top-3 text-xs text-blue-500 font-bold">base</span>
                       </div>
                     </div>
                     <div className="flex gap-2 h-[42px]">
                       <button onClick={handleSave} className="flex-1 flex items-center justify-center gap-2 bg-emerald-500 text-white font-bold rounded-xl hover:bg-emerald-600 shadow-sm shadow-emerald-500/20 transition-colors">
-                        <Save size={16} /> Salvează
+                        <Save size={16} /> Save
                       </button>
                       <button onClick={() => {setEditingId(null); setIsAdding(false); setAddingCountry(null);}} className="px-4 flex items-center justify-center bg-white border border-slate-200 text-slate-500 font-bold rounded-xl hover:bg-slate-50 transition-colors">
-                        Anulează
+                        Cancel
                       </button>
                     </div>
                   </div>

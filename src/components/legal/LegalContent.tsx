@@ -2,8 +2,9 @@
 
 import { motion } from "framer-motion";
 import { Link } from "@/i18n/routing";
+import { useLocale } from "next-intl";
 import { ChevronLeft, Wine } from "lucide-react";
-import { useWeVinoStore } from "@/store/useWeVinoStore";
+import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
 
 interface LegalContentProps {
   title: string;
@@ -12,7 +13,8 @@ interface LegalContentProps {
 }
 
 export function LegalContent({ title, lastUpdated, children }: LegalContentProps) {
-  const lang = useWeVinoStore((s) => s.lang);
+  const lang = useLocale() as WeVinoLang;
+  const biz = useWeVinoStore((s) => s.businessConfig);
   const backLabel =
     lang === "nl"
       ? "Terug naar de kelder"
@@ -45,7 +47,7 @@ export function LegalContent({ title, lastUpdated, children }: LegalContentProps
       : lang === "de"
       ? "Wird ergänzt"
       : "À compléter";
-  const bceValue = process.env.NEXT_PUBLIC_WEVINO_BCE || bcePlaceholder;
+  const bceValue = biz.bceNumber || process.env.NEXT_PUBLIC_WEVINO_BCE || bcePlaceholder;
   const bceLabel =
     lang === "nl"
       ? "KBO / BTW"
@@ -77,7 +79,7 @@ export function LegalContent({ title, lastUpdated, children }: LegalContentProps
               <div className="flex items-center gap-2 mb-4">
                 <Wine className="w-4 h-4 text-[#5E1724]" />
                 <span className="text-xs font-black uppercase tracking-[0.16em] text-[#5E1724]">
-                  WeVino · Liedekerke, {countryLabel}
+                  {biz.brandName} · {biz.city}, {countryLabel}
                 </span>
               </div>
               <h1 className="font-editorial text-3xl md:text-5xl font-bold text-[#190D10] leading-tight mb-4">

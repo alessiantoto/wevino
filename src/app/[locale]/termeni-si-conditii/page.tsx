@@ -1,10 +1,13 @@
 "use client";
 
 import { LegalContent } from "@/components/legal/LegalContent";
-import { useWeVinoStore } from "@/store/useWeVinoStore";
+import { useLocale } from "next-intl";
+import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
 
 export default function TermsPage() {
-  const lang = useWeVinoStore((s) => s.lang);
+  const { businessConfig: biz, shippingConfig } = useWeVinoStore();
+  const lang = useLocale() as WeVinoLang;
+  const rates = shippingConfig.shippingRatesEur;
 
   const title =
     lang === "nl"
@@ -26,10 +29,14 @@ export default function TermsPage() {
 
   return (
     <LegalContent title={title} lastUpdated="2026">
-      <h2>WeVino · Liedekerke ({country})</h2>
+      <h2>
+        {biz.brandName} · {biz.city} ({country})
+      </h2>
       <p>
-        <strong>WeVino</strong> · Jurgen De Weghe · Liedekerke, {country} ·{" "}
-        {lang === "fr" ? "Tél." : "Tel."} / WhatsApp : +32 475 39 87 55 · E-mail : jdeweghe@wevino.be.
+        <strong>{biz.brandName}</strong> · {biz.founderName} · {biz.city}, {country}
+        {biz.bceNumber ? ` · BCE/KBO: ${biz.bceNumber}` : ""} ·{" "}
+        {lang === "fr" ? "Tél." : "Tel."} / WhatsApp : {biz.phone} · E-mail :{" "}
+        <a href={`mailto:${biz.contactEmail}`}>{biz.contactEmail}</a>.
       </p>
 
       <h2>
@@ -44,12 +51,12 @@ export default function TermsPage() {
       <ul>
         <li>
           {lang === "nl"
-            ? "Prijzen worden aangegeven exclusief en inclusief 21% BTW."
+            ? `Prijzen worden aangegeven exclusief en inclusief ${biz.vatRatePercent}% BTW.`
             : lang === "en"
-            ? "Prices are stated excluding and including 21% VAT."
+            ? `Prices are stated excluding and including ${biz.vatRatePercent}% VAT.`
             : lang === "de"
-            ? "Preise werden sowohl exklusive als auch inklusive 21% MwSt. angegeben."
-            : "Les prix sont indiqués hors TVA (HTVA) et incluant 21% de TVA (TVAC)."}
+            ? `Preise werden sowohl exklusive als auch inklusive ${biz.vatRatePercent}% MwSt. angegeben.`
+            : `Les prix sont indiqués hors TVA (HTVA) et incluant ${biz.vatRatePercent}% de TVA (TVAC).`}
         </li>
         <li>
           {lang === "nl"
@@ -83,39 +90,39 @@ export default function TermsPage() {
       <ul>
         <li>
           {lang === "nl"
-            ? "Afhaling in Liedekerke is gratis na afspraak."
+            ? `Afhaling in ${biz.city} is gratis na afspraak.`
             : lang === "en"
-            ? "Collection in Liedekerke is free by appointment."
+            ? `Collection in ${biz.city} is free by appointment.`
             : lang === "de"
-            ? "Die Abholung in Liedekerke ist nach Vereinbarung kostenlos."
-            : "L'enlèvement à Liedekerke est gratuit sur rendez-vous."}
+            ? `Die Abholung in ${biz.city} ist nach Vereinbarung kostenlos.`
+            : `L'enlèvement à ${biz.city} est gratuit sur rendez-vous.`}
         </li>
         <li>
           {lang === "nl"
-            ? "Verzending binnen België tot 20 kg: € 12,00 BTW incl. (DPD ~2 dagen)"
+            ? `Verzending binnen België tot 20 kg: € ${rates.BE.toFixed(2).replace(".", ",")} BTW incl. (DPD ~2 dagen)`
             : lang === "en"
-            ? "Shipping within Belgium up to 20 kg: € 12.00 VAT incl. (DPD ~2 days)"
+            ? `Shipping within Belgium up to 20 kg: € ${rates.BE.toFixed(2)} VAT incl. (DPD ~2 days)`
             : lang === "de"
-            ? "Versand innerhalb Belgiens bis 20 kg: € 12,00 inkl. MwSt. (DPD ~2 Tage)"
-            : "Expédition en Belgique jusqu'à 20 kg : 12,00 € TVAC (DPD ~2 jours)"}
+            ? `Versand innerhalb Belgiens bis 20 kg: € ${rates.BE.toFixed(2).replace(".", ",")} inkl. MwSt. (DPD ~2 Tage)`
+            : `Expédition en Belgique jusqu'à 20 kg : ${rates.BE.toFixed(2).replace(".", ",")} € TVAC (DPD ~2 jours)`}
         </li>
         <li>
           {lang === "nl"
-            ? "Verzending Nederland, Luxemburg & Duitsland tot 20 kg: € 18,00 BTW incl."
+            ? `Verzending Nederland € ${rates.NL.toFixed(2).replace(".", ",")}, Luxemburg € ${rates.LU.toFixed(2).replace(".", ",")} & Duitsland € ${rates.DE.toFixed(2).replace(".", ",")} tot 20 kg BTW incl.`
             : lang === "en"
-            ? "Shipping to Netherlands, Luxembourg & Germany up to 20 kg: € 18.00 VAT incl."
+            ? `Shipping to Netherlands € ${rates.NL.toFixed(2)}, Luxembourg € ${rates.LU.toFixed(2)} & Germany € ${rates.DE.toFixed(2)} up to 20 kg VAT incl.`
             : lang === "de"
-            ? "Versand Niederlande, Luxemburg & Deutschland bis 20 kg: € 18,00 inkl. MwSt."
-            : "Expédition Pays-Bas, Luxembourg & Allemagne jusqu'à 20 kg : 18,00 € TVAC"}
+            ? `Versand Niederlande € ${rates.NL.toFixed(2).replace(".", ",")}, Luxemburg € ${rates.LU.toFixed(2).replace(".", ",")} & Deutschland € ${rates.DE.toFixed(2).replace(".", ",")} bis 20 kg inkl. MwSt.`
+            : `Expédition Pays-Bas ${rates.NL.toFixed(2).replace(".", ",")} €, Luxembourg ${rates.LU.toFixed(2).replace(".", ",")} € & Allemagne ${rates.DE.toFixed(2).replace(".", ",")} € jusqu'à 20 kg TVAC`}
         </li>
         <li>
           {lang === "nl"
-            ? "Verzending Frankrijk tot 20 kg: € 25,00 BTW incl."
+            ? `Verzending Frankrijk tot 20 kg: € ${rates.FR.toFixed(2).replace(".", ",")} BTW incl.`
             : lang === "en"
-            ? "Shipping to France up to 20 kg: € 25.00 VAT incl."
+            ? `Shipping to France up to 20 kg: € ${rates.FR.toFixed(2)} VAT incl.`
             : lang === "de"
-            ? "Versand nach Frankreich bis 20 kg: € 25,00 inkl. MwSt."
-            : "Expédition en France jusqu'à 20 kg : 25,00 € TVAC"}
+            ? `Versand nach Frankreich bis 20 kg: € ${rates.FR.toFixed(2).replace(".", ",")} inkl. MwSt.`
+            : `Expédition en France jusqu'à 20 kg : ${rates.FR.toFixed(2).replace(".", ",")} € TVAC`}
         </li>
         <li>
           {lang === "nl"

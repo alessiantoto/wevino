@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { Share2, Check, Copy, MessageCircle } from "lucide-react";
+import { Share2, Check, Copy } from "lucide-react";
 import { buildLocaleUrl } from "@/lib/seo-alternates";
 import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
 
@@ -71,15 +71,6 @@ export function BlogShareBar({
     }
   };
 
-  const handleWhatsApp = () => {
-    const text = encodeURIComponent(`${title} — ${url}`);
-    window.open(
-      `https://api.whatsapp.com/send?text=${text}`,
-      "_blank",
-      "noopener,noreferrer"
-    );
-  };
-
   return (
     <div className="flex items-center gap-2.5 flex-wrap">
       <span className="text-[11px] font-black text-[#66585B] uppercase tracking-[0.16em] flex items-center gap-1.5 mr-1">
@@ -90,6 +81,7 @@ export function BlogShareBar({
       <button
         type="button"
         onClick={handleCopy}
+        aria-label={title}
         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#5E1724] hover:bg-[#3D0E17] text-[#FAF6F0] text-xs font-bold transition-colors cursor-pointer"
       >
         {copied ? (
@@ -103,15 +95,6 @@ export function BlogShareBar({
             <span>{copy.copy}</span>
           </>
         )}
-      </button>
-
-      <button
-        type="button"
-        onClick={handleWhatsApp}
-        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0B6B5F] hover:bg-[#08544B] text-white text-xs font-bold transition-colors cursor-pointer"
-      >
-        <MessageCircle size={13} />
-        <span>WhatsApp</span>
       </button>
     </div>
   );

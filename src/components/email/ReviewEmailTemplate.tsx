@@ -1,25 +1,55 @@
 /* eslint-disable @next/next/no-img-element */
 import React from 'react';
 import { BaseEmailLayout } from './BaseEmailLayout';
+import { type EmailLocale, resolveEmailLocale, templateText, localizedName } from '@/lib/email-i18n';
+
+interface ReviewCopy {
+  hello: string;
+  body: string;
+  dislike: string;
+  love: string;
+}
+
+const COPY: Record<EmailLocale, ReviewCopy> = {
+  fr: {
+    hello: "Bonjour",
+    body: "Nous serions ravis de connaître vos impressions sur notre sélection de vins. Votre avis aide d'autres amateurs à découvrir de belles cuvées et ne prend que quelques secondes.",
+    dislike: "Déçu",
+    love: "Exceptionnel !",
+  },
+  nl: {
+    hello: "Hallo",
+    body: "Wij horen graag wat u van onze wijnselectie vond. Uw mening helpt andere liefhebbers mooie cuvées te ontdekken en kost slechts enkele seconden.",
+    dislike: "Teleurgesteld",
+    love: "Uitzonderlijk!",
+  },
+  en: {
+    hello: "Hello",
+    body: "We would love to hear what you thought of our wine selection. Your tasting notes help fellow wine lovers discover great cuvées and only take a few seconds.",
+    dislike: "Disappointed",
+    love: "Exceptional!",
+  },
+  de: {
+    hello: "Guten Tag",
+    body: "Wir würden uns freuen zu erfahren, wie Ihnen unsere Weinauswahl gefallen hat. Ihre Bewertung hilft anderen Weinliebhabern, großartige Cuvées zu entdecken, und dauert nur wenige Sekunden.",
+    dislike: "Enttäuscht",
+    love: "Außergewöhnlich!",
+  },
+};
 
 interface ReviewEmailTemplateProps {
   orderId: string;
   customerName: string;
   items: any[];
-  locale: 'ro' | 'en';
+  locale?: 'fr' | 'nl' | 'en' | 'de' | (string & {});
   templateData?: {
-    heading_ro: string;
-    heading_en: string;
-    body_ro: string;
-    body_en: string;
-    cta_ro: string;
-    cta_en: string;
+    [key: string]: any;
   };
   baseUrl?: string;
   userEmail?: string;
 }
 
-const DEFAULT_FALLBACK_IMAGE = "https://media.primeratop.ro/products/main/ulei_500.jpg";
+const DEFAULT_FALLBACK_IMAGE = "https://www.wevino.be/images/wevino-logo.jpg";
 
 function safeImageUrl(img: string | undefined, baseUrl: string): string {
   if (!img || typeof img !== 'string') return DEFAULT_FALLBACK_IMAGE;
@@ -31,7 +61,7 @@ function safeImageUrl(img: string | undefined, baseUrl: string): string {
     return trimmed;
   }
   if (trimmed.startsWith('/')) {
-    return `${baseUrl || 'https://primeratop.ro'}${trimmed}`;
+    return `${baseUrl || 'https://www.wevino.be'}${trimmed}`;
   }
   return DEFAULT_FALLBACK_IMAGE;
 }
@@ -40,39 +70,38 @@ export const ReviewEmailTemplate: React.FC<Readonly<ReviewEmailTemplateProps>> =
   orderId,
   customerName,
   items,
-  locale = 'ro',
+  locale = 'fr',
   templateData,
-  baseUrl = "https://primeratop.ro",
+  baseUrl = "https://www.wevino.be",
   userEmail
 }) => {
-  const isEn = locale === 'en';
+  const resolvedLocale: EmailLocale = resolveEmailLocale(locale);
+  const c = COPY[resolvedLocale];
+
+  const welcomeText = c.hello;
+  const bodyText = templateText(templateData, 'body', resolvedLocale);
+  const ctaText = templateText(templateData, 'cta', resolvedLocale);
   
-  const welcomeText = isEn ? "Hello" : "Salut";
-  const bodyText = isEn ? templateData?.body_en : templateData?.body_ro;
-  const ctaText = isEn ? templateData?.cta_en : templateData?.cta_ro;
-  
-  const safeBody = bodyText || (isEn 
-    ? "We would be grateful if you shared your impressions on our extra-virgin olive oil. Your honest review helps fellow connoisseurs discover authentic Andalusian flavor, and it only takes a moment." 
-    : "Suntem recunoscători dacă ai putea să ne spui cum ți se par produsele noastre de ulei de măsline extravirgin. Părerea ta ajută comunitatea iubitorilor de gastronomie autentică și durează doar câteva secunde.");
-  const dislikeText = ctaText ? ctaText.split('|')[0]?.trim() : (isEn ? "Not impressed" : "Nu mi-a plăcut");
-  const loveText = ctaText ? ctaText.split('|')[1]?.trim() : (isEn ? "Exceptional!" : "Excepțional!");
+  const safeBody = bodyText || c.body;
+  const dislikeText = ctaText ? ctaText.split('|')[0]?.trim() || c.dislike : c.dislike;
+  const loveText = ctaText ? ctaText.split('|')[1]?.trim() || c.love : c.love;
 
   return (
-    <BaseEmailLayout locale={locale} baseUrl={baseUrl} userEmail={userEmail}>
+    <BaseEmailLayout locale={resolvedLocale} baseUrl={baseUrl} userEmail={userEmail}>
       <div style={{ padding: '42px 24px', maxWidth: '600px', margin: '0 auto', backgroundColor: '#ffffff' }}>
         
-        <p style={{ fontSize: '18px', fontWeight: '800', color: '#16200D', margin: '0 0 12px 0' }}>
+        <p style={{ fontSize: '18px', fontWeight: '800', color: '#190D10', margin: '0 0 12px 0' }}>
           {welcomeText} {customerName.split(' ')[0] || customerName},
         </p>
-        <p style={{ fontSize: '14px', color: '#556345', lineHeight: '1.6', margin: '0 0 40px 0' }}>
+        <p style={{ fontSize: '14px', color: '#5E1724', lineHeight: '1.6', margin: '0 0 40px 0' }}>
           {safeBody}
         </p>
 
         {items.map((item, index) => {
           const itemImgUrl = safeImageUrl(item.image, baseUrl);
           const itemName = typeof item.name === 'object' && item.name !== null 
-            ? (item.name[locale] || item.name['ro'] || item.name['en'] || 'Ulei Extravirgin Primera Top') 
-            : (item.name || 'Ulei Extravirgin Primera Top');
+            ? localizedName(item.name, resolvedLocale, 'WeVino') 
+            : (item.name || 'WeVino');
 
           return (
             <div key={index} style={{ textAlign: 'center', marginBottom: '50px' }}>
@@ -93,7 +122,7 @@ export const ReviewEmailTemplate: React.FC<Readonly<ReviewEmailTemplateProps>> =
                 />
               </div>
               
-              <h3 style={{ fontSize: '16px', fontWeight: '800', margin: '0 0 18px 0', color: '#16200D' }}>
+              <h3 style={{ fontSize: '16px', fontWeight: '800', margin: '0 0 18px 0', color: '#190D10' }}>
                 {itemName}
               </h3>
               
@@ -102,7 +131,7 @@ export const ReviewEmailTemplate: React.FC<Readonly<ReviewEmailTemplateProps>> =
                 {[1, 2, 3, 4, 5].map((star) => (
                   <a 
                     key={star} 
-                    href={`${baseUrl}/${locale}/product/${item.slug || 'unknown'}?review=open&rating=${star}`}
+                    href={`${baseUrl}${resolvedLocale === 'fr' ? '' : `/${resolvedLocale}`}/product/${item.slug || ''}`}
                     style={{ 
                       textDecoration: 'none', 
                       display: 'inline-block', 
@@ -124,10 +153,10 @@ export const ReviewEmailTemplate: React.FC<Readonly<ReviewEmailTemplateProps>> =
                 margin: '8px auto 0 auto', 
                 fontSize: '12px', 
                 fontWeight: '700', 
-                color: '#778266' 
+                color: '#6B5E60' 
               }}>
                 <span>{dislikeText}</span>
-                <span style={{ color: '#4A5D23' }}>{loveText}</span>
+                <span style={{ color: '#5E1724' }}>{loveText}</span>
               </div>
               
               <div style={{ maxWidth: '280px', margin: '24px auto 0 auto', borderBottom: '1px solid #EFEAE1' }} />

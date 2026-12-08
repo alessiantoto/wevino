@@ -1,39 +1,51 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale } from "next-intl";
 import { Link } from "@/i18n/routing";
 import {
   Mail,
   MapPin,
-  Phone,
+  MessageSquare,
   ShieldCheck,
   Truck,
   Wine,
   Clock,
   FileText,
+  ArrowUpRight,
 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
 import { WeVinoLogo } from "./WeVinoLogo";
 import { subscribeToNewsletter } from "@/app/actions/newsletter";
-import { useWeVinoStore } from "@/store/useWeVinoStore";
+import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
 import { WEVINO_COPY } from "@/lib/i18n-wevino";
 import { LocationLauncher } from "@/components/ui/LocationLauncher";
-import { WEVINO_WINES } from "@/lib/data/wines";
+import { WeVinoPaymentBadges } from "@/components/ui/WeVinoPaymentBadges";
 
-const WINE_COUNT = WEVINO_WINES.length;
+const DEFAULT_WINE_COUNT = 94;
 
-export function Footer() {
-  const lang = useWeVinoStore((s) => s.lang);
+export function Footer({ wineCount }: { wineCount?: number }) {
+  const WINE_COUNT = wineCount && wineCount > 0 ? wineCount : DEFAULT_WINE_COUNT;
+  const lang = useLocale() as WeVinoLang;
   const vatMode = useWeVinoStore((s) => s.vatMode);
   const shippingConfig = useWeVinoStore((s) => s.shippingConfig);
+  const biz = useWeVinoStore((s) => s.businessConfig);
+  const instaHandle = (() => {
+    try {
+      const u = new URL(biz.instagramUrl || "https://www.instagram.com/wevino.be");
+      const seg = u.pathname.replace(/^\/+|\/+$/g, "");
+      return seg ? `@${seg}` : "@wevino.be";
+    } catch {
+      return "@wevino.be";
+    }
+  })();
   const pdfLabel =
     lang === "nl"
       ? "Wijnlijst downloaden (PDF)"
       : lang === "en"
-      ? "Download wine list (PDF)"
-      : lang === "de"
-      ? "Weinkarte laden (PDF)"
-      : "Télécharger la carte (PDF)";
+        ? "Download wine list (PDF)"
+        : lang === "de"
+          ? "Weinkarte laden (PDF)"
+          : "Télécharger la carte (PDF)";
   const t = WEVINO_COPY[lang].footer;
   const nav = WEVINO_COPY[lang].nav;
 
@@ -48,7 +60,7 @@ export function Footer() {
       const result = await subscribeToNewsletter(
         "WeVino",
         email,
-        "en",
+        lang,
         `footer-${lang}`,
         true
       );
@@ -67,51 +79,69 @@ export function Footer() {
     lang === "nl"
       ? "Wijngidsen"
       : lang === "en"
-      ? "Wine Guides"
-      : lang === "de"
-      ? "Weinratgeber"
-      : "Guides & Accords";
+        ? "Wine Guides"
+        : lang === "de"
+          ? "Weinratgeber"
+          : "Guides & Accords";
 
   const journalLabel =
     lang === "nl"
       ? "Het Journaal"
       : lang === "en"
-      ? "The Journal"
-      : lang === "de"
-      ? "Das Journal"
-      : "Le Journal";
+        ? "The Journal"
+        : lang === "de"
+          ? "Das Journal"
+          : "Le Journal";
 
   const ordersLabel =
     lang === "nl"
       ? "Mijn Bestellingen"
       : lang === "en"
-      ? "My Orders"
-      : lang === "de"
-      ? "Meine Bestellungen"
-      : "Mes Commandes";
+        ? "My Orders"
+        : lang === "de"
+          ? "Meine Bestellungen"
+          : "Mes Commandes";
 
-  const navLinks = [
+  const exploreLinks = [
     { label: nav.home, href: "/" },
     { label: nav.catalog, href: "/shop" },
     { label: nav.rare, href: "/shop?rare=1" },
     { label: guidesLabel, href: "/guides" },
     { label: journalLabel, href: "/blog" },
     { label: nav.horeca, href: "/horeca" },
+  ];
+
+  const clientTitle =
+    lang === "nl"
+      ? "Klant & Voorwaarden"
+      : lang === "en"
+        ? "House & Legal"
+        : lang === "de"
+          ? "Service & Recht"
+          : "Maison & Légal";
+
+  const exploreTitle =
+    lang === "nl"
+      ? "De Kelder"
+      : lang === "en"
+        ? "Explore Cellar"
+        : lang === "de"
+          ? "Weinkeller"
+          : "Explorer";
+
+  const clientAndLegalLinks = [
     { label: nav.about, href: "/about" },
     { label: ordersLabel, href: "/orders" },
     { label: nav.contact, href: "/contact" },
-  ];
-
-  const legalLinks = [
     {
       label:
         lang === "nl"
           ? "Verkoopsvoorwaarden"
           : lang === "en"
-          ? "Sales Conditions"
-          : lang === "de"
-          ? "Verkaufsbedingungen"
-          : "Conditions de vente",
+            ? "Sales Conditions"
+            : lang === "de"
+              ? "Verkaufsbedingungen"
+              : "Conditions de vente",
       href: "/termeni-si-conditii",
     },
     {
@@ -119,10 +149,10 @@ export function Footer() {
         lang === "nl"
           ? "Privacybeleid"
           : lang === "en"
-          ? "Privacy Policy"
-          : lang === "de"
-          ? "Datenschutz"
-          : "Confidentialité",
+            ? "Privacy Policy"
+            : lang === "de"
+              ? "Datenschutz"
+              : "Confidentialité",
       href: "/politica-de-confidentialitate",
     },
     {
@@ -130,10 +160,10 @@ export function Footer() {
         lang === "nl"
           ? "Cookiebeleid"
           : lang === "en"
-          ? "Cookie Policy"
-          : lang === "de"
-          ? "Cookie-Richtlinie"
-          : "Politique Cookies",
+            ? "Cookie Policy"
+            : lang === "de"
+              ? "Cookie-Richtlinie"
+              : "Politique Cookies",
       href: "/politica-cookie",
     },
     {
@@ -141,10 +171,10 @@ export function Footer() {
         lang === "nl"
           ? "Retourbeleid"
           : lang === "en"
-          ? "Returns Policy"
-          : lang === "de"
-          ? "Widerrufsrecht"
-          : "Politique de retour",
+            ? "Returns Policy"
+            : lang === "de"
+              ? "Widerrufsrecht"
+              : "Politique de retour",
       href: "/politica-de-retur",
     },
   ];
@@ -156,38 +186,38 @@ export function Footer() {
         lang === "nl"
           ? "Grands Crus & Zeldzame Wijnen"
           : lang === "en"
-          ? "Curated Grand Crus & Rarities"
-          : lang === "de"
-          ? "Grands Crus & Raritäten"
-          : "Grands Crus & Pépites Rares",
+            ? "Curated Grand Crus & Rarities"
+            : lang === "de"
+              ? "Grands Crus & Raritäten"
+              : "Grands Crus & Pépites Rares",
       desc:
         lang === "nl"
           ? `${WINE_COUNT} wijnen rechtstreeks op voorraad`
           : lang === "en"
-          ? `${WINE_COUNT} cuvées in climate-controlled stock`
-          : lang === "de"
-          ? `${WINE_COUNT} Cuvées im klimatisierten Echtbestand`
-          : `${WINE_COUNT} cuvées en stock réel climatisé`,
+            ? `${WINE_COUNT} cuvées in climate-controlled stock`
+            : lang === "de"
+              ? `${WINE_COUNT} Cuvées im klimatisierten Echtbestand`
+              : `${WINE_COUNT} cuvées en stock réel climatisé`,
     },
     {
       icon: Truck,
       title:
         shippingConfig.freeShippingEnabled &&
-        shippingConfig.freeShippingThresholdEur > 0
+          shippingConfig.freeShippingThresholdEur > 0
           ? lang === "nl"
             ? `DPD ~48u · Gratis vanaf €${shippingConfig.freeShippingThresholdEur}`
             : lang === "en"
-            ? `DPD ~48h · Free over €${shippingConfig.freeShippingThresholdEur}`
-            : lang === "de"
-            ? `DPD ~48 Std. · Gratis ab €${shippingConfig.freeShippingThresholdEur}`
-            : `DPD ~48h · Offert dès ${shippingConfig.freeShippingThresholdEur} €`
+              ? `DPD ~48h · Free over €${shippingConfig.freeShippingThresholdEur}`
+              : lang === "de"
+                ? `DPD ~48 Std. · Gratis ab €${shippingConfig.freeShippingThresholdEur}`
+                : `DPD ~48h · Offert dès ${shippingConfig.freeShippingThresholdEur} €`
           : lang === "nl"
-          ? "DPD Verzending (~48u)"
-          : lang === "en"
-          ? "DPD Insured (~48h)"
-          : lang === "de"
-          ? "DPD-Versand (~48 Std.)"
-          : "Livraison DPD (~48h)",
+            ? "DPD Verzending (~48u)"
+            : lang === "en"
+              ? "DPD Insured (~48h)"
+              : lang === "de"
+                ? "DPD-Versand (~48 Std.)"
+                : "Livraison DPD (~48h)",
       desc: `BE €${shippingConfig.shippingRatesEur.BE} · NL/LU/DE €${shippingConfig.shippingRatesEur.NL} · FR €${shippingConfig.shippingRatesEur.FR} (≤20 kg)`,
     },
     {
@@ -196,18 +226,18 @@ export function Footer() {
         lang === "nl"
           ? "Gratis Afhaling · Liedekerke"
           : lang === "en"
-          ? "Free Pickup · Liedekerke"
-          : lang === "de"
-          ? "Kostenlose Abholung · Liedekerke"
-          : "Retrait gratuit · Liedekerke",
+            ? "Free Pickup · Liedekerke"
+            : lang === "de"
+              ? "Kostenlose Abholung · Liedekerke"
+              : "Retrait gratuit · Liedekerke",
       desc:
         lang === "nl"
           ? "Op afspraak"
           : lang === "en"
-          ? "By appointment"
-          : lang === "de"
-          ? "Nach Vereinbarung"
-          : "Sur rendez-vous",
+            ? "By appointment"
+            : lang === "de"
+              ? "Nach Vereinbarung"
+              : "Sur rendez-vous",
     },
   ];
 
@@ -215,19 +245,19 @@ export function Footer() {
     lang === "nl"
       ? "In te vullen"
       : lang === "en"
-      ? "To be completed"
-      : lang === "de"
-      ? "Wird ergänzt"
-      : "À compléter";
-  const bceValue = process.env.NEXT_PUBLIC_WEVINO_BCE || bcePlaceholder;
+        ? "To be completed"
+        : lang === "de"
+          ? "Wird ergänzt"
+          : "À compléter";
+  const bceValue = biz.bceNumber || process.env.NEXT_PUBLIC_WEVINO_BCE || bcePlaceholder;
   const bceLabel =
     lang === "nl"
       ? "KBO-nummer :"
       : lang === "en"
-      ? "Company Reg. (BCE) :"
-      : lang === "de"
-      ? "Unternehmensnr. (ZDU) :"
-      : "N° BCE / KBO :";
+        ? "Company Reg. (BCE) :"
+        : lang === "de"
+          ? "Unternehmensnr. (ZDU) :"
+          : "N° BCE / KBO :";
 
   return (
     <footer className="relative overflow-hidden bg-[#EFE7DA] text-[#190D10] border-t border-[#5E1724]/15">
@@ -258,193 +288,204 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Main Light Limestone Footer Grid — Effortless Daytime Legibility */}
-        <div className="container mx-auto px-4 lg:px-8 py-14 lg:py-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
-            {/* Brand + Newsletter */}
-            <div className="lg:col-span-4">
-              <Link href="/" className="group inline-block mb-6">
-                <WeVinoLogo variant="light" size="lg" />
-              </Link>
-
-              <p className="text-sm sm:text-[15px] leading-relaxed text-[#2D2225] mb-7 max-w-sm">
-                {t.tagline}
-              </p>
-
+        {/* Main Light Limestone Footer Grid — Balanced Desktop & Compact Mobile */}
+        <div className="container mx-auto px-4 lg:px-8 py-10 sm:py-12 lg:py-14">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+            {/* Column 1: Brand + Newsletter + Payment Badges */}
+            <div className="lg:col-span-4 space-y-5">
               <div>
-                <h3 className="text-[11px] font-black uppercase tracking-[0.22em] mb-3 text-[#5E1724]">
+                <Link href="/" className="group inline-block mb-4">
+                  <WeVinoLogo variant="light" size="lg" />
+                </Link>
+                <p className="text-sm leading-relaxed text-[#2D2225] max-w-sm">
+                  {t.tagline}
+                </p>
+              </div>
+
+              <div className="space-y-2.5">
+                <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-[#5E1724]">
                   {t.newsletterTitle}
                 </h3>
-                <AnimatePresence mode="wait">
-                  {status === "success" ? (
-                    <motion.div
-                      initial={{ opacity: 0, y: 5 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="rounded-lg p-4 text-center bg-white border border-[#5E1724]/25"
-                    >
-                      <p className="font-bold text-[#190D10] text-sm">{t.newsletterOk}</p>
-                    </motion.div>
-                  ) : (
-                    <div className="space-y-2">
-                      <form onSubmit={handleSubmit} className="flex gap-2">
-                        <input
-                          type="email"
-                          required
-                          value={email}
-                          onChange={(e) => {
-                            setEmail(e.target.value);
-                            if (status === "error") setStatus("idle");
-                          }}
-                          placeholder={t.newsletterPlaceholder}
-                          disabled={status === "submitting"}
-                          className="flex-1 rounded-lg px-4 py-3 text-sm text-[#190D10] placeholder-[#5B4D50] bg-white border border-[#5E1724]/20 focus:outline-none focus:border-[#5E1724]"
-                        />
-                        <button
-                          type="submit"
-                          disabled={status === "submitting"}
-                          className="px-5 py-3 rounded-lg font-black uppercase tracking-widest text-xs bg-[#5E1724] hover:bg-[#3D0E17] text-white transition-all cursor-pointer shrink-0 shadow-xs"
-                        >
-                          OK
-                        </button>
-                      </form>
-                      {status === "error" && (
-                        <p className="text-xs font-semibold text-[#5E1724]">
-                          {lang === "nl"
-                            ? "Gelieve een geldig e-mailadres in te vullen."
-                            : lang === "en"
+                {status === "success" ? (
+                  <div className="rounded-xl p-3.5 text-center bg-white border border-[#5E1724]/25">
+                    <p className="font-bold text-[#190D10] text-sm">{t.newsletterOk}</p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <form onSubmit={handleSubmit} className="flex gap-2">
+                      <input
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          if (status === "error") setStatus("idle");
+                        }}
+                        placeholder={t.newsletterPlaceholder}
+                        disabled={status === "submitting"}
+                        className="flex-1 min-w-0 rounded-xl px-4 py-2.5 text-sm text-[#190D10] placeholder-[#5B4D50] bg-white border border-[#5E1724]/20 focus:outline-none focus:border-[#5E1724]"
+                      />
+                      <button
+                        type="submit"
+                        disabled={status === "submitting"}
+                        className="px-5 py-2.5 rounded-xl font-black uppercase tracking-widest text-xs bg-[#5E1724] hover:bg-[#3D0E17] text-white transition-all cursor-pointer shrink-0 shadow-xs"
+                      >
+                        OK
+                      </button>
+                    </form>
+                    {status === "error" && (
+                      <p className="text-xs font-semibold text-[#5E1724]">
+                        {lang === "nl"
+                          ? "Gelieve een geldig e-mailadres in te vullen."
+                          : lang === "en"
                             ? "Please enter a valid email address."
                             : lang === "de"
-                            ? "Bitte geben Sie eine gültige E-Mail-Adresse ein."
-                            : "Veuillez saisir une adresse e-mail valide."}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </AnimatePresence>
+                              ? "Bitte geben Sie eine gültige E-Mail-Adresse ein."
+                              : "Veuillez saisir une adresse e-mail valide."}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <WeVinoPaymentBadges variant="footer" align="start" className="pt-1" />
+            </div>
+
+            {/* Columns 2 & 3: Balanced 2-Column Link Directory on Mobile & Desktop */}
+            <div className="lg:col-span-5 grid grid-cols-2 gap-6 sm:gap-8">
+              <div>
+                <h4 className="text-[11px] font-black uppercase tracking-[0.2em] mb-4 text-[#5E1724]">
+                  {exploreTitle}
+                </h4>
+                <ul className="space-y-2.5">
+                  {exploreLinks.map((item) => (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href as any}
+                        className="text-sm font-semibold transition-colors hover:text-[#5E1724] text-[#2D2225] inline-block py-0.5"
+                      >
+                        {item.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div>
+                <h4 className="text-[11px] font-black uppercase tracking-[0.2em] mb-4 text-[#5E1724]">
+                  {clientTitle}
+                </h4>
+                <ul className="space-y-2.5">
+                  {clientAndLegalLinks.map((item) => (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href as any}
+                        className="text-sm font-semibold transition-colors hover:text-[#5E1724] text-[#2D2225] inline-block py-0.5"
+                      >
+                        {item.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               </div>
             </div>
 
-            {/* Navigation */}
-            <div className="lg:col-span-2">
-              <h4 className="text-[11px] font-black uppercase tracking-[0.22em] mb-5 text-[#5E1724]">
-                {t.pages}
-              </h4>
-              <ul className="space-y-3.5">
-                {navLinks.map((item) => (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href as any}
-                      className="text-[15px] font-semibold transition-colors hover:text-[#5E1724] text-[#2D2225]"
+            {/* Column 4: Structured Cave & Retrait Contact Card + PDF Wine List CTA */}
+            <div className="lg:col-span-3">
+              <div className="rounded-2xl bg-[#FAF6F0]/90 border border-[#5E1724]/12 p-5 space-y-4">
+                <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-[#5E1724]">
+                  {t.contact}
+                </h4>
+                <ul className="space-y-3 text-sm">
+                  <li className="flex items-start gap-2.5">
+                    <Mail className="w-4 h-4 mt-0.5 shrink-0 text-[#5E1724]" />
+                    <a
+                      href={`mailto:${biz.contactEmail}`}
+                      className="text-[#190D10] font-medium hover:text-[#5E1724] transition-colors break-all"
                     >
-                      {item.label}
+                      {biz.contactEmail}
+                    </a>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <MessageSquare className="w-4 h-4 mt-0.5 shrink-0 text-[#5E1724]" />
+                    <Link
+                      href="/contact"
+                      className="text-[#190D10] hover:text-[#5E1724] transition-colors font-bold"
+                    >
+                      {lang === "nl"
+                        ? "Contactformulier · Ons wijnteam"
+                        : lang === "en"
+                          ? "Contact form · Cellar team"
+                          : lang === "de"
+                            ? "Kontaktformular · Kellerteam"
+                            : "Formulaire · Équipe caviste"}
                     </Link>
                   </li>
-                ))}
-                <li>
-                  <a
-                    href={`/api/wine-list?lang=${lang}&vat=${vatMode}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-[15px] font-semibold transition-colors hover:text-[#5E1724] text-[#2D2225]"
-                  >
-                    <FileText className="w-3.5 h-3.5 text-[#5E1724] shrink-0" />
-                    <span>{pdfLabel}</span>
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            {/* Legal */}
-            <div className="lg:col-span-3">
-              <h4 className="text-[11px] font-black uppercase tracking-[0.22em] mb-5 text-[#5E1724]">
-                {t.legal}
-              </h4>
-              <ul className="space-y-3.5">
-                {legalLinks.map((item) => (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href as any}
-                      className="text-[15px] font-semibold transition-colors hover:text-[#5E1724] text-[#2D2225]"
-                    >
-                      {item.label}
-                    </Link>
+                  <li className="flex items-start gap-2.5">
+                    <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-[#5E1724]" />
+                    <span className="text-[#2D2225] font-medium leading-snug">
+                      {lang === "nl"
+                        ? `Kelder ${biz.brandName}`
+                        : lang === "en"
+                          ? `${biz.brandName} Cellar`
+                          : lang === "de"
+                            ? `Weinkeller ${biz.brandName}`
+                            : `Cave ${biz.brandName}`}
+                      <br />
+                      <LocationLauncher variant="link" label={biz.city} />
+                    </span>
                   </li>
-                ))}
-              </ul>
-            </div>
+                  <li className="flex items-start gap-2.5">
+                    <Clock className="w-4 h-4 mt-0.5 shrink-0 text-[#5E1724]" />
+                    <span className="text-xs text-[#3D3134] font-medium leading-snug">
+                      {lang === "nl"
+                        ? "Afhaling op afspraak · DPD ~48u"
+                        : lang === "en"
+                          ? "Pickup by appointment · DPD ~48h"
+                          : lang === "de"
+                            ? "Abholung nach Vereinbarung · DPD ~48 Std."
+                            : "Retrait sur RDV · DPD ~48h"}
+                    </span>
+                  </li>
+                  <li className="flex items-center gap-2.5">
+                    <svg
+                      className="w-4 h-4 shrink-0 text-[#5E1724]"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                    </svg>
+                    <a
+                      href={biz.instagramUrl || "https://www.instagram.com/wevino.be"}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#190D10] font-semibold hover:text-[#5E1724] transition-colors"
+                    >
+                      {instaHandle}
+                    </a>
+                  </li>
+                </ul>
 
-            {/* Contact */}
-            <div className="lg:col-span-3">
-              <h4 className="text-[11px] font-black uppercase tracking-[0.22em] mb-5 text-[#5E1724]">
-                {t.contact}
-              </h4>
-              <ul className="space-y-3.5 text-[15px]">
-                <li className="flex items-start gap-3">
-                  <Mail className="w-4 h-4 mt-1 shrink-0 text-[#5E1724]" />
-                  <a
-                    href="mailto:jdeweghe@wevino.be"
-                    className="text-[#190D10] font-medium hover:text-[#5E1724] transition-colors"
-                  >
-                    jdeweghe@wevino.be
-                  </a>
-                </li>
-                <li className="flex items-start gap-3">
-                  <Phone className="w-4 h-4 mt-1 shrink-0 text-[#5E1724]" />
-                  <a
-                    href="tel:+32475398755"
-                    className="text-[#190D10] hover:text-[#5E1724] transition-colors font-bold"
-                  >
-                    +32 475 39 87 55
-                  </a>
-                </li>
-                <li className="flex items-start gap-3">
-                  <MapPin className="w-4 h-4 mt-1 shrink-0 text-[#5E1724]" />
-                  <span className="text-[#2D2225] font-medium">
-                    Jurgen De Weghe · WEVINO
-                    <br />
-                    <LocationLauncher
-                      variant="link"
-                      label="Liedekerke"
-                    />
+                <a
+                  href={`/api/wine-list?lang=${lang}&vat=${vatMode}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full inline-flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-white hover:bg-[#5E1724] border border-[#5E1724]/20 text-xs font-bold text-[#5E1724] hover:text-white transition-colors no-underline"
+                >
+                  <span className="inline-flex items-center gap-2 min-w-0">
+                    <FileText className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{pdfLabel}</span>
                   </span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <Clock className="w-4 h-4 mt-1 shrink-0 text-[#5E1724]" />
-                  <span className="text-[#2D2225] font-medium">
-                    {lang === "nl"
-                      ? "Afhaling op afspraak · DPD verzending ~48u"
-                      : lang === "en"
-                      ? "Pickup by appointment · DPD shipping ~48h"
-                      : lang === "de"
-                      ? "Abholung nach Vereinbarung · DPD ~48 Std."
-                      : "Retrait sur RDV · Expédition DPD ~48h"}
-                  </span>
-                </li>
-                <li className="flex items-center gap-3 pt-1">
-                  <svg
-                    className="w-4 h-4 shrink-0 text-[#5E1724]"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-                  </svg>
-                  <a
-                    href="https://www.instagram.com/wevino.be"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[#190D10] font-semibold hover:text-[#5E1724] transition-colors"
-                  >
-                    @wevino.be
-                  </a>
-                </li>
-              </ul>
+                  <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
+                </a>
+              </div>
             </div>
           </div>
         </div>
@@ -454,14 +495,14 @@ export function Footer() {
           <div className="container mx-auto px-4 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
             <div className="space-y-1">
               <p className="text-xs text-[#2D2225] font-semibold">
-                © {new Date().getFullYear()} WEVINO · Liedekerke,{" "}
+                © {new Date().getFullYear()} {biz.brandName} · {biz.city},{" "}
                 {lang === "en"
                   ? "Belgium"
                   : lang === "de"
-                  ? "Belgien"
-                  : lang === "fr"
-                  ? "Belgique"
-                  : "België"}{" "}
+                    ? "Belgien"
+                    : lang === "fr"
+                      ? "Belgique"
+                      : "België"}{" "}
                 · {bceLabel} {bceValue}
               </p>
               <p className="text-[11.5px] text-[#5E1724] font-medium">
@@ -474,10 +515,10 @@ export function Footer() {
                 {lang === "nl"
                   ? "Gemaakt door"
                   : lang === "en"
-                  ? "Created by"
-                  : lang === "de"
-                  ? "Erstellt von"
-                  : "Créé par"}
+                    ? "Created by"
+                    : lang === "de"
+                      ? "Erstellt von"
+                      : "Créé par"}
               </span>
               <span className="font-editorial text-sm font-bold text-[#5E1724] tracking-wide">
                 Alessian

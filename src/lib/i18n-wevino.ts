@@ -1,7 +1,6 @@
 import type { WeVinoLang } from "@/store/useWeVinoStore";
-import { WEVINO_WINES } from "@/lib/data/wines";
 
-const WINE_COUNT = WEVINO_WINES.length;
+const WINE_COUNT = 102;
 
 export const WEVINO_COPY: Record<
   WeVinoLang,
@@ -121,7 +120,7 @@ export const WEVINO_COPY: Record<
       title3: "Millésimes\nde Collection.",
       sub3: "Haut-Brion 2010, Cos d'Estournel 2008, Tondonia 2011. Stock réel et prix HTVA/TVAC.",
       ctaCatalog: "Explorer la Cave",
-      ctaWhatsApp: "Conseil WhatsApp",
+      ctaWhatsApp: "Contacter la cave",
       kpi1: `${WINE_COUNT} Cuvées en Stock Réel`,
       kpi2: "Expédition DPD 48h · BE/NL/FR",
       kpi3: "0% Frais Cachés · Prix Directs",
@@ -151,7 +150,7 @@ export const WEVINO_COPY: Record<
       outOfStock: "Épuisé",
       addToCart: "Ajouter au panier",
       added: "Ajouté",
-      orderWhatsApp: "WhatsApp 1-Clic",
+      orderWhatsApp: "Demander conseil",
       alertStock: "Demander une alerte",
       colWine: "Bouteille & Domaine",
       colRegion: "Région / Appellation",
@@ -219,7 +218,7 @@ export const WEVINO_COPY: Record<
       title3: "Verzamelaars &\nRijpe Jaargangen.",
       sub3: "Haut-Brion 2010, Cos d'Estournel 2008, Tondonia 2011. Actuele voorraad excl. & incl. BTW.",
       ctaCatalog: "Bekijk de Wijnkelder",
-      ctaWhatsApp: "WhatsApp Advies",
+      ctaWhatsApp: "Contacteer de kelder",
       kpi1: `${WINE_COUNT} Wijnen Direct op Voorraad`,
       kpi2: "DPD Levering ~2 dagen · BE/NL/FR",
       kpi3: "Scherpe Prijzen Zonder Winkelkosten",
@@ -249,7 +248,7 @@ export const WEVINO_COPY: Record<
       outOfStock: "Uitverkocht",
       addToCart: "In winkelmand",
       added: "Toegevoegd",
-      orderWhatsApp: "WhatsApp 1-Klik",
+      orderWhatsApp: "Advies aanvragen",
       alertStock: "Vraag beschikbaarheid",
       colWine: "Wijn & Domein",
       colRegion: "Regio / Appellatie",
@@ -317,7 +316,7 @@ export const WEVINO_COPY: Record<
       title3: "Collector\nVintages.",
       sub3: "Haut-Brion 2010, Cos d'Estournel 2008, Tondonia 2011. Real stock & Excl./Incl. VAT.",
       ctaCatalog: "Explore the Cellar",
-      ctaWhatsApp: "WhatsApp Sommelier",
+      ctaWhatsApp: "Contact the cellar",
       kpi1: `${WINE_COUNT} Wines in Real Stock`,
       kpi2: "DPD 48h Shipping · BE/NL/FR",
       kpi3: "Excl. & Incl. 21% VAT Clarity",
@@ -354,7 +353,7 @@ export const WEVINO_COPY: Record<
       outOfStock: "Sold Out",
       addToCart: "Add to bag",
       added: "Added",
-      orderWhatsApp: "1-Click WhatsApp",
+      orderWhatsApp: "Request advice",
       alertStock: "Request alert",
       colWine: "Bottle & Estate",
       colRegion: "Region / Appellation",
@@ -415,7 +414,7 @@ export const WEVINO_COPY: Record<
       title3: "Jahrgänge für\nSammler.",
       sub3: "Haut-Brion 2010, Cos d'Estournel 2008, Tondonia 2011. Echtbestand und Preise Exkl./Inkl. MwSt.",
       ctaCatalog: "Weinkeller entdecken",
-      ctaWhatsApp: "WhatsApp-Beratung",
+      ctaWhatsApp: "Weinkeller kontaktieren",
       kpi1: `${WINE_COUNT} Weine im Echtbestand`,
       kpi2: "DPD-Versand 48 Std. · BE/NL/DE/FR",
       kpi3: "0% Versteckte Gebühren · Direktpreise",
@@ -445,7 +444,7 @@ export const WEVINO_COPY: Record<
       outOfStock: "Ausverkauft",
       addToCart: "In den Warenkorb",
       added: "Hinzugefügt",
-      orderWhatsApp: "1-Klick WhatsApp",
+      orderWhatsApp: "Beratung anfragen",
       alertStock: "Verfügbarkeit anfragen",
       colWine: "Flasche & Weingut",
       colRegion: "Region / Appellation",

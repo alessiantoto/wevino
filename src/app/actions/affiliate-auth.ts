@@ -1,10 +1,19 @@
 'use server';
 
 import { cookies, headers } from 'next/headers';
+import crypto from 'node:crypto';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { rateLimiters, getClientIpFromHeaders, checkRateLimit } from '@/lib/ratelimit';
+import { getSigningSecret } from '@/lib/security';
 
 const AFFILIATE_COOKIE_NAME = 'affiliate_session';
+
+function signSessionPayload(payloadBase64: string): string {
+  return crypto
+    .createHmac('sha256', getSigningSecret())
+    .update(payloadBase64)
+    .digest('base64url');
+}
 
 export async function affiliateLoginAction(email: string, code: string) {
   try {
@@ -15,18 +24,18 @@ export async function affiliateLoginAction(email: string, code: string) {
     if (!allowed) {
       return { 
         success: false, 
-        error: 'Ai încercat de prea multe ori. Din motive de securitate, te rugăm să aștepți 1 minut înainte de a reîncerca.' 
+        error: 'Too many attempts. For security reasons, please wait 1 minute before trying again.' 
       };
     }
 
     // 🛡️ 2. Input Sanitization & Anti-Injection Defense
     if (typeof email !== 'string' || typeof code !== 'string') {
-      return { success: false, error: 'Date de autentificare invalide.' };
+      return { success: false, error: 'Invalid credentials.' };
     }
 
     // Block injection patterns (HTML tags, script tags, suspicious characters)
     if (/[<>{}]/i.test(email) || /[<>{}]/i.test(code)) {
-      return { success: false, error: 'Caractere nepermise detectate.' };
+      return { success: false, error: 'Forbidden characters detected.' };
     }
 
     const cleanedEmail = email.trim().toLowerCase().slice(0, 150);
@@ -34,53 +43,60 @@ export async function affiliateLoginAction(email: string, code: string) {
 
     // Validate email structure
     if (!cleanedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanedEmail)) {
-      return { success: false, error: 'Adresă de email invalidă.' };
+      return { success: false, error: 'Invalid email address.' };
     }
 
     // Validate affiliate code format (alphanumeric with hyphens/underscores, 2 to 30 chars)
     if (!cleanedCode || !/^[A-Z0-9_-]{2,30}$/.test(cleanedCode)) {
-      return { success: false, error: 'Formatul codului de afiliat este invalid.' };
+      return { success: false, error: 'Invalid affiliate code format.' };
     }
+
+    const escapeLike = (v: string) => v.replace(/[\\%_]/g, (m) => `\\${m}`);
 
     // 🛡️ 3. Safe Database Lookup
     const { data: affiliate, error } = await supabaseAdmin
       .from('affiliates')
       .select('id, name, email, code, status, social_links')
-      .ilike('email', cleanedEmail)
-      .ilike('code', cleanedCode)
+      .ilike('email', escapeLike(cleanedEmail))
+      .ilike('code', escapeLike(cleanedCode))
       .maybeSingle();
 
     if (error || !affiliate) {
-      return { success: false, error: 'Email sau cod incorect.' };
+      return { success: false, error: 'Incorrect email or affiliate code.' };
     }
 
     if (affiliate.status === 'pending') {
       return { 
         success: false, 
-        error: 'Cererea ta de afiliere este în curs de revizuire. Vei fi notificat pe email odată ce contul este aprobat de un administrator.' 
+        error: 'Your affiliate application is under review. You will be notified by email once approved by an administrator.' 
       };
     }
 
     if (affiliate.status !== 'active') {
       return { 
         success: false, 
-        error: 'Contul tău de afiliat nu este activ. Te rugăm să ne contactezi pentru detalii.' 
+        error: 'Your affiliate account is not active. Please contact us for details.' 
       };
     }
 
     // 🛡️ 4. Set Secure Session Cookie
+    const rawLocale = String(affiliate.social_links?.locale || '').toLowerCase();
+    const resolvedLocale = ['fr', 'nl', 'en', 'de'].includes(rawLocale) ? rawLocale : 'fr';
+
     const cookieStore = await cookies();
     const sessionData = JSON.stringify({
       id: affiliate.id,
       name: affiliate.name,
       email: affiliate.email,
       code: affiliate.code,
-      locale: affiliate.social_links?.locale || 'ro'
+      locale: resolvedLocale
     });
 
-    const encodedSession = Buffer.from(sessionData).toString('base64');
+    const encodedPayload = Buffer.from(sessionData).toString('base64url');
+    const signature = signSessionPayload(encodedPayload);
+    const signedCookieValue = `${encodedPayload}.${signature}`;
 
-    cookieStore.set(AFFILIATE_COOKIE_NAME, encodedSession, {
+    cookieStore.set(AFFILIATE_COOKIE_NAME, signedCookieValue, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
@@ -88,10 +104,10 @@ export async function affiliateLoginAction(email: string, code: string) {
       path: '/'
     });
 
-    return { success: true, locale: affiliate.social_links?.locale || 'ro' };
+    return { success: true, locale: resolvedLocale };
   } catch (err: any) {
     console.error('Affiliate login error:', err);
-    return { success: false, error: 'A apărut o eroare la conectare.' };
+    return { success: false, error: 'An error occurred while signing in.' };
   }
 }
 
@@ -104,11 +120,22 @@ export async function affiliateLogoutAction() {
 export async function getAffiliateSession() {
   const cookieStore = await cookies();
   const sessionCookie = cookieStore.get(AFFILIATE_COOKIE_NAME);
-  
+
   if (!sessionCookie?.value) return null;
 
   try {
-    const decoded = Buffer.from(sessionCookie.value, 'base64').toString('utf-8');
+    const parts = sessionCookie.value.split('.');
+    if (parts.length !== 2) return null;
+    const [encodedPayload, providedSig] = parts;
+    const expectedSig = signSessionPayload(encodedPayload);
+
+    const a = Buffer.from(providedSig);
+    const b = Buffer.from(expectedSig);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return null;
+    }
+
+    const decoded = Buffer.from(encodedPayload, 'base64url').toString('utf-8');
     return JSON.parse(decoded) as {
       id: string;
       name: string;

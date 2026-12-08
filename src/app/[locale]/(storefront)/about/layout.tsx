@@ -63,6 +63,48 @@ export async function generateMetadata({
   };
 }
 
-export default function AboutLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+import { generateBreadcrumbSchema } from "@/lib/schema";
+import { SITE_URL } from "@/lib/site-config";
+
+export default async function AboutLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  const copy = ABOUT_META[locale] || ABOUT_META.fr;
+  const url = buildLocaleUrl("/about", locale);
+  const homeUrl = locale === "fr" ? SITE_URL : `${SITE_URL}/${locale}`;
+  const label =
+    locale === "nl" ? "Over Ons" : locale === "en" ? "About Us" : locale === "de" ? "Über uns" : "À Propos";
+
+  const schemas = [
+    {
+      "@context": "https://schema.org",
+      "@type": "AboutPage",
+      "@id": url,
+      name: copy.title,
+      description: copy.description,
+      url,
+      inLanguage: locale,
+    },
+    generateBreadcrumbSchema([
+      { name: "WeVino", url: homeUrl },
+      { name: label, url },
+    ]),
+  ];
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(schemas).replace(/</g, "\\u003c"),
+        }}
+      />
+      {children}
+    </>
+  );
 }

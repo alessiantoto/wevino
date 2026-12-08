@@ -114,8 +114,10 @@ export const useCartStore = create<CartState>()(
             }
             const nextQty = Math.max(1, quantity);
             const cappedQty =
-              typeof item.stock_quantity === "number" && item.stock_quantity > 0
-                ? Math.min(item.stock_quantity, nextQty)
+              typeof item.stock_quantity === "number"
+                ? item.stock_quantity <= 0
+                  ? Math.min(1, item.quantity)
+                  : Math.min(item.stock_quantity, nextQty)
                 : nextQty;
             return { ...item, quantity: cappedQty };
           }),
@@ -124,7 +126,7 @@ export const useCartStore = create<CartState>()(
       applyCoupon: (coupon: Coupon | null) => set({ appliedCoupon: coupon }),
       setCoupon: (coupon: Coupon | null) => set({ appliedCoupon: coupon }),
       clearCart: () => set({ items: [], appliedCoupon: null }),
-      getTotals: (currency: string = 'RON', shippingCost: number = 0) => {
+      getTotals: (currency: string = 'EUR', shippingCost: number = 0) => {
         const state = get();
         const subtotal = state.items.reduce(
           (acc, item) => acc + getProductPrice(item.price, currency) * item.quantity,
@@ -144,7 +146,7 @@ export const useCartStore = create<CartState>()(
               couponDiscountSubunits = Math.round(coupon.max_discount * 100);
             }
           } else if (coupon.type === 'fixed_amount') {
-            const fixedAmount = (currency === 'RON') ? coupon.value : getProductPrice(coupon.value, currency);
+            const fixedAmount = (currency === 'EUR') ? coupon.value : getProductPrice(coupon.value, currency);
             couponDiscountSubunits = Math.round(fixedAmount * 100);
           } else if (coupon.type === 'free_shipping') {
             shippingDiscount = true;
@@ -165,7 +167,7 @@ export const useCartStore = create<CartState>()(
       },
     }),
     {
-      name: "primera-cart",
+      name: "wevino-cart",
       partialize: (state) => ({ items: state.items, appliedCoupon: state.appliedCoupon }),
     }
   )

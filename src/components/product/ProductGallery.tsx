@@ -69,11 +69,10 @@ export function ProductGallery({
           >
             <Image
               src={activeImage}
-              alt="Imagine produs"
+              alt="Product image"
               fill
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
               className="object-contain"
-              priority
               fetchPriority="high"
               loading="eager"
               draggable={false}
@@ -116,7 +115,7 @@ export function ProductGallery({
                 <div className="relative w-full h-full">
                   <Image
                     src={img}
-                    alt={`Miniatură produs ${idx + 1}`}
+                    alt={`Product thumbnail ${idx + 1}`}
                     fill
                     sizes="80px"
                     className="object-cover"
@@ -129,14 +128,14 @@ export function ProductGallery({
           {/* Desktop Navigation Arrows (Hidden on Mobile) */}
           <button 
             onClick={() => scroll('left')}
-            aria-label="Imaginea anterioară"
+            aria-label="Previous image"
             className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-3 w-8 h-8 rounded-full bg-white shadow-lg border border-zinc-100 hidden md:flex items-center justify-center opacity-0 group-hover/gallery:opacity-100 transition-opacity hover:bg-zinc-50"
           >
             <ChevronLeft className="w-4 h-4 text-zinc-600" />
           </button>
           <button 
             onClick={() => scroll('right')}
-            aria-label="Imaginea următoare"
+            aria-label="Next image"
             className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-3 w-8 h-8 rounded-full bg-white shadow-lg border border-zinc-100 hidden md:flex items-center justify-center opacity-0 group-hover/gallery:opacity-100 transition-opacity hover:bg-zinc-50"
           >
             <ChevronRight className="w-4 h-4 text-zinc-600" />

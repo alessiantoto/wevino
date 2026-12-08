@@ -1,33 +1,15 @@
-import { 
-  LayoutDashboard, 
-  ShoppingBag, 
-  Clock,
-  Users, 
-  Settings, 
-  Package, 
-  LogOut,
-  Megaphone,
-  Zap,
-  Search,
-  Plus,
-  Ticket,
-  FileText,
-  Shield,
-  Truck,
-  Mail
-} from 'lucide-react';
+import "../globals.css";
 import Link from 'next/link';
-import Image from 'next/image';
 import { redirect } from 'next/navigation';
-import { cookies, headers } from 'next/headers';
+import { headers } from 'next/headers';
 import { NextIntlClientProvider } from 'next-intl';
-import { RefreshButton } from './components/RefreshButton';
 import { AdminMenuButton } from './components/AdminMenuButton';
 import { EliteFrame } from './components/EliteFrame';
 import { AdminShellProvider } from './components/AdminShellContext';
 import { isAdminAuthorized } from '@/app/actions/admin-auth';
+import { ADMIN_NAV_GROUPS, findActiveAdminNav } from '@/lib/admin-navigation';
 import { Metadata } from 'next';
-import { Inter, Oswald } from "next/font/google";
+import { Inter, Lora, Oswald } from "next/font/google";
 import { Toaster } from 'react-hot-toast';
 
 const inter = Inter({
@@ -40,9 +22,21 @@ const oswald = Oswald({
   subsets: ["latin"],
 });
 
+const lora = Lora({
+  variable: "--font-cormorant",
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  style: ["normal", "italic"],
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "Primera Top | Admin Console",
-  description: "Primera Top Management Center",
+  title: "WeVino | Admin Console",
+  description: "WeVino Cellar Management Center",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default async function AdminLayout({
@@ -50,79 +44,95 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // 🛡️ ELITE PROTECTION: Verify admin session via SSR
-  const isAuthorized = await isAdminAuthorized();
   const headersList = await headers();
   const pathname = headersList.get('x-pathname') || '';
-  const isLoginPage = pathname === '/admin/login' || pathname.startsWith('/admin/login');
+  const isLoginPage = pathname === '/admin/login' || pathname.startsWith('/admin/login/');
+  const isAuthorized = await isAdminAuthorized();
 
   if (!isAuthorized && !isLoginPage) {
-    redirect(`/admin/login`);
+    redirect('/admin/login');
   }
 
   if (isAuthorized && isLoginPage) {
-    redirect(`/admin`);
+    redirect('/admin');
   }
 
-  const menuItems = [
-    { name: 'Dashboard', icon: <LayoutDashboard size={20} />, path: '/admin' },
-    { name: 'Comenzi', icon: <ShoppingBag size={20} />, path: '/admin/orders' },
-    { name: 'Abandonate', icon: <Clock size={20} />, path: '/admin/abandoned' },
-    { name: 'Facturi', icon: <FileText size={20} />, path: '/admin/invoices' },
-    { name: 'Campanii', icon: <Megaphone size={20} />, path: '/admin/marketing/broadcast' },
-    { name: 'Email-uri Automate', icon: <Mail size={20} />, path: '/admin/emails' },
-    { name: 'Clienți Elite', icon: <Users size={20} />, path: '/admin/customers' },
-    { name: 'Cupoane', icon: <Ticket size={20} />, path: '/admin/coupons' },
-    { name: 'Setări', icon: <Settings size={20} />, path: '/admin/settings' },
-    { name: 'Curieri & Livrare', icon: <Truck size={20} />, path: '/admin/shipping' },
-  ];
+  const activeNav = findActiveAdminNav(pathname);
+  const isEmailsArea = pathname.startsWith('/admin/emails');
 
-  // Receiving messages for admin (fixed to RO for the console)
   let messages;
   try {
-    messages = (await import(`../../../messages/ro.json`)).default;
-  } catch (e) {
+    messages = (await import(`../../../messages/en.json`)).default;
+  } catch {
     messages = {};
   }
 
   return (
-    <html lang="ro" className={`${inter.variable} ${oswald.variable} h-full antialiased`} suppressHydrationWarning>
-      <body className="h-full bg-[#f4f6f8] text-slate-900 font-sans selection:bg-secondary/30 overflow-hidden">
-        <NextIntlClientProvider messages={messages} locale="ro">
+    <html
+      lang="en"
+      className={`${inter.variable} ${oswald.variable} ${lora.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
+      <body
+        className={
+          isLoginPage
+            ? "min-h-full bg-[#FAF6F0] text-[#190D10] font-sans selection:bg-[#C8A253]/30 overflow-y-auto"
+            : "h-full bg-[#f4f6f8] text-slate-900 font-sans selection:bg-[#5E1724]/20 overflow-hidden"
+        }
+      >
+        <NextIntlClientProvider messages={messages} locale="en">
           <AdminShellProvider>
             {isLoginPage ? (
-              <div className="min-h-screen">
-                {children}
-              </div>
+              <div className="min-h-screen">{children}</div>
             ) : (
-              <div className="flex h-screen w-full overflow-hidden relative">
-                {/* 🚀 ELITE FRAME (NEW SIDEBAR) */}
-                <EliteFrame />
+              <div className="flex h-dvh w-full overflow-hidden relative">
+                <EliteFrame navGroups={ADMIN_NAV_GROUPS} />
 
-                {/* 🎬 MAIN VIEWPORT */}
                 <main className="flex flex-col flex-1 min-w-0 h-full overflow-hidden relative">
-                  {/* TOP COMMAND BAR */}
-                  <header className="h-16 border-b border-slate-200 bg-white/80 backdrop-blur-xl flex items-center justify-between px-6 shrink-0 z-30">
-                    <div className="flex items-center gap-1 sm:gap-2">
+                  <header className="h-16 border-b border-slate-200 bg-white/95 backdrop-blur-md flex items-center justify-between gap-3 px-3.5 sm:px-6 shrink-0 z-10">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <AdminMenuButton />
-                      <span className="text-[12px] font-black uppercase tracking-widest text-slate-900 ml-2 hidden md:inline">Console</span>
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-[11px] sm:text-[12px] font-black uppercase tracking-widest text-[#190D10] truncate leading-tight">
+                          {activeNav ? activeNav.item.name : 'Admin Console'}
+                        </span>
+                        <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 truncate leading-tight mt-0.5">
+                          {activeNav ? `${activeNav.group.label} · WeVino` : 'WeVino Control'}
+                        </span>
+                      </div>
                     </div>
-                    
-                    {/* Top right actions removed */}
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      {isEmailsArea && (
+                        <Link
+                          href={pathname === '/admin/emails/history' ? '/admin/emails' : '/admin/emails/history'}
+                          className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-[#FAF6F0] text-[11px] font-bold text-[#5E1724] transition-colors"
+                        >
+                          {pathname === '/admin/emails/history' ? 'Templates & Rules' : 'Email History'}
+                        </Link>
+                      )}
+                      <Link
+                        href="/fr"
+                        target="_blank"
+                        className="hidden sm:inline-flex px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-[#FAF6F0] text-[11px] font-bold text-slate-700 transition-colors"
+                      >
+                        Storefront ↗
+                      </Link>
+                    </div>
                   </header>
 
-                  {/* SCROLLABLE CONTENT AREA */}
-                  <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 custom-scrollbar bg-[#f4f6f8]">
-                    <div className="max-w-7xl mx-auto">
-                      {children}
-                    </div>
+                  <div className="flex-1 overflow-y-auto overflow-x-clip p-4 sm:p-6 lg:p-8 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] custom-scrollbar bg-[#f4f6f8] relative">
+                    <div className="max-w-7xl mx-auto">{children}</div>
                   </div>
                 </main>
               </div>
             )}
           </AdminShellProvider>
         </NextIntlClientProvider>
-        <Toaster position="bottom-right" />
+        <Toaster
+          position="bottom-right"
+          containerClassName="!bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]"
+        />
       </body>
     </html>
   );

@@ -48,10 +48,10 @@ export async function GET(
     }
 
     if (error || !order || !order.tracking_number) {
-      return NextResponse.json({ error: 'Acestei comenzi nu i-a fost încă generat un AWB.' }, { status: 404 });
+      return NextResponse.json({ error: 'This order does not have a generated AWB yet.' }, { status: 404 });
     }
 
-    // REGULĂ STRICTĂ: Odată marcată ca livrată, NU se mai interoghează deloc API-ul curierului!
+    // Strict rule: once marked delivered, do not query the carrier API again
     if (
       order.status?.toLowerCase() === 'delivered' ||
       (order.tracking_metadata && (
@@ -62,7 +62,7 @@ export async function GET(
     ) {
       return NextResponse.json(order.tracking_metadata || {
         status: 'ok',
-        statusText: 'Livrat',
+        statusText: 'Delivered',
         delivered: true
       });
     }
@@ -82,25 +82,7 @@ export async function GET(
       status = { error: true, statusText: 'Eroare / Indisponibil' };
     }
 
-    if (status && !status.error) {
-      let newStatus: string | null = null;
-      if (status.delivered) {
-        newStatus = 'delivered';
-      } else if (status.failed) {
-        newStatus = 'returned';
-      } else if (status.status === 'ok') {
-        newStatus = 'shipped';
-      }
-
-      await supabaseAdmin
-        .from('orders')
-        .update({ 
-          tracking_metadata: status,
-          ...(newStatus ? { status: newStatus } : {})
-        })
-        .eq('tracking_number', trackingNumber);
-    }
-
+    // Read-only in GET (never mutate database on a GET request to prevent CSRF via top-level navigation)
     return NextResponse.json(status);
 
   } catch (err: any) {

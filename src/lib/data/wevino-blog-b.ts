@@ -115,7 +115,7 @@ export const WEVINO_BLOG_POSTS_B: WeVinoBlogPost[] = [
 
 <div class="verdict">
   <strong>Conseil du caviste</strong>
-  <p>Passez au verre tulipe et servez votre bouteille autour de 9 °C plutôt que glacée: vous gagnerez immédiatement en longueur et en finesse sur le même flacon. Besoin de composer une caisse mixte pour un dîner? Parcourez notre cave en ligne ou contactez Jurgen à Liedekerke.</p>
+  <p>Passez au verre tulipe et servez votre bouteille autour de 9 °C plutôt que glacée: vous gagnerez immédiatement en longueur et en finesse sur le même flacon. Besoin de composer une caisse mixte pour un dîner? Parcourez notre cave en ligne ou contactez notre équipe WeVino via notre formulaire de contact (/contact).</p>
 </div>
 
 [[shop]]
@@ -206,7 +206,7 @@ export const WEVINO_BLOG_POSTS_B: WeVinoBlogPost[] = [
 
 <div class="verdict">
   <strong>Advies van de wijnhandelaar</strong>
-  <p>Schenk Champagne in een ruim tulpglas rond 9 °C in plaats van ijskoud in een smalle fluit: u proeft meteen meer diepgang uit exact dezelfde fles. Voor feestdiners of een gemengde doos helpt ons team in Liedekerke u graag verder.</p>
+  <p>Schenk Champagne in een ruim tulpglas rond 9 °C in plaats van ijskoud in een smalle fluit: u proeft meteen meer diepgang uit exact dezelfde fles. Voor feestdiners of een gemengde doos helpt ons WeVino-team u graag verder via ons contactformulier (/contact).</p>
 </div>
 
 [[shop]]
@@ -297,7 +297,7 @@ export const WEVINO_BLOG_POSTS_B: WeVinoBlogPost[] = [
 
 <div class="verdict">
   <strong>Cellar takeaway</strong>
-  <p>Pour Champagne into a tulip or white-wine glass at roughly 9 °C instead of freezing it in a flute, and you unlock far more flavour from the exact same bottle. Building a dinner case? Browse our live stock or ask Jurgen in Liedekerke.</p>
+  <p>Pour Champagne into a tulip or white-wine glass at roughly 9 °C instead of freezing it in a flute, and you unlock far more flavour from the exact same bottle. Building a dinner case? Browse our live stock or contact our WeVino cellar team via our inquiry form (/contact).</p>
 </div>
 
 [[shop]]
@@ -388,7 +388,7 @@ export const WEVINO_BLOG_POSTS_B: WeVinoBlogPost[] = [
 
 <div class="verdict">
   <strong>Empfehlung vom Weinhändler</strong>
-  <p>Greifen Sie zum Tulpenglas und servieren Sie bei rund 9 °C statt eiskalt: Sie gewinnen sofort spürbar mehr Aroma und Länge aus derselben Flasche. Entdecken Sie unseren aktuellen Kellerbestand online oder fragen Sie Jurgen in Liedekerke.</p>
+  <p>Greifen Sie zum Tulpenglas und servieren Sie bei rund 9 °C statt eiskalt: Sie gewinnen sofort spürbar mehr Aroma und Länge aus derselben Flasche. Entdecken Sie unseren aktuellen Kellerbestand online oder wenden Sie sich über unser Kontaktformular (/contact) an unser WeVino-Team.</p>
 </div>
 
 [[shop]]
@@ -1530,7 +1530,7 @@ export const WEVINO_BLOG_POSTS_B: WeVinoBlogPost[] = [
 
 <details class="faq">
   <summary>Peut-on demander un devis ou un assortiment sur mesure pour plusieurs destinataires?</summary>
-  <p>Oui. Contactez directement Jurgen De Weghe par téléphone au +32 475 39 87 55 ou par e-mail à jdeweghe@wevino.be avec votre budget HTVA par personne et le nombre de colis souhaité.</p>
+  <p>Oui. Contactez notre équipe WeVino via notre formulaire de contact (/contact) avec votre budget HTVA par personne et le nombre de colis souhaité.</p>
 </details>
 
 <div class="verdict">
@@ -1619,7 +1619,7 @@ export const WEVINO_BLOG_POSTS_B: WeVinoBlogPost[] = [
 
 <details class="faq">
   <summary>Kan WeVino een voorstel op maat maken of spreiden over meerdere adressen?</summary>
-  <p>Zeker. Contacteer Jurgen De Weghe rechtstreeks via +32 475 39 87 55 of jdeweghe@wevino.be met uw budget excl. btw per geschenk en het gewenste aantal.</p>
+  <p>Zeker. Neem contact op met ons WeVino-team via ons contactformulier (/contact) met uw budget excl. btw per geschenk en het gewenste aantal.</p>
 </details>
 
 <div class="verdict">
@@ -1708,7 +1708,7 @@ export const WEVINO_BLOG_POSTS_B: WeVinoBlogPost[] = [
 
 <details class="faq">
   <summary>Can you prepare custom assortments or multi-address deliveries?</summary>
-  <p>Yes. Reach out directly to Jurgen De Weghe at +32 475 39 87 55 or jdeweghe@wevino.be with your target Excl. VAT budget and recipient count.</p>
+  <p>Yes. Reach out to our WeVino cellar team via our inquiry form (/contact) with your target Excl. VAT budget and recipient count.</p>
 </details>
 
 <div class="verdict">
@@ -1797,7 +1797,7 @@ export const WEVINO_BLOG_POSTS_B: WeVinoBlogPost[] = [
 
 <details class="faq">
   <summary>Sind individuelle Zusammenstellungen oder Einzelversand an Kunden möglich?</summary>
-  <p>Ja. Kontaktieren Sie Jurgen De Weghe direkt unter +32 475 39 87 55 oder jdeweghe@wevino.be mit Ihrem Netto-Budget pro Paket und der gewünschten Stückzahl.</p>
+  <p>Ja. Kontaktieren Sie unser WeVino-Team über unser Kontaktformular (/contact) mit Ihrem Netto-Budget pro Paket und der gewünschten Stückzahl.</p>
 </details>
 
 <div class="verdict">

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale } from "next-intl";
 import { Send, Loader2, CheckCircle2 } from "lucide-react";
-import { useWeVinoStore } from "@/store/useWeVinoStore";
+import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
 import { WeVinoSelect } from "@/components/ui/WeVinoSelect";
 
 type InquiryType = "horeca" | "corporate" | "cellar";
@@ -10,7 +11,8 @@ type BottlesKey = "12-24" | "24-60" | "60-120" | "120+";
 type BudgetKey = "under500" | "500-1500" | "1500-5000" | "5000+";
 
 export function HorecaForm() {
-  const lang = useWeVinoStore((s) => s.lang);
+  const { businessConfig } = useWeVinoStore();
+  const lang = useLocale() as WeVinoLang;
 
   const [inquiryType, setInquiryType] = useState<InquiryType>("horeca");
   const [company, setCompany] = useState("");
@@ -60,10 +62,10 @@ export function HorecaForm() {
       submit: "Envoyer la demande",
       sending: "Envoi...",
       missingErr: "Indiquez votre société, nom et e-mail valide.",
-      genericErr: "Erreur d'envoi. Contactez jdeweghe@wevino.be.",
+      genericErr: `Erreur d'envoi. Contactez ${businessConfig.contactEmail}.`,
       okTitle: "Demande transmise",
       okBody:
-        "Merci {name}. Jurgen De Weghe reviendra vers vous rapidement pour {company}.",
+        "Merci {name}. L'équipe WeVino reviendra vers vous rapidement pour {company}.",
       okAgain: "Nouvelle demande",
     },
     nl: {
@@ -100,10 +102,10 @@ export function HorecaForm() {
       submit: "Aanvraag versturen",
       sending: "Verzenden...",
       missingErr: "Vul uw bedrijf, naam en geldig e-mailadres in.",
-      genericErr: "Verzenden mislukt. Mail naar jdeweghe@wevino.be.",
+      genericErr: `Verzenden mislukt. Mail naar ${businessConfig.contactEmail}.`,
       okTitle: "Aanvraag ontvangen",
       okBody:
-        "Bedankt {name}. Jurgen De Weghe neemt spoedig contact op voor {company}.",
+        "Bedankt {name}. Het WeVino-team neemt spoedig contact op voor {company}.",
       okAgain: "Nieuwe aanvraag",
     },
     en: {
@@ -140,10 +142,10 @@ export function HorecaForm() {
       submit: "Send inquiry",
       sending: "Sending...",
       missingErr: "Please fill in your company, name and valid email.",
-      genericErr: "Failed to send. Contact jdeweghe@wevino.be.",
+      genericErr: `Failed to send. Contact ${businessConfig.contactEmail}.`,
       okTitle: "Inquiry received",
       okBody:
-        "Thank you {name}. Jurgen De Weghe will follow up shortly regarding {company}.",
+        "Thank you {name}. The WeVino team will follow up shortly regarding {company}.",
       okAgain: "New inquiry",
     },
     de: {
@@ -180,10 +182,10 @@ export function HorecaForm() {
       submit: "Anfrage senden",
       sending: "Wird gesendet...",
       missingErr: "Bitte Unternehmen, Name und gültige E-Mail angeben.",
-      genericErr: "Fehler beim Senden. Mail an jdeweghe@wevino.be.",
+      genericErr: `Fehler beim Senden. Mail an ${businessConfig.contactEmail}.`,
       okTitle: "Anfrage gesendet",
       okBody:
-        "Vielen Dank {name}. Jurgen De Weghe meldet sich in Kürze zu {company}.",
+        "Vielen Dank {name}. Das WeVino-Team meldet sich in Kürze zu {company}.",
       okAgain: "Neue Anfrage",
     },
   }[lang];

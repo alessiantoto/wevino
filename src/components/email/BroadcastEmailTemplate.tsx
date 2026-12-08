@@ -8,28 +8,46 @@ interface BroadcastEmailTemplateProps {
   ctaText?: string;
   ctaLink?: string;
   imageUrl?: string;
-  locale?: 'ro' | 'en';
+  locale?: 'fr' | 'nl' | 'en' | 'de' | (string & {});
   userEmail?: string;
 }
 
 /**
- * ELITE BROADCAST EMAIL TEMPLATE
- * Design versatile prentru campanii de marketing Primera Top.
+ * WEVINO BROADCAST EMAIL TEMPLATE
+ * Versatile layout for WeVino cellar campaigns.
  */
+function escapeEmailHtml(text: string): string {
+  return String(text || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function safeCtaHref(href?: string): string {
+  if (!href) return "https://www.wevino.be";
+  const t = href.trim();
+  if (/^https?:\/\//i.test(t) || t.startsWith("/")) return t;
+  return "https://www.wevino.be";
+}
+
 export const BroadcastEmailTemplate: React.FC<Readonly<BroadcastEmailTemplateProps>> = ({
   title,
   message,
   ctaText,
   ctaLink,
   imageUrl,
-  locale = 'ro',
+  locale = 'fr',
   userEmail
 }) => {
-  const baseUrl = "https://primeratop.ro";
+  const baseUrl = "https://www.wevino.be";
+  const safeHtmlMessage = escapeEmailHtml(message).replace(/\n/g, '<br />');
+  const safeLink = safeCtaHref(ctaLink);
   
   return (
     <BaseEmailLayout locale={locale} baseUrl={baseUrl} userEmail={userEmail}>
-      {/* 📸 HEADER IMAGE (OPȚIONAL) */}
+      {/* HEADER IMAGE (OPTIONAL) */}
       {imageUrl && (
         <div style={{ padding: '0', textAlign: 'center', backgroundColor: '#111' }}>
           <img 
@@ -68,12 +86,12 @@ export const BroadcastEmailTemplate: React.FC<Readonly<BroadcastEmailTemplatePro
           maxWidth: '480px',
           margin: '0 auto',
           fontWeight: '500'
-        }} dangerouslySetInnerHTML={{ __html: message.replace(/\n/g, '<br />') }} />
+        }} dangerouslySetInnerHTML={{ __html: safeHtmlMessage }} />
 
         {/* 🚀 CALL TO ACTION */}
         {ctaText && ctaLink && (
           <div style={{ marginTop: '50px', marginBottom: '20px' }}>
-            <a href={ctaLink} style={{
+            <a href={safeLink} style={{
               display: 'inline-block',
               backgroundColor: '#000',
               color: '#fff',

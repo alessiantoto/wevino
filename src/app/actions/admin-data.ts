@@ -5,9 +5,9 @@ import { isAdminAuthorized } from './admin-auth';
 import { getStoreConversionMetrics } from '@/lib/analytics';
 import { getServerExchangeRates, FALLBACK_RATES } from '@/utils/pricing';
 
-function convertToRon(amount: number, currency: string, rates: Record<string, number>): number {
-  const curr = (currency || 'RON').toUpperCase();
-  if (curr === 'RON') return amount;
+function convertToEur(amount: number, currency: string, rates: Record<string, number>): number {
+  const curr = (currency || 'EUR').toUpperCase();
+  if (curr === 'EUR') return amount;
   const rate = rates[curr] || FALLBACK_RATES[curr];
   if (!rate || rate <= 0) return amount;
   return amount / rate;
@@ -22,8 +22,8 @@ function unpackOrderItem(item: any, orderCurrency: string, rates: Record<string,
   const qty = Math.max(1, Number(item.quantity) || 1);
   const rawPrice = typeof item.price === 'number' 
     ? item.price 
-    : (Number(item.price?.RON) || Number(item.price?.EUR) || Number(item.price) || 0);
-  const priceRon = convertToRon(rawPrice, orderCurrency, rates);
+    : (Number(item.price?.EUR) || Number(item.price) || 0);
+  const priceEur = convertToEur(rawPrice, orderCurrency, rates);
 
   // Single product
   let rawVar = item.selectedVariant?.name || item.variant?.name || item.variant || '';
@@ -33,17 +33,17 @@ function unpackOrderItem(item: any, orderCurrency: string, rates: Record<string,
   }
   const flavor = normalizeFlavor(rawVar);
   const rawName = typeof item.name === 'object' 
-    ? (item.name?.ro || item.name?.en || 'Produs')
-    : (item.name || 'Produs');
+    ? (item.name?.fr || item.name?.en || item.name?.nl || item.name?.de || 'Product')
+    : (item.name || 'Product');
   let cleanBase = rawName.replace(/\s*\([^)]*\)/g, '').trim();
-  if (!cleanBase) cleanBase = 'Produs';
+  if (!cleanBase) cleanBase = 'Product';
   const finalName = flavor ? `${cleanBase} (${flavor})` : rawName;
   
   return [{
     name: finalName,
     variant: flavor,
     quantity: qty,
-    revenue: priceRon * qty,
+    revenue: priceEur * qty,
     image: item.image
   }];
 }
@@ -51,7 +51,7 @@ function unpackOrderItem(item: any, orderCurrency: string, rates: Record<string,
 // Dashboard Stats
 export async function getDashboardStats(startDate?: string, endDate?: string) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
   
   const supabase = supabaseAdmin;
   const rates = await getServerExchangeRates();
@@ -82,20 +82,20 @@ export async function getDashboardStats(startDate?: string, endDate?: string) {
   const failedOrders = allOrders?.filter(o => ['failed', 'returned'].includes(o.status)) || [];
   
   const totalRevenue = Number(successfulOrders.reduce((sum, order) => {
-    const orderCurr = (order.currency || 'RON').toUpperCase();
+    const orderCurr = (order.currency || 'EUR').toUpperCase();
     const orderAmt = Number(order.total_amount) || 0;
-    return sum + convertToRon(orderAmt, orderCurr, rates);
+    return sum + convertToEur(orderAmt, orderCurr, rates);
   }, 0).toFixed(2));
   const totalOrders = successfulOrders.length;
   
   const failedOrdersCount = failedOrders.length;
   const failedOrdersValue = Number(failedOrders.reduce((sum, order) => {
-    const orderCurr = (order.currency || 'RON').toUpperCase();
+    const orderCurr = (order.currency || 'EUR').toUpperCase();
     const orderAmt = Number(order.total_amount) || 0;
-    return sum + convertToRon(orderAmt, orderCurr, rates);
+    return sum + convertToEur(orderAmt, orderCurr, rates);
   }, 0).toFixed(2));
   
-  // Calculate AOV (Average Order Value in RON)
+  // Calculate AOV (Average Order Value in EUR)
   const aov = totalOrders > 0 ? (totalRevenue / totalOrders).toFixed(2) : "0.00";
 
   // Calculate Cart Abandonment Metrics
@@ -120,7 +120,7 @@ export async function getDashboardStats(startDate?: string, endDate?: string) {
           cartVal = c.items.reduce((sum: number, item: any) => {
             const p = typeof item.price === 'number' 
               ? item.price 
-              : (Number(item.price?.RON) || Number(item.price?.EUR) || Number(item.price) || 0);
+              : (Number(item.price?.EUR) || Number(item.price) || 0);
             return sum + (p * (item.quantity || 1));
           }, 0);
         }
@@ -142,18 +142,18 @@ export async function getDashboardStats(startDate?: string, endDate?: string) {
   const returnsValue = returnsData?.reduce((sum, r) => sum + (r.total_refund_amount || 0), 0) || 0;
   const returnRate = totalOrders > 0 ? ((returnsCount / totalOrders) * 100).toFixed(1) : "0.0";
 
-  const rambursOrders = successfulOrders.filter(o => {
+  const codOrders = successfulOrders.filter(o => {
     const pm = (o.payment_method || '').toLowerCase();
-    return pm === 'cod' || pm === 'ramburs' || pm === 'cash_on_delivery';
+    return pm === 'cod' || pm === 'cash_on_delivery';
   });
-  const cardOrders = successfulOrders.filter(o => !rambursOrders.includes(o));
+  const cardOrders = successfulOrders.filter(o => !codOrders.includes(o));
   
   const cardRevenue = Number(cardOrders.reduce((sum, order) => {
-    return sum + convertToRon(Number(order.total_amount) || 0, order.currency || 'RON', rates);
+    return sum + convertToEur(Number(order.total_amount) || 0, order.currency || 'EUR', rates);
   }, 0).toFixed(2));
   
-  const rambursRevenue = Number(rambursOrders.reduce((sum, order) => {
-    return sum + convertToRon(Number(order.total_amount) || 0, order.currency || 'RON', rates);
+  const codRevenue = Number(codOrders.reduce((sum, order) => {
+    return sum + convertToEur(Number(order.total_amount) || 0, order.currency || 'EUR', rates);
   }, 0).toFixed(2));
 
   // Time Series for charts (grouped by day, filling all days in interval)
@@ -175,9 +175,9 @@ export async function getDashboardStats(startDate?: string, endDate?: string) {
   const geoMap = new Map<string, Map<string, { revenue: number; orders: number; originalTotals: Record<string, number> }>>();
 
   successfulOrders.forEach(order => {
-    const orderCurr = (order.currency || 'RON').toUpperCase();
+    const orderCurr = (order.currency || 'EUR').toUpperCase();
     const orderAmtRaw = Number(order.total_amount) || 0;
-    const orderAmt = convertToRon(orderAmtRaw, orderCurr, rates);
+    const orderAmt = convertToEur(orderAmtRaw, orderCurr, rates);
 
     // Timeseries
     const dateStr = new Date(order.created_at).toLocaleDateString('en-CA'); // YYYY-MM-DD
@@ -190,12 +190,12 @@ export async function getDashboardStats(startDate?: string, endDate?: string) {
     }
 
     // Geo data
-    let country = order.addr_country || 'România';
-    let city = order.addr_city || 'București';
+    let country = order.addr_country || 'Belgium';
+    let city = order.addr_city || 'Brussels';
     
-    // Normalize Romania
-    if (country.toLowerCase() === 'ro' || country.toLowerCase() === 'romania' || country.toLowerCase() === 'românia') {
-      country = 'România';
+    // Normalize Belgium
+    if (country.toLowerCase() === 'be' || country.toLowerCase() === 'belgium' || country.toLowerCase() === 'belgique' || country.toLowerCase() === 'belgië') {
+      country = 'Belgium';
     }
 
     if (!geoMap.has(country)) geoMap.set(country, new Map());
@@ -245,7 +245,7 @@ export async function getDashboardStats(startDate?: string, endDate?: string) {
     
     if (Array.isArray(items)) {
       items.forEach((item: any) => {
-        const unpacked = unpackOrderItem(item, order.currency || 'RON', rates);
+        const unpacked = unpackOrderItem(item, order.currency || 'EUR', rates);
         unpacked.forEach((u: any) => {
           if (!productMap.has(u.name)) {
             productMap.set(u.name, { name: u.name, quantity: 0, revenue: 0, image: u.image });
@@ -312,8 +312,8 @@ export async function getDashboardStats(startDate?: string, endDate?: string) {
     revenue: totalRevenue,
     cardRevenue,
     cardCount: cardOrders.length,
-    rambursRevenue,
-    rambursCount: rambursOrders.length,
+    rambursRevenue: codRevenue,
+    rambursCount: codOrders.length,
     orders: totalOrders,
     customers: totalCustomers || 0,
     totalVisitors: uniqueVisitors,
@@ -340,7 +340,7 @@ export async function getDashboardStats(startDate?: string, endDate?: string) {
 // Recent Orders
 export async function getAdminRecentOrders(limit = 5) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const supabase = supabaseAdmin;
   const { data } = await supabase
@@ -364,22 +364,19 @@ export async function getAdminRecentOrders(limit = 5) {
     .order('created_at', { ascending: false })
     .limit(limit);
     
-  const currencySymbols: Record<string, string> = { EUR: '€', USD: '$', GBP: '£', PLN: 'zł', RON: 'RON' };
+  const currencySymbols: Record<string, string> = { EUR: '€', USD: '$', GBP: '£', PLN: 'zł', CHF: 'CHF' };
 
   return data?.map(o => {
-    const rawCurrency = (o.currency || 'RON').toUpperCase();
+    const rawCurrency = (o.currency || 'EUR').toUpperCase();
     const sym = currencySymbols[rawCurrency] || rawCurrency;
-    const isSuffix = ['RON', 'PLN'].includes(rawCurrency);
-    const formattedTotal = isSuffix 
-      ? `${Number(o.total_amount || 0).toFixed(2)} ${rawCurrency}`
-      : `${Number(o.total_amount || 0).toFixed(2)} ${sym} (${rawCurrency})`;
+    const formattedTotal = `${Number(o.total_amount || 0).toFixed(2)} ${sym}`;
 
     return {
       ...o,
       currency: rawCurrency,
       currencySymbol: sym,
       total: formattedTotal,
-      customer: `${o.customer_firstname || ''} ${o.customer_lastname || ''}`.trim() || o.customer_email || 'Client'
+      customer: `${o.customer_firstname || ''} ${o.customer_lastname || ''}`.trim() || o.customer_email || 'Customer'
     };
   }) || [];
 }
@@ -388,7 +385,7 @@ export async function getAdminRecentOrders(limit = 5) {
 // All Orders
 export async function getAdminOrders() {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const supabase = supabaseAdmin;
   const { data } = await supabase
@@ -402,11 +399,11 @@ export async function getAdminOrders() {
 // Customers
 export async function getAdminCustomers() {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const supabase = supabaseAdmin;
   
-  // Extragem clienții din comenzi, deoarece mulți plasează comenzi ca guest fără profil.
+  // Extract customers from orders since many check out as guests without a profile.
   const { data: orders } = await supabase
     .from('orders')
     .select('customer_firstname, customer_lastname, customer_email, total_amount, created_at, status');
@@ -421,7 +418,7 @@ export async function getAdminCustomers() {
     const email = o.customer_email.toLowerCase();
     if (!customerMap.has(email)) {
       customerMap.set(email, {
-        id: email, // Folosim email ca ID temporar pentru guests
+        id: email, // Use email as temporary ID for guest customers
         first_name: o.customer_firstname || '',
         last_name: o.customer_lastname || '',
         email: email,
@@ -432,7 +429,7 @@ export async function getAdminCustomers() {
     }
 
     const c = customerMap.get(email);
-    // Nu punem la socoteală comenzile anulate (dacă status-ul e cancelled)
+    // Exclude cancelled orders from totals
     if (o.status !== 'cancelled') {
       c.orders += 1;
       c.spent += (Number(o.total_amount) || 0);
@@ -446,19 +443,21 @@ export async function getAdminCustomers() {
   return Array.from(customerMap.values()).sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 }
 
+const escapeLikePattern = (val: string) =>
+  val.replace(/[\\%_]/g, (m) => `\\${m}`);
+
 export async function deleteAdminCustomer(email: string) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const supabase = supabaseAdmin;
+  const cleanEmail = email.trim().toLowerCase();
 
-  // Stergem din tabela subscribers
-  await supabase.from('subscribers').delete().eq('email', email);
+  // Delete from subscribers table
+  await supabase.from('subscribers').delete().eq('email', cleanEmail);
 
-  // Stergem complet comenzile (inclusiv itemele se vor sterge datorita la CASCADE sau le stergem fortat?)
-  // Daca nu se vrea afectarea revenue-ului se poate face update, dar user-ul a cerut "sterge".
-  // In mediul de dezvoltare / start, testele de comenzi sunt sterse definitiv.
-  await supabase.from('orders').delete().ilike('customer_email', email);
+  // Permanently delete customer orders
+  await supabase.from('orders').delete().ilike('customer_email', escapeLikePattern(cleanEmail));
 
   return { success: true };
 }
@@ -466,27 +465,28 @@ export async function deleteAdminCustomer(email: string) {
 // Update Customer
 export async function updateAdminCustomer(oldEmail: string, newData: { email: string, name: string }) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const supabase = supabaseAdmin;
+  const cleanOldEmail = escapeLikePattern(oldEmail.trim().toLowerCase());
   const nameParts = newData.name.trim().split(' ');
   const firstName = nameParts[0] || '';
   const lastName = nameParts.slice(1).join(' ') || '';
 
   // Update in orders
   const { error: ordersError } = await supabase.from('orders').update({
-    customer_email: newData.email.toLowerCase(),
+    customer_email: newData.email.trim().toLowerCase(),
     customer_firstname: firstName,
     customer_lastname: lastName
-  }).ilike('customer_email', oldEmail);
+  }).ilike('customer_email', cleanOldEmail);
 
   if (ordersError) throw new Error(ordersError.message);
 
   // Update in subscribers if exists
   await supabase.from('subscribers').update({
-    email: newData.email.toLowerCase(),
-    full_name: newData.name
-  }).ilike('email', oldEmail);
+    email: newData.email.trim().toLowerCase(),
+    full_name: newData.name.trim()
+  }).ilike('email', cleanOldEmail);
 
   return { success: true };
 }
@@ -494,7 +494,7 @@ export async function updateAdminCustomer(oldEmail: string, newData: { email: st
 // Coupons
 export async function getAdminCoupons() {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const supabase = supabaseAdmin;
   const { data } = await supabase
@@ -508,7 +508,7 @@ export async function getAdminCoupons() {
 // Invoices
 export async function getAdminInvoices() {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const supabase = supabaseAdmin;
   // We use orders for invoices (fetch all orders so every placed order is available)
@@ -528,7 +528,7 @@ export async function getAdminInvoices() {
 // Leads (Subscribers, Contact, Scratch)
 export async function getAdminLeads() {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const supabase = supabaseAdmin;
   
@@ -551,7 +551,7 @@ export async function getAdminLeads() {
 
 export async function deleteContactMessage(id: string) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const { error } = await supabaseAdmin
     .from('contact_messages')
@@ -564,7 +564,7 @@ export async function deleteContactMessage(id: string) {
 
 export async function deleteSubscriber(id: string) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const { error } = await supabaseAdmin
     .from('subscribers')
@@ -578,7 +578,7 @@ export async function deleteSubscriber(id: string) {
 // Email Broadcasts
 export async function getAdminBroadcasts() {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const supabase = supabaseAdmin;
   const { data } = await supabase
@@ -592,7 +592,7 @@ export async function getAdminBroadcasts() {
 // All Unique Emails (Subscribers + Customers)
 export async function getAllEmails() {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const supabase = supabaseAdmin;
   

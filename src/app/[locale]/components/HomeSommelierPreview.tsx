@@ -1,22 +1,24 @@
 "use client";
 
 import { Link } from "@/i18n/routing";
+import { useLocale } from "next-intl";
 import { ArrowRight } from "lucide-react";
 import { SommelierCatalog } from "@/components/shop/SommelierCatalog";
-import { useWeVinoStore } from "@/store/useWeVinoStore";
+import type { WeVinoLang } from "@/store/useWeVinoStore";
 import { WEVINO_COPY } from "@/lib/i18n-wevino";
-import { WEVINO_WINES } from "@/lib/data/wines";
+import type { WineEntry } from "@/lib/data/wines";
 
-export function HomeSommelierPreview() {
-  const lang = useWeVinoStore((s) => s.lang);
+export function HomeSommelierPreview({ wines }: { wines?: WineEntry[] }) {
+  const lang = useLocale() as WeVinoLang;
   const t = WEVINO_COPY[lang].catalog;
+  const liveWines = wines && wines.length > 0 ? wines : [];
 
   const ctaLabel =
     lang === "nl"
-      ? `Bekijk alle ${WEVINO_WINES.length} wijnen in de kelder`
+      ? `Bekijk alle ${liveWines.length} wijnen in de kelder`
       : lang === "en"
-      ? `Explore all ${WEVINO_WINES.length} cellar cuvées`
-      : `Explorer les ${WEVINO_WINES.length} cuvées de la cave`;
+      ? `Explore all ${liveWines.length} cellar cuvées`
+      : `Explorer les ${liveWines.length} cuvées de la cave`;
 
   return (
     <section className="w-full py-14 sm:py-20 bg-[#FAF6F0]">
@@ -44,7 +46,7 @@ export function HomeSommelierPreview() {
           </Link>
         </div>
 
-        <SommelierCatalog previewLimit={6} isPreview />
+        <SommelierCatalog wines={liveWines} previewLimit={6} isPreview />
 
         <div className="text-center pt-2">
           <Link

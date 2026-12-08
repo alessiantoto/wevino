@@ -53,7 +53,7 @@ import {
   addDays, 
   isValid 
 } from 'date-fns';
-import { ro } from 'date-fns/locale';
+import { enGB } from 'date-fns/locale';
 import { 
   getMaintenanceMode, 
   toggleMaintenanceMode, 
@@ -77,15 +77,17 @@ import { updateAdminPassword } from '@/app/actions/admin-auth';
 import { getSiteSetting, updateSiteSetting } from '@/app/actions/settings';
 import { getShippingRates, updateShippingRate, addShippingRate, deleteShippingRate } from '@/app/actions/shipping-rates';
 import { ALLOWED_SHIPPING_COUNTRIES, SHIPPING_RATES, COUNTRY_SERVICES } from '@/lib/shipping-config';
+import { WeVinoBusinessTab } from './WeVinoBusinessTab';
+import { getWeVinoAdminBusinessConfigAction, saveWeVinoBusinessConfigAction } from '@/app/actions/wevino-settings';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
 
 const COUNTRY_NAMES: Record<string, string> = {
-  HU: "Ungaria", BG: "Bulgaria", CZ: "Cehia", SK: "Slovacia", PL: "Polonia",
-  DE: "Germania", AT: "Austria", IT: "Italia", FR: "Franța", GR: "Grecia",
-  BE: "Belgia", NL: "Olanda", HR: "Croația", SI: "Slovenia", ES: "Spania",
-  PT: "Portugalia", GB: "Marea Britanie", SE: "Suedia", FI: "Finlanda",
-  EE: "Estonia", LV: "Letonia", LT: "Lituania", LU: "Luxemburg", CY: "Cipru"
+  HU: "Hungary", BG: "Bulgaria", CZ: "Czechia", SK: "Slovakia", PL: "Poland",
+  DE: "Germany", AT: "Austria", IT: "Italy", FR: "France", GR: "Greece",
+  BE: "Belgium", NL: "Netherlands", HR: "Croatia", SI: "Slovenia", ES: "Spain",
+  PT: "Portugal", GB: "United Kingdom", SE: "Sweden", FI: "Finland",
+  EE: "Estonia", LV: "Latvia", LT: "Lithuania", LU: "Luxembourg", CY: "Cyprus"
 };
 
 // 🌟 MODERN MAINTENANCE DATE PICKER COMPONENT
@@ -156,8 +158,8 @@ function ModernMaintenanceDatePicker({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <label className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-          <Calendar size={14} className="text-[#4A5D23]" />
-          <span>Dată și Oră Încheiere Mentenanță</span>
+          <Calendar size={14} className="text-[#5E1724]" />
+          <span>Maintenance End Date &amp; Time</span>
         </label>
         {selectedDate && (
           <button
@@ -166,7 +168,7 @@ function ModernMaintenanceDatePicker({
             className="text-[11px] font-bold text-red-600 hover:text-red-700 transition-colors flex items-center gap-1 cursor-pointer"
           >
             <X size={12} />
-            <span>Șterge Data</span>
+            <span>Clear Date</span>
           </button>
         )}
       </div>
@@ -178,28 +180,28 @@ function ModernMaintenanceDatePicker({
       >
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
-            <Calendar size={18} className="text-[#4A5D23]" />
+            <Calendar size={18} className="text-[#5E1724]" />
           </div>
           <div className="min-w-0">
             {selectedDate ? (
               <>
                 <div className="text-xs sm:text-sm font-black text-slate-900 truncate">
-                  {format(selectedDate, "d MMMM yyyy", { locale: ro })}
+                  {format(selectedDate, "d MMMM yyyy", { locale: enGB })}
                 </div>
                 <div className="text-[11px] sm:text-xs font-bold text-slate-500 flex items-center gap-1.5">
                   <Clock size={12} className="text-slate-400" />
-                  <span>Ora {format(selectedDate, 'HH:mm')}</span>
+                  <span>At {format(selectedDate, 'HH:mm')}</span>
                   <span className="text-slate-300">•</span>
-                  <span className="text-[#4A5D23]">Timer Activ</span>
+                  <span className="text-[#5E1724]">Timer Active</span>
                 </div>
               </>
             ) : (
               <>
                 <div className="text-xs sm:text-sm font-bold text-slate-400">
-                  Nicio dată selectată
+                  No date selected
                 </div>
                 <div className="text-[11px] text-slate-400">
-                  Apasă pentru a alege data când se termină mentenanța
+                  Click to choose when maintenance mode ends
                 </div>
               </>
             )}
@@ -208,7 +210,7 @@ function ModernMaintenanceDatePicker({
 
         <div className="flex items-center gap-2 shrink-0">
           <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 bg-white border border-slate-200 px-2.5 py-1 rounded-lg hidden sm:inline-block">
-            {isOpen ? 'Închide' : 'Alege Data'}
+            {isOpen ? 'Close' : 'Pick Date'}
           </span>
           <ChevronDown
             size={16}
@@ -227,42 +229,42 @@ function ModernMaintenanceDatePicker({
               onClick={() => setQuickDate(0, 20)}
               className="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              Azi la 20:00
+              Today at 20:00
             </button>
             <button
               type="button"
               onClick={() => setQuickDate(1, 12)}
               className="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              Mâine la 12:00
+              Tomorrow at 12:00
             </button>
             <button
               type="button"
               onClick={() => setQuickDate(2, 18)}
               className="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              În 2 zile
+              In 2 days
             </button>
             <button
               type="button"
               onClick={() => setQuickDate(7, 18)}
               className="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              În 1 săptămână
+              In 1 week
             </button>
           </div>
 
           {/* Calendar Header Navigation */}
           <div className="flex items-center justify-between px-1">
             <div className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-wide">
-              {format(currentMonth, "MMMM yyyy", { locale: ro })}
+              {format(currentMonth, "MMMM yyyy", { locale: enGB })}
             </div>
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
                 className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer"
-                title="Luna anterioară"
+                title="Previous month"
               >
                 <ChevronLeft size={16} />
               </button>
@@ -270,7 +272,7 @@ function ModernMaintenanceDatePicker({
                 type="button"
                 onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
                 className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer"
-                title="Luna următoare"
+                title="Next month"
               >
                 <ChevronRight size={16} />
               </button>
@@ -280,7 +282,7 @@ function ModernMaintenanceDatePicker({
           {/* Days Grid */}
           <div>
             <div className="grid grid-cols-7 gap-1 text-center mb-1">
-              {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => (
+              {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
                 <span key={i} className="text-[10px] font-black text-slate-400 py-1">
                   {d}
                 </span>
@@ -302,9 +304,9 @@ function ModernMaintenanceDatePicker({
                       !inMonth ? 'text-slate-300' : 'text-slate-700 hover:bg-slate-100'
                     } ${
                       isChosen
-                        ? 'bg-[#4A5D23]! text-white! font-black shadow-xs scale-105'
+                        ? 'bg-[#5E1724]! text-white! font-black shadow-xs scale-105'
                         : isToday
-                        ? 'border border-[#4A5D23] text-[#4A5D23] font-black'
+                        ? 'border border-[#5E1724] text-[#5E1724] font-black'
                         : ''
                     }`}
                   >
@@ -319,7 +321,7 @@ function ModernMaintenanceDatePicker({
           <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
               <Clock size={14} className="text-slate-400" />
-              <span>Ora:</span>
+              <span>Time:</span>
             </div>
             
             <div className="flex items-center gap-1.5">
@@ -359,7 +361,7 @@ function ModernMaintenanceDatePicker({
               onClick={() => setIsOpen(false)}
               className="px-3.5 py-2 text-xs font-bold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
             >
-              Închide
+              Close
             </button>
             <button
               type="button"
@@ -371,7 +373,7 @@ function ModernMaintenanceDatePicker({
               className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-black transition-colors cursor-pointer shadow-sm flex items-center gap-1.5"
             >
               {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check size={14} className="text-white" />}
-              <span>Salvează Data</span>
+              <span>Save Date</span>
             </button>
           </div>
         </div>
@@ -386,18 +388,18 @@ function ModernMaintenanceDatePicker({
           className="w-full sm:w-auto flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 active:scale-98 text-white px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all disabled:opacity-50 cursor-pointer shadow-sm"
         >
           {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check size={14} className="text-white" />}
-          <span>{saving ? 'Se salvează data...' : 'Salvează Data Mentenanței'}</span>
+          <span>{saving ? 'Saving date...' : 'Save Maintenance Date'}</span>
         </button>
       )}
     </div>
   );
 }
 
-// 🏛️ 6 STRUCTURED, LOGICAL SETTINGS TABS
-type SettingsTab = 'payments' | 'shipping' | 'orders' | 'marketing' | 'system' | 'access';
+// 🏛️ 7 STRUCTURED, LOGICAL SETTINGS TABS
+type SettingsTab = 'wevino' | 'payments' | 'shipping' | 'orders' | 'marketing' | 'system' | 'access';
 
 export default function AdminSettingsPage() {
-  const [activeTab, setActiveTab] = useState<SettingsTab>('payments');
+  const [activeTab, setActiveTab] = useState<SettingsTab>('wevino');
 
   // Shipping Rates State
   const [dbRates, setDbRates] = useState<any[]>([]);
@@ -413,7 +415,7 @@ export default function AdminSettingsPage() {
       setDbRates(rates);
     } catch (err) {
       console.error('Failed to fetch shipping rates:', err);
-      toast.error('Eroare la preluarea tarifelor.');
+      toast.error('Error loading shipping rates.');
     } finally {
       setLoadingRates(false);
     }
@@ -484,12 +486,12 @@ export default function AdminSettingsPage() {
         }
       }
       
-      toast.success('Tarifele au fost actualizate cu succes!');
+      toast.success('Shipping rates updated successfully!');
       setEditingCountry(null);
       await fetchDbRates();
     } catch (err) {
       console.error(err);
-      toast.error('A apărut o eroare la salvarea tarifelor.');
+      toast.error('An error occurred while saving shipping rates.');
     } finally {
       setSavingRates(false);
     }
@@ -538,29 +540,29 @@ export default function AdminSettingsPage() {
   const [showAdminPassword, setShowAdminPassword] = useState(false);
 
   // Notification Email
-  const [notificationEmail, setNotificationEmail] = useState('office@primeratop.ro');
+  const [notificationEmail, setNotificationEmail] = useState('jdeweghe@wevino.be');
   const [notificationEmailSaving, setNotificationEmailSaving] = useState(false);
   const [notificationEmailLastSaved, setNotificationEmailLastSaved] = useState<string | null>(null);
 
-  // Exchange rates state (Strictly RON base and EUR target)
+  // Exchange rates state (EUR base)
   const [rates, setRates] = useState<Record<string, string>>({
-    EUR: '0.1852',
+    EUR: '1',
   });
   const [ratesSaving, setRatesSaving] = useState(false);
   const [ratesLastSaved, setRatesLastSaved] = useState<string | null>(null);
 
   // Order & Invoice series prefix state
-  const [orderPrefix, setOrderPrefix] = useState<string>('PRIMERA');
+  const [orderPrefix, setOrderPrefix] = useState<string>('WV');
   const [prefixSaving, setPrefixSaving] = useState(false);
   const [prefixLastSaved, setPrefixLastSaved] = useState<string | null>(null);
 
   // Pop-up Guide & Discount state
   const [popupConfig, setPopupConfig] = useState<PopupSettingsConfig>({
-    enabled: true,
-    coupon_code: 'PRIMERA5',
-    pdf_url: '/guides/ghid-uleiuri-primera.pdf',
-    pdf_name: 'Ghidul de Rețete Culinare (PDF)',
-    delay_seconds: 7
+    enabled: false,
+    coupon_code: '',
+    pdf_url: '/api/wine-list',
+    pdf_name: 'WeVino-Carte-des-Vins.pdf',
+    delay_seconds: 15
   });
   const [popupSaving, setPopupSaving] = useState(false);
   const [popupLastSaved, setPopupLastSaved] = useState<string | null>(null);
@@ -588,7 +590,7 @@ export default function AdminSettingsPage() {
           getMaintenanceMode().catch(() => false),
           getMaintenanceEndDate().catch(() => null),
           getExchangeRates().catch(() => null),
-          getOrderPrefixSetting().catch(() => 'PRIMERA'),
+          getOrderPrefixSetting().catch(() => 'WV'),
           getPopupSettings().catch(() => null),
           getCoupons().catch(() => []),
           getSiteSetting('cookie_consent_enabled').catch(() => 'false'),
@@ -598,7 +600,9 @@ export default function AdminSettingsPage() {
             enable_cod: true,
             enable_card: false,
           })),
-          getSiteSetting('notification_email').catch(() => 'office@primeratop.ro')
+          getWeVinoAdminBusinessConfigAction()
+            .then((c) => c.notificationEmail)
+            .catch(() => 'jdeweghe@wevino.be')
         ]);
 
         setIsMaintenance(status);
@@ -636,10 +640,10 @@ export default function AdminSettingsPage() {
     setPaymentsSaving(true);
     try {
       await updateCheckoutControls(checkoutControls);
-      setPaymentsLastSaved(new Date().toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' }));
-      toast.success('Metodele de plată au fost salvate cu succes!');
+      setPaymentsLastSaved(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }));
+      toast.success('Payment methods saved successfully!');
     } catch (e: any) {
-      toast.error('Eroare la salvare plăți: ' + e.message);
+      toast.error('Error saving payments: ' + e.message);
     } finally {
       setPaymentsSaving(false);
     }
@@ -650,10 +654,10 @@ export default function AdminSettingsPage() {
     setShippingSaving(true);
     try {
       await updateCheckoutControls(checkoutControls);
-      setShippingLastSaved(new Date().toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' }));
-      toast.success('Opțiunile de livrare au fost salvate cu succes!');
+      setShippingLastSaved(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }));
+      toast.success('Shipping options saved successfully!');
     } catch (e: any) {
-      toast.error('Eroare la salvare livrare: ' + e.message);
+      toast.error('Error saving shipping: ' + e.message);
     } finally {
       setShippingSaving(false);
     }
@@ -664,10 +668,10 @@ export default function AdminSettingsPage() {
     try {
       await updateSiteSetting('cookie_consent_enabled', String(newValue));
       setCookieConsentEnabled(newValue);
-      toast.success(newValue ? 'Bannerul GDPR de Cookie a fost ACTIVAT.' : 'Bannerul GDPR a fost DEZACTIVAT.');
+      toast.success(newValue ? 'GDPR Cookie banner ENABLED.' : 'GDPR Cookie banner DISABLED.');
     } catch (e) {
       console.error(e);
-      toast.error('Eroare la salvarea setării de cookie.');
+      toast.error('Error saving cookie consent setting.');
     } finally {
       setCookieSaving(false);
     }
@@ -679,10 +683,10 @@ export default function AdminSettingsPage() {
       await toggleMaintenanceMode(status);
       setIsMaintenance(status);
       setShowMaintenanceModal(false);
-      toast.success(status ? 'Modul mentenanță a fost activat!' : 'Modul mentenanță a fost dezactivat!');
+      toast.success(status ? 'Maintenance mode enabled!' : 'Maintenance mode disabled!');
     } catch (e) {
       console.error(e);
-      toast.error('Eroare la schimbarea stării de mentenanță.');
+      toast.error('Failed to toggle maintenance mode.');
     } finally {
       setSaving(false);
     }
@@ -702,11 +706,11 @@ export default function AdminSettingsPage() {
     setPwdSaving(true);
     try {
       await setMaintenancePassword(password);
-      toast.success('Parola secretă a fost salvată cu succes!');
+      toast.success('Secret bypass password saved!');
       setPassword('');
     } catch (e) {
       console.error(e);
-      toast.error('Eroare la salvare.');
+      toast.error('Save error.');
     } finally {
       setPwdSaving(false);
     }
@@ -717,32 +721,32 @@ export default function AdminSettingsPage() {
     try {
       const dateToSave = overrideDate !== undefined ? overrideDate : endDate;
       await setMaintenanceEndDate(dateToSave);
-      toast.success(dateToSave ? 'Data mentenanței a fost salvată!' : 'Data a fost ștearsă.');
+      toast.success(dateToSave ? 'Maintenance end date saved!' : 'Maintenance end date cleared.');
     } catch (e) {
       console.error(e);
-      toast.error('Eroare la salvarea datei.');
+      toast.error('Failed to save date.');
     } finally {
       setEndDateSaving(false);
     }
   };
 
   const handleUpdateAdminPassword = async () => {
-    if (!newAdminPassword || newAdminPassword.length < 6) {
-      toast.error('Parola trebuie să conțină cel puțin 6 caractere.');
+    if (!newAdminPassword || newAdminPassword.length < 8) {
+      toast.error('Password must be at least 8 characters.');
       return;
     }
     if (newAdminPassword !== confirmAdminPassword) {
-      toast.error('Parolele introduse nu sunt identice.');
+      toast.error('Passwords do not match.');
       return;
     }
     setAdminPasswordSaving(true);
     try {
       await updateAdminPassword(newAdminPassword);
-      toast.success('Parola administratorului office@primeratop.ro a fost actualizată!');
+      toast.success('Admin account password updated!');
       setNewAdminPassword('');
       setConfirmAdminPassword('');
     } catch (err: any) {
-      toast.error('Eroare la actualizarea parolei: ' + err.message);
+      toast.error('Error updating password: ' + err.message);
     } finally {
       setAdminPasswordSaving(false);
     }
@@ -750,16 +754,16 @@ export default function AdminSettingsPage() {
 
   const handleSaveNotificationEmail = async () => {
     if (!notificationEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(notificationEmail)) {
-      toast.error('Te rugăm să introduci o adresă de email validă.');
+      toast.error('Please enter a valid email address.');
       return;
     }
     setNotificationEmailSaving(true);
     try {
-      await updateSiteSetting('notification_email', notificationEmail.trim().toLowerCase());
-      setNotificationEmailLastSaved(new Date().toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' }));
-      toast.success('Emailul pentru notificări a fost salvat!');
+      await saveWeVinoBusinessConfigAction({ notificationEmail: notificationEmail.trim().toLowerCase() });
+      setNotificationEmailLastSaved(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }));
+      toast.success('Notification email saved!');
     } catch (err: any) {
-      toast.error('Eroare la salvarea emailului: ' + err.message);
+      toast.error('Error saving email: ' + err.message);
     } finally {
       setNotificationEmailSaving(false);
     }
@@ -772,16 +776,16 @@ export default function AdminSettingsPage() {
       for (const [key, val] of Object.entries(rates)) {
         const num = parseFloat(val);
         if (isNaN(num) || num <= 0) {
-          toast.error(`Rată invalidă pentru ${key}: "${val}". Trebuie să fie un număr pozitiv.`);
+          toast.error(`Invalid rate for ${key}: "${val}". Must be a positive number.`);
           return;
         }
         parsed[key] = num;
       }
       await setExchangeRates(parsed);
-      setRatesLastSaved(new Date().toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' }));
-      toast.success('Cursurile valutare au fost salvate cu succes!');
+      setRatesLastSaved(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }));
+      toast.success('Exchange rates saved successfully!');
     } catch (e: any) {
-      toast.error('Eroare la salvarea cursurilor: ' + e.message);
+      toast.error('Error saving rates: ' + e.message);
     } finally {
       setRatesSaving(false);
     }
@@ -792,10 +796,10 @@ export default function AdminSettingsPage() {
     setPrefixSaving(true);
     try {
       await setOrderPrefixSetting(orderPrefix);
-      setPrefixLastSaved(new Date().toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' }));
-      toast.success('Prefixul seriei a fost salvat cu succes!');
+      setPrefixLastSaved(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }));
+      toast.success('Order series prefix saved successfully!');
     } catch (e: any) {
-      toast.error('Eroare la salvarea prefixului: ' + e.message);
+      toast.error('Error saving prefix: ' + e.message);
     } finally {
       setPrefixSaving(false);
     }
@@ -805,10 +809,10 @@ export default function AdminSettingsPage() {
     setPopupSaving(true);
     try {
       await updatePopupSettings(popupConfig);
-      setPopupLastSaved(new Date().toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' }));
-      toast.success('Setările pop-up-ului au fost salvate cu succes!');
+      setPopupLastSaved(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }));
+      toast.success('Pop-up settings saved successfully!');
     } catch (e: any) {
-      toast.error('Eroare la salvare: ' + e.message);
+      toast.error('Error saving settings: ' + e.message);
     } finally {
       setPopupSaving(false);
     }
@@ -818,7 +822,7 @@ export default function AdminSettingsPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.name.toLowerCase().endsWith('.pdf')) {
-      toast.error('Fișierul trebuie să fie în format PDF (.pdf)');
+      toast.error('File must be in PDF format (.pdf)');
       return;
     }
     setUploadingPdf(true);
@@ -832,10 +836,10 @@ export default function AdminSettingsPage() {
           pdf_url: res.url,
           pdf_name: res.fileName || file.name
         }));
-        toast.success('Fișierul PDF a fost încărcat cu succes!');
+        toast.success('PDF uploaded successfully!');
       }
     } catch (err: any) {
-      toast.error('Eroare la încărcare: ' + err.message);
+      toast.error('Upload error: ' + err.message);
     } finally {
       setUploadingPdf(false);
     }
@@ -847,10 +851,10 @@ export default function AdminSettingsPage() {
       pdf_url: '',
       pdf_name: ''
     }));
-    toast.success('Fișierul PDF a fost eliminat. Apasă pe "Salvează Setările Pop-up" pentru a confirma.');
+    toast.success('PDF removed. Click "Save Pop-up Settings" to apply.');
   };
 
-  // 🏛️ 5 LOGICAL TABS CONFIGURATION
+  // 7 LOGICAL TABS CONFIGURATION
   const tabs: Array<{ 
     id: SettingsTab; 
     label: string; 
@@ -859,28 +863,36 @@ export default function AdminSettingsPage() {
     badge?: string;
     badgeColor?: string;
   }> = [
+    {
+      id: 'wevino',
+      label: 'WeVino Identity & SEPA',
+      mobileLabel: 'WeVino',
+      icon: ShieldCheck,
+      badge: 'Live DB',
+      badgeColor: 'bg-rose-100 text-[#5E1724]'
+    },
     { 
       id: 'payments', 
-      label: 'Plăți & Încasări', 
-      mobileLabel: 'Plăți',
+      label: 'Payments & Checkout', 
+      mobileLabel: 'Payments',
       icon: CreditCard,
-      badge: checkoutControls.enable_card && checkoutControls.enable_cod ? '2 Active' : '1 Activ',
+      badge: checkoutControls.enable_card && checkoutControls.enable_cod ? '2 Active' : '1 Active',
       badgeColor: 'bg-amber-100 text-amber-800'
     },
     { 
       id: 'shipping', 
-      label: 'Livrare & Checkout', 
-      mobileLabel: 'Livrare',
+      label: 'Delivery & Carriers', 
+      mobileLabel: 'Delivery',
       icon: Truck,
-      badge: checkoutControls.enable_home_delivery ? 'Curier Activ' : 'Inactiv',
+      badge: checkoutControls.enable_home_delivery ? 'Active' : 'Inactive',
       badgeColor: 'bg-emerald-100 text-emerald-800'
     },
     { 
       id: 'orders', 
-      label: 'Facturare & Valute', 
-      mobileLabel: 'Facturare',
+      label: 'Invoicing & Currency', 
+      mobileLabel: 'Invoicing',
       icon: FileText,
-      badge: orderPrefix || 'PRIMERA',
+      badge: orderPrefix || 'WV',
       badgeColor: 'bg-blue-100 text-blue-800'
     },
     { 
@@ -888,21 +900,21 @@ export default function AdminSettingsPage() {
       label: 'Marketing & Pop-up', 
       mobileLabel: 'Marketing',
       icon: Gift,
-      badge: popupConfig.enabled ? 'Activ' : 'Oprit',
+      badge: popupConfig.enabled ? 'Active' : 'Off',
       badgeColor: popupConfig.enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'
     },
     { 
       id: 'system', 
-      label: 'Mentenanță & GDPR', 
-      mobileLabel: 'Mentenanță',
+      label: 'Maintenance & GDPR', 
+      mobileLabel: 'System',
       icon: ShieldAlert,
-      badge: isMaintenance ? 'Mentenanță' : 'Live',
+      badge: isMaintenance ? 'Maintenance' : 'Live',
       badgeColor: isMaintenance ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'
     },
     { 
       id: 'access', 
-      label: 'Acces & Securitate', 
-      mobileLabel: 'Acces',
+      label: 'Access & Security', 
+      mobileLabel: 'Access',
       icon: KeyRound,
       badge: '1 Admin',
       badgeColor: 'bg-purple-100 text-purple-800'
@@ -912,15 +924,15 @@ export default function AdminSettingsPage() {
   return (
     <div className="p-3.5 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-6 sm:space-y-8 animate-in fade-in pb-24">
       
-      {/* 🏁 TOP HEADER (Mobile & PC) */}
+      {/* TOP HEADER */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80">
         <div className="flex items-center gap-3 sm:gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-[#4A5D23]/10 text-[#4A5D23] flex items-center justify-center shadow-xs border border-[#4A5D23]/15 shrink-0">
+          <div className="w-12 h-12 rounded-2xl bg-[#5E1724]/10 text-[#5E1724] flex items-center justify-center shadow-xs border border-[#5E1724]/15 shrink-0">
             <SettingsIcon size={24} />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Panou de Setări</h1>
-            <p className="text-xs sm:text-sm text-slate-500 font-medium">Configurează plățile, livrarea, facturarea și securitatea magazinului</p>
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Settings Control Panel</h1>
+            <p className="text-xs sm:text-sm text-slate-500 font-medium">Configure store identity, payments, delivery, invoicing, and security</p>
           </div>
         </div>
 
@@ -931,31 +943,28 @@ export default function AdminSettingsPage() {
               : 'bg-emerald-50 text-emerald-800 border-emerald-200'
           }`}>
             <span className={`w-2 h-2 rounded-full ${isMaintenance ? 'bg-red-500 animate-pulse' : 'bg-emerald-600'}`} />
-            <span>{isMaintenance ? 'Mentenanță Activă' : 'Magazin Live & Activ'}</span>
+            <span>{isMaintenance ? 'Maintenance Active' : 'Store Live & Active'}</span>
           </div>
         </div>
       </div>
 
-      {/* 🧭 ULTRA-MODERN HORIZONTAL NAVIGATION BAR (No native scrollbar, floating chevrons & indicator) */}
+      {/* HORIZONTAL NAVIGATION BAR */}
       <div className="relative group">
-        {/* Subtle Floating Left Scroll Button (Mobile / Narrow viewports) */}
         {canScrollLeft && (
           <button
             type="button"
             onClick={handleScrollLeft}
             className="absolute -left-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-white/95 border border-slate-200/90 text-slate-700 hover:text-slate-950 hover:scale-105 active:scale-95 shadow-md flex items-center justify-center transition-all cursor-pointer backdrop-blur-xs hidden sm:flex"
-            title="Derulează la stânga"
+            title="Scroll left"
           >
             <ChevronLeft size={16} />
           </button>
         )}
 
-        {/* Left subtle gradient fade mask */}
         {canScrollLeft && (
           <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-slate-100 to-transparent pointer-events-none z-10 rounded-l-2xl" />
         )}
 
-        {/* Scrollable Tabs List - Native scrollbar strictly hidden */}
         <div
           ref={tabsRef}
           onScroll={checkScroll}
@@ -979,7 +988,7 @@ export default function AdminSettingsPage() {
                     : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
                 }`}
               >
-                <Icon size={16} className={isActive ? 'text-[#4A5D23]' : 'text-slate-400'} />
+                <Icon size={16} className={isActive ? 'text-[#5E1724]' : 'text-slate-400'} />
                 <span className="hidden sm:inline">{tab.label}</span>
                 <span className="sm:hidden">{tab.mobileLabel}</span>
                 {tab.badge && (
@@ -994,29 +1003,26 @@ export default function AdminSettingsPage() {
           })}
         </div>
 
-        {/* Right subtle gradient fade mask */}
         {canScrollRight && (
           <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-slate-100 to-transparent pointer-events-none z-10 rounded-r-2xl" />
         )}
 
-        {/* Subtle Floating Right Scroll Button (Mobile / Narrow viewports) */}
         {canScrollRight && (
           <button
             type="button"
             onClick={handleScrollRight}
             className="absolute -right-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-white/95 border border-slate-200/90 text-slate-700 hover:text-slate-950 hover:scale-105 active:scale-95 shadow-md flex items-center justify-center transition-all cursor-pointer backdrop-blur-xs hidden sm:flex"
-            title="Derulează la dreapta"
+            title="Scroll right"
           >
             <ChevronRight size={16} />
           </button>
         )}
 
-        {/* Ultra-sleek modern scroll progress pill (visible only when scrollable) */}
         {(canScrollLeft || canScrollRight) && (
           <div className="flex justify-center pt-2 pb-0.5">
             <div className="h-1 w-20 bg-slate-200/80 rounded-full overflow-hidden relative shadow-inner">
               <div
-                className="h-full bg-[#4A5D23] rounded-full transition-all duration-150 absolute top-0"
+                className="h-full bg-[#5E1724] rounded-full transition-all duration-150 absolute top-0"
                 style={{
                   width: '35%',
                   left: `${scrollProgress * 0.65}%`,
@@ -1027,28 +1033,28 @@ export default function AdminSettingsPage() {
         )}
       </div>
 
-      {/* ═══════════════════════════════════════════════════════════
-          TAB 1: 💳 PLĂȚI & ÎNCASĂRI (Payments)
-      ════════════════════════════════════════════════════════════ */}
+      {/* TAB 0: WEVINO IDENTITY, CONTACT & SEPA (Supabase) */}
+      {activeTab === 'wevino' && <WeVinoBusinessTab />}
+
+      {/* TAB 1: PAYMENTS */}
       {activeTab === 'payments' && (
         <div className="space-y-6 animate-in fade-in duration-200">
           
-          {/* Status & Operational Notice */}
           <div className="bg-gradient-to-r from-amber-50 to-orange-50/60 border border-amber-200/80 rounded-2xl p-4 sm:p-5 flex items-start gap-3.5 shadow-2xs">
             <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
               <CreditCard size={18} />
             </div>
             <div className="text-xs sm:text-sm text-amber-900 leading-relaxed">
-              <p className="font-black text-amber-950 mb-0.5">Control Plăți Magazin & Netopia Payments</p>
+              <p className="font-black text-amber-950 mb-0.5">Store Payment Controls</p>
               <p className="text-amber-800/90 font-medium">
-                Puteți activa sau dezactiva oricând opțiunea de card sau plata ramburs. În prezent, integrarea tehnică Netopia este finalizată (chei live de producție), iar contul de comerciant se află la pasul de validare contractuală. Până la aprobare, magazinul funcționează perfect pe <strong>Plată Ramburs la Livrare</strong>.
+                Enable or disable online card checkout and payment-on-delivery options in real time. Direct SEPA bank transfers and Bancontact / Card checkout apply immediately across Belgium and Europe.
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             
-            {/* Card 1: Plată Ramburs (COD) */}
+            {/* Card 1: Cash on Delivery / In-Store */}
             <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between gap-3 mb-3">
@@ -1057,8 +1063,8 @@ export default function AdminSettingsPage() {
                       <Banknote size={20} />
                     </div>
                     <div>
-                      <h3 className="text-sm font-black text-slate-900">Plată Ramburs (La Livrare)</h3>
-                      <span className="text-[11px] font-bold text-slate-400">Cash on Delivery (COD)</span>
+                      <h3 className="text-sm font-black text-slate-900">SEPA / Pay on Delivery</h3>
+                      <span className="text-[11px] font-bold text-slate-400">Cash on Delivery / Bank Settlement</span>
                     </div>
                   </div>
                   <button
@@ -1070,18 +1076,18 @@ export default function AdminSettingsPage() {
                   </button>
                 </div>
                 <p className="text-xs text-slate-500 leading-relaxed mb-4">
-                  Cumpărătorul achită numerar sau cu cardul direct la curier la primirea coletului. Comenzile sunt confirmate instant pe email cu factura proformă/fiscală atașată.
+                  Allows direct order confirmation for SEPA wire / cellar pickup / courier collection, sending instant email confirmation with the invoice details attached.
                 </p>
               </div>
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span className="text-slate-400 font-bold">Stare în magazin:</span>
+                <span className="text-slate-400 font-bold">Storefront status:</span>
                 <span className={`font-black px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-wider ${checkoutControls.enable_cod ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
-                  {checkoutControls.enable_cod ? '● ACTIV (Recomandat)' : '○ DEZACTIVAT'}
+                  {checkoutControls.enable_cod ? '● ACTIVE (Recommended)' : '○ DISABLED'}
                 </span>
               </div>
             </div>
 
-            {/* Card 2: Plată Online cu Cardul (Netopia) */}
+            {/* Card 2: Online Card Payment */}
             <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between gap-3 mb-3">
@@ -1090,8 +1096,8 @@ export default function AdminSettingsPage() {
                       <CreditCard size={20} />
                     </div>
                     <div>
-                      <h3 className="text-sm font-black text-slate-900">Plată Online cu Cardul</h3>
-                      <span className="text-[11px] font-bold text-slate-400">Netopia Payments (REST v2)</span>
+                      <h3 className="text-sm font-black text-slate-900">Online Card Payment</h3>
+                      <span className="text-[11px] font-bold text-slate-400">3D-Secure Card / Bancontact</span>
                     </div>
                   </div>
                   <button
@@ -1103,39 +1109,38 @@ export default function AdminSettingsPage() {
                   </button>
                 </div>
                 <p className="text-xs text-slate-500 leading-relaxed mb-4">
-                  Plată securizată 3D-Secure. Include reducerea automată de <strong>5 Lei</strong> la checkout. Când Netopia aprobă punctul de vânzare, comutați acest switch pe <strong>ACTIV</strong>.
+                  3D-Secure encrypted online checkout. Toggle this switch to <strong>ACTIVE</strong> once your merchant payment gateway keys are live.
                 </p>
               </div>
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span className="text-slate-400 font-bold">Stare în magazin:</span>
+                <span className="text-slate-400 font-bold">Storefront status:</span>
                 <span className={`font-black px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-wider ${checkoutControls.enable_card ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
-                  {checkoutControls.enable_card ? '● ACTIV' : '○ ÎN AȘTEPTARE APROBARE'}
+                  {checkoutControls.enable_card ? '● ACTIVE' : '○ PENDING ACTIVATION'}
                 </span>
               </div>
             </div>
 
           </div>
 
-          {/* Action & Save Bar */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
             <div>
-              <h4 className="text-sm font-black text-slate-900">Actualizează Opțiunile de Plată</h4>
-              <p className="text-xs text-slate-500 font-medium">Modificările devin active imediat pentru toți vizitatorii magazinului.</p>
+              <h4 className="text-sm font-black text-slate-900">Save Payment Options</h4>
+              <p className="text-xs text-slate-500 font-medium">Changes apply immediately across the storefront checkout.</p>
             </div>
             <div className="flex items-center gap-3 w-full sm:w-auto">
               {paymentsLastSaved && (
                 <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl whitespace-nowrap">
-                  ✓ Salvat la {paymentsLastSaved}
+                  ✓ Saved at {paymentsLastSaved}
                 </span>
               )}
               <button
                 type="button"
                 onClick={handleSavePayments}
                 disabled={paymentsSaving}
-                className="w-full sm:w-auto bg-[#4A5D23] hover:bg-[#3d4c1c] active:scale-98 text-white px-7 py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                className="w-full sm:w-auto bg-[#5E1724] hover:bg-[#3D0E17] active:scale-98 text-white px-7 py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer shadow-sm"
               >
                 {paymentsSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check size={16} />}
-                <span>{paymentsSaving ? 'Se salvează...' : 'Salvează Setările de Plată'}</span>
+                <span>{paymentsSaving ? 'Saving...' : 'Save Payment Settings'}</span>
               </button>
             </div>
           </div>
@@ -1143,9 +1148,7 @@ export default function AdminSettingsPage() {
         </div>
       )}
 
-      {/* ═══════════════════════════════════════════════════════════
-          TAB 2: 🚚 LIVRARE & CHECKOUT (Shipping)
-      ════════════════════════════════════════════════════════════ */}
+      {/* TAB 2: DELIVERY & CHECKOUT */}
       {activeTab === 'shipping' && (
         <div className="space-y-6 animate-in fade-in duration-200">
           
@@ -1154,16 +1157,16 @@ export default function AdminSettingsPage() {
               <Truck size={18} />
             </div>
             <div className="text-xs sm:text-sm text-emerald-950 leading-relaxed">
-              <p className="font-black text-emerald-950 mb-0.5">Control Metode de Livrare din Checkout</p>
+              <p className="font-black text-emerald-950 mb-0.5">Checkout Delivery Controls</p>
               <p className="text-emerald-900/90 font-medium">
-                Activează sau ascunde metodele de livrare disponibile la Pasul 2 în formularul magazinului. Livrarea la domiciliu este optimizată pentru procesare imediată, iar comenzile pot fi preluate chiar înainte de generarea AWB-urilor finale.
+                Enable or hide available carriers and European country zones at Step 2 of checkout.
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             
-            {/* Card 2.5: Curieri România */}
+            {/* Domestic / Express Couriers */}
             <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-xs md:col-span-2 flex flex-col justify-between">
               <div>
                 <div className="flex items-center gap-3 mb-4">
@@ -1171,43 +1174,38 @@ export default function AdminSettingsPage() {
                     <Truck size={20} />
                   </div>
                   <div>
-                    <h3 className="text-sm font-black text-slate-900">Curieri România</h3>
-                    <span className="text-[11px] font-bold text-slate-400">Setări specifice pentru clienții din RO</span>
+                    <h3 className="text-sm font-black text-slate-900">Express &amp; Parcel Point Carriers</h3>
+                    <span className="text-[11px] font-bold text-slate-400">Active dispatch carrier toggles</span>
                   </div>
                 </div>
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {/* Sameday */}
                   <div className="flex items-center justify-between p-3 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-xs font-bold text-slate-700">Sameday (HD)</span>
+                    <span className="text-xs font-bold text-slate-700">bpost Home Delivery</span>
                     <button type="button" onClick={() => setCheckoutControls(prev => ({ ...prev, enable_ro_sameday: !prev.enable_ro_sameday }))} className={`relative inline-flex h-6 w-10 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${checkoutControls.enable_ro_sameday ? 'bg-emerald-600' : 'bg-slate-300'}`}>
                       <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${checkoutControls.enable_ro_sameday ? 'translate-x-4' : 'translate-x-0'}`} />
                     </button>
                   </div>
-                  {/* Sameday Locker */}
                   <div className="flex items-center justify-between p-3 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-xs font-bold text-slate-700">Sameday Easybox (PUDO)</span>
+                    <span className="text-xs font-bold text-slate-700">bpost Pick-up Point (PUDO)</span>
                     <button type="button" onClick={() => setCheckoutControls(prev => ({ ...prev, enable_ro_sameday_locker: !prev.enable_ro_sameday_locker }))} className={`relative inline-flex h-6 w-10 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${checkoutControls.enable_ro_sameday_locker ? 'bg-emerald-600' : 'bg-slate-300'}`}>
                       <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${checkoutControls.enable_ro_sameday_locker ? 'translate-x-4' : 'translate-x-0'}`} />
                     </button>
                   </div>
-                  {/* FAN Courier */}
                   <div className="flex items-center justify-between p-3 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-xs font-bold text-slate-700">FAN Courier (HD)</span>
+                    <span className="text-xs font-bold text-slate-700">DPD Express (HD)</span>
                     <button type="button" onClick={() => setCheckoutControls(prev => ({ ...prev, enable_ro_fan: !prev.enable_ro_fan }))} className={`relative inline-flex h-6 w-10 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${checkoutControls.enable_ro_fan ? 'bg-emerald-600' : 'bg-slate-300'}`}>
                       <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${checkoutControls.enable_ro_fan ? 'translate-x-4' : 'translate-x-0'}`} />
                     </button>
                   </div>
-                  {/* FANbox */}
                   <div className="flex items-center justify-between p-3 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-xs font-bold text-slate-700">FANbox (PUDO)</span>
+                    <span className="text-xs font-bold text-slate-700">DPD Pickup Point</span>
                     <button type="button" onClick={() => setCheckoutControls(prev => ({ ...prev, enable_ro_fanbox: !prev.enable_ro_fanbox }))} className={`relative inline-flex h-6 w-10 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${checkoutControls.enable_ro_fanbox ? 'bg-emerald-600' : 'bg-slate-300'}`}>
                       <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${checkoutControls.enable_ro_fanbox ? 'translate-x-4' : 'translate-x-0'}`} />
                     </button>
                   </div>
-                  {/* Cargus */}
                   <div className="flex items-center justify-between p-3 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-xs font-bold text-slate-700">Cargus (HD)</span>
+                    <span className="text-xs font-bold text-slate-700">DHL / Euro Express (HD)</span>
                     <button type="button" onClick={() => setCheckoutControls(prev => ({ ...prev, enable_ro_cargus: !prev.enable_ro_cargus }))} className={`relative inline-flex h-6 w-10 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${checkoutControls.enable_ro_cargus ? 'bg-emerald-600' : 'bg-slate-300'}`}>
                       <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${checkoutControls.enable_ro_cargus ? 'translate-x-4' : 'translate-x-0'}`} />
                     </button>
@@ -1216,7 +1214,7 @@ export default function AdminSettingsPage() {
               </div>
             </div>
 
-            {/* Card 2.75: Curieri Diaspora (Europa) */}
+            {/* European Destinations */}
             <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-xs md:col-span-2 flex flex-col justify-between">
               <div>
                 <div className="flex items-center gap-3 mb-6">
@@ -1224,16 +1222,16 @@ export default function AdminSettingsPage() {
                     <Package size={20} />
                   </div>
                   <div>
-                    <h3 className="text-sm font-black text-slate-900">Curieri Diaspora (Europa)</h3>
-                    <span className="text-[11px] font-bold text-slate-400">Livrare la Adresă per Țară (Fără Lockere)</span>
+                    <h3 className="text-sm font-black text-slate-900">European Delivery Zones</h3>
+                    <span className="text-[11px] font-bold text-slate-400">Home Delivery rates per destination country</span>
                   </div>
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
-                  {ALLOWED_SHIPPING_COUNTRIES.filter(code => code !== 'RO').map(code => {
+                  {(['BE', 'NL', 'LU', 'DE', 'FR'] as const).map(code => {
                     const countryName = COUNTRY_NAMES[code] || code;
                     const isDisabled = checkoutControls.disabled_intl_countries?.includes(code);
-                    const providerName = COUNTRY_SERVICES[code]?.hd?.[0]?.name || 'Packeta';
+                    const providerName = COUNTRY_SERVICES[code]?.hd?.[0]?.name || 'DPD / bpost';
                     const countryRates = dbRates.filter(r => r.country_code === code && r.shipping_type === 'hd').sort((a, b) => parseFloat(a.max_weight) - parseFloat(b.max_weight));
                     const rates = countryRates;
                     
@@ -1252,12 +1250,12 @@ export default function AdminSettingsPage() {
                                 setEditCountryRates(JSON.parse(JSON.stringify(rates)));
                               }}
                               className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                              title="Editează Tarife"
+                              title="Edit Rates"
                             >
                               <Edit2 size={16} />
                             </button>
                             <button 
-                              type="button" 
+                              type="button"
                               onClick={() => setCheckoutControls(prev => {
                                 const disabled = prev.disabled_intl_countries || [];
                                 const isCurrentlyDisabled = disabled.includes(code);
@@ -1275,9 +1273,9 @@ export default function AdminSettingsPage() {
                           </div>
                         </div>
                         <div className="text-xs font-bold text-slate-500 mb-3 flex items-center justify-between">
-                          <span>Curier: {providerName}</span>
+                          <span>Carrier: {providerName}</span>
                           <span className={`px-2 py-0.5 rounded-full text-[9px] uppercase tracking-wider font-black ${!isDisabled ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-200 text-slate-600'}`}>
-                            {!isDisabled ? 'ACTIV' : 'INACTIV'}
+                            {!isDisabled ? 'ACTIVE' : 'INACTIVE'}
                           </span>
                         </div>
                         
@@ -1285,19 +1283,19 @@ export default function AdminSettingsPage() {
                           <table className="w-full text-left text-[10px]">
                             <thead className="bg-slate-50/80 text-slate-500">
                               <tr>
-                                <th className="px-2 py-1.5 font-bold">Greutate</th>
-                                <th className="px-2 py-1.5 font-bold text-right">Preț (RON)</th>
+                                <th className="px-2 py-1.5 font-bold">Weight</th>
+                                <th className="px-2 py-1.5 font-bold text-right">Rate (EUR)</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-50">
                               {rates.length > 0 ? rates.map((rate, idx) => (
                                 <tr key={rate.id || idx}>
                                   <td className="px-2 py-1.5 text-slate-600 font-medium">{idx === 0 ? `0 - ${rate.max_weight} kg` : `${rates[idx-1].max_weight} - ${rate.max_weight} kg`}</td>
-                                  <td className="px-2 py-1.5 text-slate-900 font-black text-right">{parseFloat(rate.price_ron).toFixed(2)} Lei</td>
+                                  <td className="px-2 py-1.5 text-slate-900 font-black text-right">{parseFloat(rate.price_eur || rate.price_ron).toFixed(2)} €</td>
                                 </tr>
                               )) : (
                                 <tr>
-                                  <td colSpan={2} className="px-2 py-3 text-center text-slate-400">Niciun tarif configurat.</td>
+                                  <td colSpan={2} className="px-2 py-3 text-center text-slate-400">No rates configured.</td>
                                 </tr>
                               )}
                             </tbody>
@@ -1310,48 +1308,47 @@ export default function AdminSettingsPage() {
               </div>
             </div>
 
-            {/* Card 3: Politică Transport Gratuit & Link Configurator Curieri */}
+            {/* Free Shipping Policy & Carrier Link */}
             <div className="bg-slate-50 rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-slate-200/80 md:col-span-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-2xl bg-white text-[#4A5D23] border border-slate-200 flex items-center justify-center shrink-0 shadow-2xs">
+                <div className="w-11 h-11 rounded-2xl bg-white text-[#5E1724] border border-slate-200 flex items-center justify-center shrink-0 shadow-2xs">
                   <CheckCircle2 size={22} />
                 </div>
                 <div>
-                  <h4 className="text-sm font-black text-slate-900">Prag Livrare Gratuită: 200 RON</h4>
-                  <p className="text-xs text-slate-500 font-medium">Toate comenzile din România ce depășesc 200 RON beneficiază de transport gratuit.</p>
+                  <h4 className="text-sm font-black text-slate-900">Free Shipping Threshold (See Live WeVino Config)</h4>
+                  <p className="text-xs text-slate-500 font-medium">Configure exact free-shipping thresholds per country in the WeVino Identity &amp; SEPA tab.</p>
                 </div>
               </div>
               <Link
                 href="/admin/shipping"
                 className="inline-flex items-center gap-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-200/90 px-4 py-2.5 rounded-xl font-black text-xs transition-all shadow-2xs whitespace-nowrap self-stretch sm:self-auto justify-center"
               >
-                <span>Configurator Curieri & API</span>
+                <span>Carrier &amp; API Configurator</span>
                 <ArrowRight size={14} />
               </Link>
             </div>
 
           </div>
 
-          {/* Action & Save Bar */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
             <div>
-              <h4 className="text-sm font-black text-slate-900">Actualizează Opțiunile de Livrare</h4>
-              <p className="text-xs text-slate-500 font-medium">Controalele se aplică în timp real la Pasul 2 din formularul de checkout.</p>
+              <h4 className="text-sm font-black text-slate-900">Save Delivery Options</h4>
+              <p className="text-xs text-slate-500 font-medium">Controls take effect immediately at Step 2 of checkout.</p>
             </div>
             <div className="flex items-center gap-3 w-full sm:w-auto">
               {shippingLastSaved && (
                 <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl whitespace-nowrap">
-                  ✓ Salvat la {shippingLastSaved}
+                  ✓ Saved at {shippingLastSaved}
                 </span>
               )}
               <button
                 type="button"
                 onClick={handleSaveShipping}
                 disabled={shippingSaving}
-                className="w-full sm:w-auto bg-[#4A5D23] hover:bg-[#3d4c1c] active:scale-98 text-white px-7 py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                className="w-full sm:w-auto bg-[#5E1724] hover:bg-[#3D0E17] active:scale-98 text-white px-7 py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer shadow-sm"
               >
                 {shippingSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check size={16} />}
-                <span>{shippingSaving ? 'Se salvează...' : 'Salvează Opțiunile de Livrare'}</span>
+                <span>{shippingSaving ? 'Saving...' : 'Save Delivery Options'}</span>
               </button>
             </div>
           </div>
@@ -1359,15 +1356,13 @@ export default function AdminSettingsPage() {
         </div>
       )}
 
-      {/* ═══════════════════════════════════════════════════════════
-          TAB 3: 🧾 FACTURARE & VALUTE (Invoicing & Currencies)
-      ════════════════════════════════════════════════════════════ */}
+      {/* TAB 3: INVOICING & CURRENCIES */}
       {activeTab === 'orders' && (
         <div className="space-y-6 animate-in fade-in duration-200">
           
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
             
-            {/* Card 1: Prefix Serie Comenzi & Facturi */}
+            {/* Order Series Prefix */}
             <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between gap-2 mb-4">
@@ -1376,19 +1371,19 @@ export default function AdminSettingsPage() {
                   </div>
                   {prefixLastSaved && (
                     <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
-                      ✓ Salvat la {prefixLastSaved}
+                      ✓ Saved at {prefixLastSaved}
                     </span>
                   )}
                 </div>
 
-                <h2 className="text-lg sm:text-xl font-black text-slate-900 mb-1">Prefix Serie Facturi & Comenzi</h2>
+                <h2 className="text-lg sm:text-xl font-black text-slate-900 mb-1">Order &amp; Invoice Number Prefix</h2>
                 <p className="text-xs sm:text-sm text-slate-500 leading-relaxed mb-4">
-                  Prefixul utilizat la generarea automată a numărului de comandă și factură fiscală (ex: PRIMERA-0018-...).
+                  Prefix used when generating order references and invoice IDs (e.g. WV-0018-...).
                 </p>
 
                 <div className="space-y-3 mb-4">
                   <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest block">
-                    Prefix Serie (A-Z, 0-9)
+                    Series Prefix (A-Z, 0-9)
                   </label>
                   <div className="flex items-center gap-3">
                     <input
@@ -1397,29 +1392,29 @@ export default function AdminSettingsPage() {
                       value={orderPrefix}
                       onChange={(e) => setOrderPrefix(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
                       className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-base font-black text-slate-900 tracking-wider focus:outline-none focus:border-emerald-500 focus:bg-white uppercase w-full"
-                      placeholder="PRIMERA"
+                      placeholder="WV"
                       id="order-prefix-input"
                     />
                     <button
                       onClick={handleSavePrefix}
                       disabled={prefixSaving || !orderPrefix.trim()}
-                      className="bg-[#4A5D23] hover:bg-[#3d4c1c] active:scale-98 text-white px-5 py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer shadow-sm whitespace-nowrap"
+                      className="bg-[#5E1724] hover:bg-[#3D0E17] active:scale-98 text-white px-5 py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer shadow-sm whitespace-nowrap"
                     >
                       {prefixSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check size={16} />}
-                      <span>Salvează</span>
+                      <span>Save</span>
                     </button>
                   </div>
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 flex items-center gap-2 flex-wrap">
-                    <span className="text-xs text-slate-500 font-bold">Previzualizare format ID:</span>
+                    <span className="text-xs text-slate-500 font-bold">ID Format Preview:</span>
                     <span className="text-xs font-black text-emerald-700 bg-emerald-100/60 px-2.5 py-1 rounded-md tracking-wider">
-                      {orderPrefix || 'PRIMERA'}-0001-{format(new Date(), 'ddMMyy')}
+                      {orderPrefix || 'WV'}-0001-{format(new Date(), 'ddMMyy')}
                     </span>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Card 2: Curs Valutar EUR / RON */}
+            {/* Store Currency Card */}
             <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between gap-2 mb-4">
@@ -1428,26 +1423,26 @@ export default function AdminSettingsPage() {
                   </div>
                   {ratesLastSaved && (
                     <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
-                      ✓ Salvat la {ratesLastSaved}
+                      ✓ Saved at {ratesLastSaved}
                     </span>
                   )}
                 </div>
 
-                <h2 className="text-lg sm:text-xl font-black text-slate-900 mb-1">Curs Valutar (EUR / RON)</h2>
+                <h2 className="text-lg sm:text-xl font-black text-slate-900 mb-1">Base Currency (EUR)</h2>
                 <p className="text-xs sm:text-sm text-slate-500 leading-relaxed mb-4">
-                  Rata de schimb valutar utilizată pentru afișarea prețurilor în Euro pentru clienții din afara României.
+                  All WeVino catalog prices, orders, and invoices operate in Euro (EUR). Exchange multiplier defaults to 1.00.
                 </p>
 
                 <div className="space-y-3 mb-4">
                   <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest block">
-                    Valoare 1 RON în EUR
+                    EUR Multiplier
                   </label>
                   <div className="flex items-center gap-3">
                     <div className="relative w-full">
                       <input
                         type="number"
-                        step="0.001"
-                        value={rates.EUR || '0.1852'}
+                        step="0.01"
+                        value={rates.EUR || '1'}
                         onChange={(e) => setRates({ ...rates, EUR: e.target.value })}
                         className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-base font-black text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white w-full pr-12"
                       />
@@ -1459,11 +1454,11 @@ export default function AdminSettingsPage() {
                       className="bg-slate-900 hover:bg-slate-800 active:scale-98 text-white px-5 py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer shadow-sm whitespace-nowrap"
                     >
                       {ratesSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check size={16} />}
-                      <span>Salvează</span>
+                      <span>Save</span>
                     </button>
                   </div>
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 text-xs text-slate-500 font-medium">
-                    100 RON = <strong className="text-slate-900">{(100 * (parseFloat(rates.EUR) || 0.1852)).toFixed(2)} EUR</strong> (conversie automată în timp real)
+                    100 EUR = <strong className="text-slate-900">{(100 * (parseFloat(rates.EUR) || 1)).toFixed(2)} EUR</strong> (direct European pricing)
                   </div>
                 </div>
               </div>
@@ -1474,9 +1469,7 @@ export default function AdminSettingsPage() {
         </div>
       )}
 
-      {/* ═══════════════════════════════════════════════════════════
-          TAB 4: 🎁 MARKETING & POP-UP (Lead Capture & PDF)
-      ════════════════════════════════════════════════════════════ */}
+      {/* TAB 4: MARKETING & POP-UP */}
       {activeTab === 'marketing' && (
         <div className="space-y-6 animate-in fade-in duration-200">
           
@@ -1487,29 +1480,28 @@ export default function AdminSettingsPage() {
                   <Gift size={22} />
                 </div>
                 <div>
-                  <h2 className="text-lg sm:text-xl font-black text-slate-900 leading-tight">Pop-up Cadou Ghid PDF & Reducere 5%</h2>
-                  <p className="text-xs text-slate-500 font-medium">Colectare adrese de e-mail de la vizitatori cu livrare automată pe email prin Resend</p>
+                  <h2 className="text-lg sm:text-xl font-black text-slate-900 leading-tight">Welcome Pop-up, Wine Guide PDF &amp; Discount</h2>
+                  <p className="text-xs text-slate-500 font-medium">Lead capture pop-up with automated email delivery via Resend</p>
                 </div>
               </div>
               {popupLastSaved && (
                 <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full w-fit">
-                  ✓ Salvat la {popupLastSaved}
+                  ✓ Saved at {popupLastSaved}
                 </span>
               )}
             </div>
 
             <p className="text-xs sm:text-sm text-slate-500 leading-relaxed mb-6">
-              Configurează pop-up-ul automat de bun-venit: vizitatorul își introduce adresa de email și primește instant codul de reducere și Ghidul de Rețete Culinare (fișier PDF) direct pe căsuța poștală.
+              Configure the automatic welcome pop-up: visitors submit their email and instantly receive their welcome voucher and curated WeVino Wine Guide PDF in their inbox.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 mb-6">
               
-              {/* 1. Toggle activare */}
               <div className="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-100 flex items-center justify-between">
                 <div>
-                  <span className="text-xs font-black text-slate-900 uppercase tracking-wide block mb-1">Status Pop-up pe Site</span>
+                  <span className="text-xs font-black text-slate-900 uppercase tracking-wide block mb-1">Pop-up Status on Storefront</span>
                   <p className="text-xs text-slate-500">
-                    {popupConfig.enabled ? 'Pop-up-ul este ACTIV pentru toți vizitatorii' : 'Pop-up-ul este DEZACTIVAT'}
+                    {popupConfig.enabled ? 'Pop-up is ACTIVE for all new visitors' : 'Pop-up is DISABLED'}
                   </p>
                 </div>
                 <button
@@ -1523,10 +1515,9 @@ export default function AdminSettingsPage() {
                 </button>
               </div>
 
-              {/* 2. Dropdown Cupon */}
               <div className="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-100 flex flex-col justify-center">
                 <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest block mb-2">
-                  Cupon Reducere Trimis pe Email
+                  Welcome Coupon Sent via Email
                 </label>
                 <select
                   value={popupConfig.coupon_code}
@@ -1536,23 +1527,22 @@ export default function AdminSettingsPage() {
                   {availableCoupons.length > 0 ? (
                     availableCoupons.map((c) => (
                       <option key={c.code} value={c.code}>
-                        {c.code} ({c.type === 'percentage' ? `-${c.value}%` : `-${c.value} RON`})
+                        {c.code} ({c.type === 'percentage' ? `-${c.value}%` : `-${c.value} EUR`})
                       </option>
                     ))
                   ) : (
-                    <option value="PRIMERA5">PRIMERA5 (-5%)</option>
+                    <option value="WEVINO5">WEVINO5 (-5%)</option>
                   )}
                 </select>
               </div>
 
-              {/* 3. Fișier PDF Ghid Culinar */}
               <div className="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-100 md:col-span-2 space-y-3">
                 <div>
                   <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest block mb-1">
-                    Ghid de Rețete Culinare (Fișier PDF Trimis pe Email)
+                    Curated Wine List / Pairing Guide (PDF)
                   </label>
                   <p className="text-xs text-slate-500">
-                    Fișierul PDF pe care îl va primi automat fiecare vizitator care își introduce adresa de email în pop-up.
+                    The PDF attachment automatically linked to subscribers upon welcome signup.
                   </p>
                 </div>
 
@@ -1565,14 +1555,14 @@ export default function AdminSettingsPage() {
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-black text-slate-900 truncate">
-                            {popupConfig.pdf_name || popupConfig.pdf_url.split('/').pop() || 'Ghid-Uleiuri-Primera.pdf'}
+                            {popupConfig.pdf_name || popupConfig.pdf_url.split('/').pop() || 'WeVino-Carte-des-Vins.pdf'}
                           </span>
                           <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                            <Check size={11} /> Activ
+                            <Check size={11} /> Active
                           </span>
                         </div>
                         <p className="text-[11px] text-slate-400 mt-0.5">
-                          Pregătit pentru descărcare și trimitere pe email la înscriere
+                          Ready for download and welcome email delivery
                         </p>
                       </div>
                     </div>
@@ -1585,7 +1575,7 @@ export default function AdminSettingsPage() {
                         className="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer"
                       >
                         <ExternalLink size={13} />
-                        <span>Previzualizează</span>
+                        <span>Preview</span>
                       </a>
                       <button
                         type="button"
@@ -1593,7 +1583,7 @@ export default function AdminSettingsPage() {
                         className="inline-flex items-center gap-1 text-red-500 hover:text-red-700 hover:bg-red-50 px-3 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
                       >
                         <Trash2 size={13} />
-                        <span>Șterge</span>
+                        <span>Remove</span>
                       </button>
                     </div>
                   </div>
@@ -1603,12 +1593,12 @@ export default function AdminSettingsPage() {
                       <UploadCloud size={24} />
                     </div>
                     <div>
-                      <p className="text-xs font-black text-slate-700 uppercase tracking-wider">Niciun fișier PDF asociat</p>
-                      <p className="text-xs text-slate-400 mt-0.5">Încarcă noul ghid culinar în format .pdf</p>
+                      <p className="text-xs font-black text-slate-700 uppercase tracking-wider">No PDF attached</p>
+                      <p className="text-xs text-slate-400 mt-0.5">Upload your wine guide in .pdf format</p>
                     </div>
-                    <label className="inline-flex items-center gap-2 bg-[#4A5D23] hover:bg-[#3d4c1c] text-white px-5 py-2.5 rounded-xl text-xs font-black cursor-pointer transition-all shadow-xs">
+                    <label className="inline-flex items-center gap-2 bg-[#5E1724] hover:bg-[#3D0E17] text-white px-5 py-2.5 rounded-xl text-xs font-black cursor-pointer transition-all shadow-xs">
                       <UploadCloud size={14} />
-                      <span>{uploadingPdf ? 'Se încarcă...' : 'Alege Fișier PDF'}</span>
+                      <span>{uploadingPdf ? 'Uploading...' : 'Choose PDF File'}</span>
                       <input
                         type="file"
                         accept="application/pdf"
@@ -1622,15 +1612,14 @@ export default function AdminSettingsPage() {
               </div>
             </div>
 
-            {/* Buton Salvare Pop-up */}
             <div className="pt-4 border-t border-slate-100 flex justify-end">
               <button
                 onClick={handleSavePopup}
                 disabled={popupSaving}
-                className="bg-[#4A5D23] hover:bg-[#3d4c1c] active:scale-98 text-white px-7 py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                className="bg-[#5E1724] hover:bg-[#3D0E17] active:scale-98 text-white px-7 py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer shadow-sm"
               >
                 {popupSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check size={16} />}
-                <span>Salvează Setările Pop-up</span>
+                <span>Save Pop-up Settings</span>
               </button>
             </div>
           </div>
@@ -1638,15 +1627,12 @@ export default function AdminSettingsPage() {
         </div>
       )}
 
-      {/* ═══════════════════════════════════════════════════════════
-          TAB 5: 🛡️ MENTENANȚĂ & GDPR (Maintenance & Compliance)
-      ════════════════════════════════════════════════════════════ */}
+      {/* TAB 5: MAINTENANCE & GDPR */}
       {activeTab === 'system' && (
         <div className="space-y-6 animate-in fade-in duration-200">
           
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
             
-            {/* 🛠️ Maintenance Mode Card */}
             <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between relative">
               {isMaintenance && (
                 <div className="absolute top-0 left-0 w-full h-1 bg-red-500 animate-pulse rounded-t-2xl sm:rounded-t-3xl" />
@@ -1661,20 +1647,19 @@ export default function AdminSettingsPage() {
                     onClick={handleToggle}
                     disabled={loading || saving}
                     className={`relative inline-flex h-7 w-14 items-center rounded-full transition-colors focus:outline-none cursor-pointer ${isMaintenance ? 'bg-red-500' : 'bg-slate-200'} disabled:opacity-50`}
-                    title={isMaintenance ? 'Dezactivează mentenanța' : 'Activează mentenanța'}
+                    title={isMaintenance ? 'Disable maintenance mode' : 'Enable maintenance mode'}
                   >
                     <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform shadow-xs ${isMaintenance ? 'translate-x-8' : 'translate-x-1'}`} />
                   </button>
                 </div>
                 
                 <div>
-                  <h2 className="text-lg sm:text-xl font-black text-slate-900 mb-1.5">Mod Mentenanță Magazin</h2>
+                  <h2 className="text-lg sm:text-xl font-black text-slate-900 mb-1.5">Storefront Maintenance Mode</h2>
                   <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                    Odată activat, vizitatorii văd pagina de numărătoare inversă. Administratorii pot debloca magazinul folosind parola secretă de bypass.
+                    Once enabled, visitors see the countdown page. Administrators can preview the live store using the secret bypass password.
                   </p>
                 </div>
                 
-                {/* Modern Date & Time Picker */}
                 <div className="pt-2 border-t border-slate-100">
                   <ModernMaintenanceDatePicker
                     value={endDate}
@@ -1686,36 +1671,35 @@ export default function AdminSettingsPage() {
               </div>
 
               <div className="flex items-center gap-2 text-xs sm:text-sm font-bold pt-4 mt-4 border-t border-slate-100">
-                <span className="text-slate-500">Status Magazin:</span> 
+                <span className="text-slate-500">Store Status:</span> 
                 {loading ? (
                   <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
                 ) : isMaintenance ? (
-                  <span className="text-red-500 font-black">● Mentenanță Activă</span>
+                  <span className="text-red-500 font-black">● Maintenance Active</span>
                 ) : (
-                  <span className="text-emerald-700 font-black">● Magazin Online Deschis</span>
+                  <span className="text-emerald-700 font-black">● Online Store Open</span>
                 )}
               </div>
             </div>
 
-            {/* 🔑 Parolă Bypass Mentenanță Card */}
             <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
               <div>
                 <div className="w-11 h-11 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center shadow-xs mb-4">
                   <KeyRound size={22} />
                 </div>
-                <h2 className="text-lg sm:text-xl font-black text-slate-900 mb-1.5">Parolă Bypass Mentenanță</h2>
+                <h2 className="text-lg sm:text-xl font-black text-slate-900 mb-1.5">Maintenance Bypass Password</h2>
                 <p className="text-xs sm:text-sm text-slate-500 leading-relaxed mb-6">
-                  Setează o parolă secretă care permite echipei tale să acceseze magazinul în timp ce acesta este închis pentru public.
+                  Set a secret password allowing team members to unlock the store while it is offline for maintenance.
                 </p>
 
                 <div className="space-y-3 mb-6">
                   <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest block">
-                    Parolă Nouă Secretă
+                    New Secret Password
                   </label>
                   <div className="flex items-center gap-2">
                     <input
                       type="password"
-                      placeholder="Introdu noua parolă..."
+                      placeholder="Enter new password..."
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:border-amber-500 w-full"
@@ -1726,14 +1710,13 @@ export default function AdminSettingsPage() {
                       className="bg-slate-900 hover:bg-slate-800 text-white px-5 py-3 rounded-xl font-black text-xs uppercase tracking-widest active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer shadow-sm shrink-0"
                     >
                       {pwdSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check size={14} />}
-                      <span>Setează</span>
+                      <span>Set Password</span>
                     </button>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* 🍪 Banner Consimțământ Cookie (GDPR) Card */}
             <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between lg:col-span-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                 <div className="flex items-center gap-3">
@@ -1742,10 +1725,10 @@ export default function AdminSettingsPage() {
                   </div>
                   <div>
                     <h2 className="text-lg sm:text-xl font-black text-slate-900 leading-tight">
-                      Banner Consimțământ Cookie (GDPR)
+                      GDPR Cookie Consent Banner
                     </h2>
                     <p className="text-xs text-slate-500 font-medium">
-                      Control afișare notificare de confidențialitate pe site conform normelor europene
+                      Control visibility of the EU privacy consent modal for storefront visitors
                     </p>
                   </div>
                 </div>
@@ -1756,7 +1739,7 @@ export default function AdminSettingsPage() {
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
                       : 'bg-slate-100 text-slate-600 border-slate-200'
                   }`}>
-                    {cookieConsentEnabled ? '● ACTIV PE SITE' : '○ DEZACTIVAT'}
+                    {cookieConsentEnabled ? '● ACTIVE ON SITE' : '○ DISABLED'}
                   </span>
 
                   <button
@@ -1777,7 +1760,7 @@ export default function AdminSettingsPage() {
               </div>
 
               <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                Stabilește dacă vizitatorii noi vor vedea fereastra modală de consimțământ cookie la prima intrare pe site.
+                Determines whether first-time visitors are prompted with the cookie preference dialog on arrival.
               </p>
             </div>
 
@@ -1786,45 +1769,41 @@ export default function AdminSettingsPage() {
         </div>
       )}
 
-      {/* ═══════════════════════════════════════════════════════════
-          TAB 6: 🔐 ACCES & SECURITATE (Admin Access & Security)
-      ════════════════════════════════════════════════════════════ */}
+      {/* TAB 6: ACCESS & SECURITY */}
       {activeTab === 'access' && (
         <div className="space-y-6 animate-in fade-in duration-200">
           
-          {/* Security Banner */}
           <div className="bg-gradient-to-r from-purple-50 via-slate-50 to-indigo-50/60 border border-purple-200/80 rounded-2xl p-4 sm:p-5 flex items-start gap-3.5 shadow-2xs">
             <div className="w-10 h-10 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0 mt-0.5">
               <KeyRound size={20} />
             </div>
             <div className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-              <p className="font-black text-slate-900 mb-0.5">Acces Dedicat & Securitate Maximă Magazin</p>
+              <p className="font-black text-slate-900 mb-0.5">Dedicated Admin Access &amp; Hardened Security</p>
               <p className="text-slate-600 font-medium">
-                Sistemul este configurat conform cerințelor: accesul în panoul de administrare este acordat exclusiv contului unic de administrator <strong className="text-slate-900">office@primeratop.ro</strong>. Toate parolele sunt securizate prin criptare industrială direct în baza de date Supabase Auth (fără text clar, fără autentificări externe Google inutile).
+                Authorization is enforced against the strict allowlist in Supabase (<strong className="text-slate-900">admin_users</strong>). All credentials are encrypted natively in Supabase Auth.
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-            {/* Card 0: Email Notificări (12 cols on desktop) - FIRST for visibility */}
-            <div className="lg:col-span-12 bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-[#4A5D23]/30 shadow-xs flex flex-col justify-between space-y-6 ring-1 ring-[#4A5D23]/10">
+            <div className="lg:col-span-12 bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-[#5E1724]/30 shadow-xs flex flex-col justify-between space-y-6 ring-1 ring-[#5E1724]/10">
               <div>
                 <div className="flex items-center justify-between gap-3 mb-5">
                   <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-[#4A5D23]/10 text-[#4A5D23] flex items-center justify-center shadow-xs shrink-0">
+                    <div className="w-11 h-11 rounded-2xl bg-[#5E1724]/10 text-[#5E1724] flex items-center justify-center shadow-xs shrink-0">
                       <ExternalLink size={22} />
                     </div>
                     <div>
                       <h2 className="text-base sm:text-lg font-black text-slate-900 leading-tight">
-                        Email pentru Notificări (Contact &amp; Comenzi)
+                        Notification Email (Contact &amp; Orders)
                       </h2>
-                      <p className="text-xs text-slate-500 font-medium">Toate notificările pentru comenzi noi și mesaje de contact vor fi trimise la adresa specificată mai jos.</p>
+                      <p className="text-xs text-slate-500 font-medium">All new order alerts and contact form inquiries are routed to the address below.</p>
                     </div>
                   </div>
                   {notificationEmailLastSaved && (
                     <span className="text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full border border-emerald-200/60 shrink-0 whitespace-nowrap">
-                      Salvat la {notificationEmailLastSaved}
+                      Saved at {notificationEmailLastSaved}
                     </span>
                   )}
                 </div>
@@ -1832,30 +1811,30 @@ export default function AdminSettingsPage() {
                 <div className="bg-slate-50/80 rounded-2xl p-4 sm:p-6 border border-slate-200/80 space-y-4">
                   <div className="space-y-1.5">
                     <label className="text-xs font-black uppercase tracking-wider text-slate-700">
-                      Adresă de Email Destinație
+                      Recipient Email Address
                     </label>
                     <input
                       type="email"
                       value={notificationEmail}
                       onChange={(e) => setNotificationEmail(e.target.value)}
-                      placeholder="Introdu adresa de email (ex. office@primeratop.ro)"
-                      className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-[#4A5D23] focus:ring-2 focus:ring-[#4A5D23]/10 transition-all"
+                      placeholder="Enter notification email address"
+                      className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-[#5E1724] focus:ring-2 focus:ring-[#5E1724]/10 transition-all"
                     />
                   </div>
                   <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
                     <p className="text-[11px] text-slate-500 font-medium">
-                      Notificările vor ajunge în căsuța de Inbox (sau Spam, verificați și acolo).
+                      Delivered via Resend directly to your inbox.
                     </p>
                     <button
                       type="button"
                       onClick={handleSaveNotificationEmail}
                       disabled={notificationEmailSaving || !notificationEmail}
-                      className="w-full sm:w-auto bg-[#4A5D23] hover:bg-[#3d4d1d] active:scale-98 text-white px-6 py-3 rounded-xl font-black text-xs uppercase tracking-wider transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-[#4A5D23]/20 shrink-0"
+                      className="w-full sm:w-auto bg-[#5E1724] hover:bg-[#3d4d1d] active:scale-98 text-white px-6 py-3 rounded-xl font-black text-xs uppercase tracking-wider transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-[#5E1724]/20 shrink-0"
                     >
                       {notificationEmailSaving ? (
-                        <><Loader2 className="w-4 h-4 animate-spin" /><span>Se actualizează...</span></>
+                        <><Loader2 className="w-4 h-4 animate-spin" /><span>Updating...</span></>
                       ) : (
-                        <><Check size={16} /><span>Actualizează Email</span></>
+                        <><Check size={16} /><span>Update Email</span></>
                       )}
                     </button>
                   </div>
@@ -1863,82 +1842,78 @@ export default function AdminSettingsPage() {
               </div>
             </div>
 
-            {/* Card 1: Cine are Acces la Magazin (5 cols on desktop) */}
             <div className="lg:col-span-5 bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-6">
               <div>
                 <div className="flex items-center justify-between gap-3 mb-5">
                   <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-[#4A5D23]/10 text-[#4A5D23] flex items-center justify-center shadow-xs shrink-0 border border-[#4A5D23]/20">
+                    <div className="w-11 h-11 rounded-2xl bg-[#5E1724]/10 text-[#5E1724] flex items-center justify-center shadow-xs shrink-0 border border-[#5E1724]/20">
                       <UserCheck size={22} />
                     </div>
                     <div>
                       <h2 className="text-base sm:text-lg font-black text-slate-900 leading-tight">
-                        Cine are Acces
+                        Authorized Access
                       </h2>
-                      <p className="text-xs text-slate-400 font-bold">Administrator Unic Magazin</p>
+                      <p className="text-xs text-slate-400 font-bold">Store Superadmin Account</p>
                     </div>
                   </div>
                   <span className="text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full border border-emerald-200/60">
-                    1 Activ
+                    1 Active
                   </span>
                 </div>
 
-                {/* Administrator Profile Card */}
                 <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 space-y-3.5">
                   <div className="flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#4A5D23] to-[#2d3a14] text-white flex items-center justify-center font-black text-sm tracking-wider shadow-sm shrink-0 border border-[#C9A875]/40">
-                      PT
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#5E1724] to-[#3D0E17] text-white flex items-center justify-center font-black text-sm tracking-wider shadow-sm shrink-0 border border-[#C8A253]/40">
+                      WV
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-black text-slate-900 truncate">Administrator Primera</span>
+                        <span className="text-sm font-black text-slate-900 truncate">WeVino Administrator</span>
                         <span className="text-[10px] font-black uppercase tracking-wider bg-purple-100 text-purple-800 px-2 py-0.5 rounded-md shrink-0">
                           Superadmin
                         </span>
                       </div>
-                      <p className="text-xs font-bold text-[#4A5D23] truncate">office@primeratop.ro</p>
+                      <p className="text-xs font-bold text-[#5E1724] truncate">{notificationEmail}</p>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/70 text-[11px]">
                     <div className="bg-white p-2.5 rounded-xl border border-slate-200/60">
-                      <span className="text-slate-400 font-bold block uppercase text-[9px] tracking-wider">Permisiuni</span>
-                      <span className="font-black text-slate-800">Acces Total (Root)</span>
+                      <span className="text-slate-400 font-bold block uppercase text-[9px] tracking-wider">Permissions</span>
+                      <span className="font-black text-slate-800">Full Access (Root)</span>
                     </div>
                     <div className="bg-white p-2.5 rounded-xl border border-slate-200/60">
-                      <span className="text-slate-400 font-bold block uppercase text-[9px] tracking-wider">Stare Cont</span>
+                      <span className="text-slate-400 font-bold block uppercase text-[9px] tracking-wider">Status</span>
                       <span className="font-black text-emerald-700 flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        Activ & Securizat
+                        Active &amp; Secured
                       </span>
                     </div>
                   </div>
                 </div>
 
-                {/* Security Guarantees List */}
                 <div className="mt-5 space-y-2.5 text-xs text-slate-600 font-medium">
                   <div className="flex items-start gap-2">
-                    <ShieldCheck size={16} className="text-[#4A5D23] shrink-0 mt-0.5" />
-                    <span><strong>Autentificare Directă:</strong> Email și parolă privată fără confirmare pe email sau redirecționări externe.</span>
+                    <ShieldCheck size={16} className="text-[#5E1724] shrink-0 mt-0.5" />
+                    <span><strong>Direct Auth:</strong> Private email and password sign-in with signed HMAC sessions.</span>
                   </div>
                   <div className="flex items-start gap-2">
-                    <ShieldCheck size={16} className="text-[#4A5D23] shrink-0 mt-0.5" />
-                    <span><strong>Fără alte conturi:</strong> Sistemul refuză orice încercare de conectare din partea altor adrese neautorizate.</span>
+                    <ShieldCheck size={16} className="text-[#5E1724] shrink-0 mt-0.5" />
+                    <span><strong>Strict Allowlist:</strong> Unauthorized login attempts are rejected immediately.</span>
                   </div>
                   <div className="flex items-start gap-2">
-                    <ShieldCheck size={16} className="text-[#4A5D23] shrink-0 mt-0.5" />
-                    <span><strong>Criptare Bază de Date:</strong> Parolele sunt protejate cu hash-uri criptografice native Supabase.</span>
+                    <ShieldCheck size={16} className="text-[#5E1724] shrink-0 mt-0.5" />
+                    <span><strong>Native Encryption:</strong> Passwords protected with Supabase Auth cryptographic hashing.</span>
                   </div>
                 </div>
               </div>
 
               <div className="pt-4 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between">
-                <span>Modificările se aplică instantaneu</span>
-                <span className="font-mono text-[10px]">Primera Top Engine</span>
+                <span>Changes take effect immediately</span>
+                <span className="font-mono text-[10px]">WeVino Cellar Engine</span>
               </div>
             </div>
 
-            {/* Card 2: Schimbare Parolă Administrator (7 cols on desktop) */}
             <div className="lg:col-span-7 bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-6">
               <div>
                 <div className="flex items-center justify-between gap-3 mb-5">
@@ -1948,37 +1923,36 @@ export default function AdminSettingsPage() {
                     </div>
                     <div>
                       <h2 className="text-base sm:text-lg font-black text-slate-900 leading-tight">
-                        Schimbare Parolă Administrator
+                        Change Admin Password
                       </h2>
-                      <p className="text-xs text-slate-500 font-medium">Actualizează parola pentru <strong className="text-slate-800">office@primeratop.ro</strong></p>
+                      <p className="text-xs text-slate-500 font-medium">Update the password for your currently signed-in admin account</p>
                     </div>
                   </div>
                 </div>
 
-                {/* Password Update Form */}
                 <div className="bg-slate-50/80 rounded-2xl p-4 sm:p-6 border border-slate-200/80 space-y-4">
                   <div className="space-y-4">
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
                         <label className="text-xs font-black uppercase tracking-wider text-slate-700">
-                          Noua Parolă de Acces
+                          New Access Password
                         </label>
-                        <span className="text-[11px] font-bold text-slate-400">Minim 6 caractere</span>
+                        <span className="text-[11px] font-bold text-slate-400">Minimum 8 characters</span>
                       </div>
                       <div className="relative">
                         <input
                           type={showAdminPassword ? 'text' : 'password'}
                           value={newAdminPassword}
                           onChange={(e) => setNewAdminPassword(e.target.value)}
-                          placeholder="Introdu noua parolă..."
-                          className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-[#4A5D23] focus:ring-2 focus:ring-[#4A5D23]/10 pr-11 transition-all"
+                          placeholder="Enter new password..."
+                          className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-[#5E1724] focus:ring-2 focus:ring-[#5E1724]/10 pr-11 transition-all"
                         />
                         <button
                           type="button"
                           onClick={() => setShowAdminPassword(!showAdminPassword)}
                           className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1 cursor-pointer"
                           tabIndex={-1}
-                          title={showAdminPassword ? 'Ascunde parola' : 'Arată parola'}
+                          title={showAdminPassword ? 'Hide password' : 'Show password'}
                         >
                           {showAdminPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                         </button>
@@ -1987,37 +1961,37 @@ export default function AdminSettingsPage() {
 
                     <div className="space-y-1.5">
                       <label className="text-xs font-black uppercase tracking-wider text-slate-700 block">
-                        Confirmă Noua Parolă
+                        Confirm New Password
                       </label>
                       <input
                         type={showAdminPassword ? 'text' : 'password'}
                         value={confirmAdminPassword}
                         onChange={(e) => setConfirmAdminPassword(e.target.value)}
-                        placeholder="Reintrodu noua parolă..."
-                        className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-[#4A5D23] focus:ring-2 focus:ring-[#4A5D23]/10 transition-all"
+                        placeholder="Re-enter new password..."
+                        className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-[#5E1724] focus:ring-2 focus:ring-[#5E1724]/10 transition-all"
                       />
                     </div>
                   </div>
 
                   <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
                     <p className="text-[11px] text-slate-500 font-medium">
-                      Parola se actualizează direct în Supabase Auth fără timpi de așteptare.
+                      Password is updated directly in Supabase Auth with zero downtime.
                     </p>
                     <button
                       type="button"
                       onClick={handleUpdateAdminPassword}
                       disabled={adminPasswordSaving || !newAdminPassword}
-                      className="w-full sm:w-auto bg-[#4A5D23] hover:bg-[#3d4d1d] active:scale-98 text-white px-6 py-3 rounded-xl font-black text-xs uppercase tracking-wider transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-[#4A5D23]/20 shrink-0"
+                      className="w-full sm:w-auto bg-[#5E1724] hover:bg-[#3d4d1d] active:scale-98 text-white px-6 py-3 rounded-xl font-black text-xs uppercase tracking-wider transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-[#5E1724]/20 shrink-0"
                     >
                       {adminPasswordSaving ? (
                         <>
                           <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Se actualizează...</span>
+                          <span>Updating...</span>
                         </>
                       ) : (
                         <>
                           <Check size={16} />
-                          <span>Actualizează Parola</span>
+                          <span>Update Password</span>
                         </>
                       )}
                     </button>
@@ -2028,7 +2002,7 @@ export default function AdminSettingsPage() {
               <div className="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3.5 text-xs text-amber-900 flex items-start gap-2.5">
                 <ShieldAlert size={16} className="text-amber-700 shrink-0 mt-0.5" />
                 <span className="leading-relaxed font-medium">
-                  <strong>Recomandare de Securitate:</strong> Folosiți o parolă formată din litere mari, mici, cifre și caractere speciale pentru a garanta protecția completă a panoului de comandă Primera Top.
+                  <strong>Security Tip:</strong> Use a strong passphrase combining uppercase/lowercase letters, digits, and symbols to protect the WeVino admin console.
                 </span>
               </div>
             </div>
@@ -2038,16 +2012,16 @@ export default function AdminSettingsPage() {
         </div>
       )}
 
-      {/* ⚠️ Maintenance Confirmation Modal */}
+      {/* Maintenance Confirmation Modal */}
       {showMaintenanceModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white rounded-2xl sm:rounded-3xl w-full max-w-md overflow-hidden shadow-2xl p-5 sm:p-6 animate-in zoom-in-95 duration-200">
             <div className="w-12 h-12 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center mb-4">
               <AlertTriangle size={24} />
             </div>
-            <h3 className="text-lg font-black text-slate-900">Activezi Modul Mentenanță?</h3>
+            <h3 className="text-lg font-black text-slate-900">Enable Maintenance Mode?</h3>
             <p className="text-xs sm:text-sm text-slate-500 mt-2 leading-relaxed">
-              ATENȚIE: Vizitatorii nu vor mai putea accesa magazinul online și vor vedea pagina de mentenanță. Tu vei avea în continuare acces în panoul de administrare.
+              WARNING: Visitors will no longer be able to browse the storefront and will see the maintenance screen. Administrators retain full dashboard access.
             </p>
             <div className="mt-6 flex flex-col sm:flex-row items-center gap-2.5 sm:gap-3">
               <button
@@ -2056,7 +2030,7 @@ export default function AdminSettingsPage() {
                 disabled={saving}
                 className="w-full sm:flex-1 py-3 px-4 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-50 cursor-pointer"
               >
-                Anulează
+                Cancel
               </button>
               <button
                 type="button"
@@ -2065,7 +2039,7 @@ export default function AdminSettingsPage() {
                 className="w-full sm:flex-1 py-3 px-4 rounded-xl bg-red-600 text-white text-xs sm:text-sm font-black hover:bg-red-700 active:scale-98 transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer shadow-sm"
               >
                 {saving ? <Loader2 size={16} className="animate-spin" /> : <AlertTriangle size={16} />}
-                Activează Acum
+                Enable Now
               </button>
             </div>
           </div>
@@ -2082,8 +2056,8 @@ export default function AdminSettingsPage() {
                   <Edit2 size={18} />
                 </div>
                 <div>
-                  <h3 className="text-base font-black text-slate-900">Editează Tarife</h3>
-                  <p className="text-xs text-slate-500 font-medium">Țara: {COUNTRY_NAMES[editingCountry] || editingCountry}</p>
+                  <h3 className="text-base font-black text-slate-900">Edit Shipping Rates</h3>
+                  <p className="text-xs text-slate-500 font-medium">Country: {COUNTRY_NAMES[editingCountry] || editingCountry}</p>
                 </div>
               </div>
               <button onClick={() => setEditingCountry(null)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 rounded-xl transition-colors">
@@ -2093,12 +2067,12 @@ export default function AdminSettingsPage() {
             
             <div className="p-6 overflow-y-auto space-y-4 flex-1">
               {editCountryRates.length === 0 && (
-                <div className="text-center py-6 text-slate-400 text-sm">Nu există tarife setate. Apasă "Adaugă treaptă".</div>
+                <div className="text-center py-6 text-slate-400 text-sm">No rates configured yet. Click &quot;Add Tier&quot;.</div>
               )}
               {editCountryRates.map((rate, idx) => (
                 <div key={rate.id || `new-${idx}`} className="flex items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
                   <div className="flex-1">
-                    <label className="block text-[10px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Greutate maximă (kg)</label>
+                    <label className="block text-[10px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Max Weight (kg)</label>
                     <input 
                       type="number" 
                       step="0.1" 
@@ -2112,13 +2086,14 @@ export default function AdminSettingsPage() {
                     />
                   </div>
                   <div className="flex-1">
-                    <label className="block text-[10px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Preț (RON)</label>
+                    <label className="block text-[10px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Rate (EUR)</label>
                     <input 
                       type="number" 
                       step="0.01" 
-                      value={rate.price_ron}
+                      value={rate.price_eur ?? rate.price_ron}
                       onChange={e => {
                         const newRates = [...editCountryRates];
+                        newRates[idx].price_eur = e.target.value;
                         newRates[idx].price_ron = e.target.value;
                         setEditCountryRates(newRates);
                       }}
@@ -2143,7 +2118,7 @@ export default function AdminSettingsPage() {
                 className="w-full py-3 rounded-xl border border-dashed border-slate-300 text-slate-500 text-sm font-bold flex items-center justify-center gap-2 hover:bg-slate-50 hover:text-slate-700 hover:border-slate-400 transition-all cursor-pointer"
               >
                 <Plus size={16} />
-                Adaugă Treaptă Nouă
+                Add Weight Tier
               </button>
             </div>
 
@@ -2153,7 +2128,7 @@ export default function AdminSettingsPage() {
                 onClick={() => setEditingCountry(null)}
                 className="flex-1 py-3 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
               >
-                Anulează
+                Cancel
               </button>
               <button
                 type="button"
@@ -2162,7 +2137,7 @@ export default function AdminSettingsPage() {
                 className="flex-1 py-3 rounded-xl bg-indigo-600 text-white text-sm font-black hover:bg-indigo-700 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer shadow-sm"
               >
                 {savingRates ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                {savingRates ? 'Se salvează...' : 'Salvează Modificări'}
+                {savingRates ? 'Saving...' : 'Save Changes'}
               </button>
             </div>
           </div>

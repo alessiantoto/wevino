@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useLocale } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { useWeVinoStore, buildWhatsAppUrl } from "@/store/useWeVinoStore";
-import { generateOrderInvoicePdf } from "@/lib/invoice-pdf";
 import {
   Wine,
   Package,
@@ -13,7 +12,7 @@ import {
   Search,
   Send,
   CheckCircle2,
-  MessageCircle,
+  Mail,
   ArrowLeft,
   Gift,
   Trash2,
@@ -36,6 +35,17 @@ interface LocalOrderHistoryEntry {
   isGift?: boolean;
   requestOwc?: boolean;
   country?: string;
+  couponCode?: string | null;
+  couponFreeShipping?: boolean;
+  subtotalIncl?: number;
+  subtotalExcl?: number;
+  discountIncl?: number;
+  discountExcl?: number;
+  shippingIncl?: number;
+  shippingExcl?: number;
+  totalExcl?: number;
+  vatAmount?: number;
+  totalIncl?: number;
 }
 
 const ORDER_HISTORY_STORAGE_KEY = "wevino-order-history";
@@ -77,7 +87,7 @@ const COPY: Record<
     messagePh: string;
     submitBtn: string;
     submittingBtn: string;
-    whatsappBtn: string;
+    contactLinkBtn: string;
     successTitle: string;
     successDesc: string;
     sendAnother: string;
@@ -85,7 +95,6 @@ const COPY: Record<
     errEmail: string;
     errSend: string;
     errNetwork: string;
-    waDefaultMsg: (ref: string) => string;
   }
 > = {
   fr: {
@@ -93,7 +102,7 @@ const COPY: Record<
     eyebrow: "ESPACE CLIENT · SUIVI DE COMMANDE",
     pageTitle: "Mes Commandes",
     pageSubtitle:
-      "Retrouvez vos commandes passées depuis cet appareil ou contactez directement Jurgen De Weghe pour suivre ou modifier une commande.",
+      "Retrouvez vos commandes passées depuis cet appareil ou contactez l'équipe WeVino pour suivre ou modifier une commande.",
     section1Title: "Commandes récentes sur cet appareil",
     section1Sub: "Historique local enregistré sans données personnelles sensibles.",
     clearHistory: "Effacer l'historique",
@@ -115,7 +124,7 @@ const COPY: Record<
     downloadingBtn: "Génération...",
     section2Title: "Suivre ou modifier une commande",
     section2Sub:
-      "Envoyez une demande directe à Jurgen De Weghe (référence WV-... et adresse e-mail de commande).",
+      "Envoyez une demande à l'équipe WeVino (référence WV-... et adresse e-mail de commande).",
     refLabel: "Référence de commande *",
     refPh: "WV-2026-1234",
     nameLabel: "Votre nom (optionnel)",
@@ -125,26 +134,24 @@ const COPY: Record<
     messageLabel: "Votre demande ou question *",
     messagePh:
       "Ex : connaître l'état d'avancement, convenir d'un créneau de retrait, modifier l'adresse...",
-    submitBtn: "Envoyer à Jurgen",
+    submitBtn: "Envoyer la demande",
     submittingBtn: "Envoi en cours...",
-    whatsappBtn: "Suivi rapide via WhatsApp",
-    successTitle: "Demande transmise à Jurgen De Weghe",
+    contactLinkBtn: "Autre question ? Via notre formulaire de contact",
+    successTitle: "Demande transmise à WeVino",
     successDesc:
-      "Merci. Jurgen vérifiera votre référence et vous répondra très rapidement par e-mail ou téléphone.",
+      "Merci. Notre équipe vérifiera votre référence et vous répondra très rapidement par e-mail.",
     sendAnother: "Envoyer une autre demande",
     errMissing: "Veuillez indiquer votre référence WV-..., votre e-mail et votre message.",
     errEmail: "Veuillez saisir une adresse e-mail valide.",
-    errSend: "Erreur lors de l'envoi. Veuillez réessayer ou utiliser WhatsApp.",
+    errSend: "Erreur lors de l'envoi. Veuillez réessayer ou utiliser notre formulaire de contact.",
     errNetwork: "Erreur réseau. Veuillez réessayer.",
-    waDefaultMsg: (ref) =>
-      `Bonjour Jurgen, je souhaite des informations concernant ma commande ${ref || "WV-..."}.`,
   },
   nl: {
     backShop: "Terug naar wijnlijst",
     eyebrow: "KLANTENRUIMTE · BESTELOPVOLGING",
     pageTitle: "Mijn Bestellingen",
     pageSubtitle:
-      "Bekijk uw recente bestellingen op dit apparaat of neem rechtstreeks contact op met Jurgen De Weghe om een bestelling te volgen of te wijzigen.",
+      "Bekijk uw recente bestellingen op dit apparaat of neem contact op met het WeVino-team om een bestelling te volgen of te wijzigen.",
     section1Title: "Recente bestellingen op dit apparaat",
     section1Sub: "Lokaal overzicht opgeslagen zonder gevoelige persoonsgegevens.",
     clearHistory: "Geschiedenis wissen",
@@ -166,7 +173,7 @@ const COPY: Record<
     downloadingBtn: "Aanmaken...",
     section2Title: "Een bestelling volgen of wijzigen",
     section2Sub:
-      "Stuur een rechtstreeks bericht naar Jurgen De Weghe (met uw referentie WV-... en e-mailadres).",
+      "Stuur een bericht naar het WeVino-team (met uw referentie WV-... en e-mailadres).",
     refLabel: "Bestelreferentie *",
     refPh: "WV-2026-1234",
     nameLabel: "Uw naam (optioneel)",
@@ -176,26 +183,24 @@ const COPY: Record<
     messageLabel: "Uw vraag of verzoek *",
     messagePh:
       "Bv. status van mijn bestelling opvragen, afhaalmoment afspreken, adres wijzigen...",
-    submitBtn: "Verstuur naar Jurgen",
+    submitBtn: "Aanvraag versturen",
     submittingBtn: "Verzenden...",
-    whatsappBtn: "Snel opvolgen via WhatsApp",
-    successTitle: "Bericht verzonden naar Jurgen De Weghe",
+    contactLinkBtn: "Andere vraag? Via ons contactformulier",
+    successTitle: "Bericht verzonden naar WeVino",
     successDesc:
-      "Bedankt. Jurgen bekijkt uw referentie en antwoordt u zo spoedig mogelijk per e-mail of telefoon.",
+      "Bedankt. Ons team bekijkt uw referentie en antwoordt u zo spoedig mogelijk per e-mail.",
     sendAnother: "Nog een bericht sturen",
     errMissing: "Vul uw referentie WV-..., e-mailadres en bericht in.",
     errEmail: "Vul een geldig e-mailadres in.",
-    errSend: "Fout bij het verzenden. Probeer opnieuw of gebruik WhatsApp.",
+    errSend: "Fout bij het verzenden. Probeer opnieuw of gebruik ons contactformulier.",
     errNetwork: "Netwerkfout. Probeer het opnieuw.",
-    waDefaultMsg: (ref) =>
-      `Beste Jurgen, ik wens graag een update over mijn bestelling ${ref || "WV-..."}.`,
   },
   en: {
     backShop: "Back to wine list",
     eyebrow: "CLIENT PORTAL · ORDER TRACKING",
     pageTitle: "My Orders",
     pageSubtitle:
-      "View recent orders saved on this device or contact Jurgen De Weghe directly to track or update an order.",
+      "View recent orders saved on this device or contact the WeVino team to track or update an order.",
     section1Title: "Recent orders on this device",
     section1Sub: "Local receipt history stored without sensitive personal details.",
     clearHistory: "Clear history",
@@ -217,7 +222,7 @@ const COPY: Record<
     downloadingBtn: "Generating...",
     section2Title: "Track or update an order",
     section2Sub:
-      "Send a direct request to Jurgen De Weghe (with your WV-... reference and order email).",
+      "Send a request to the WeVino team (with your WV-... reference and order email).",
     refLabel: "Order reference *",
     refPh: "WV-2026-1234",
     nameLabel: "Your name (optional)",
@@ -227,26 +232,24 @@ const COPY: Record<
     messageLabel: "Your question or request *",
     messagePh:
       "E.g. check dispatch status, arrange a pickup slot, update delivery details...",
-    submitBtn: "Send to Jurgen",
+    submitBtn: "Send inquiry",
     submittingBtn: "Sending...",
-    whatsappBtn: "Quick check via WhatsApp",
-    successTitle: "Request sent to Jurgen De Weghe",
+    contactLinkBtn: "Another question? Use our contact form",
+    successTitle: "Request sent to WeVino",
     successDesc:
-      "Thank you. Jurgen will review your reference and get back to you promptly by email or phone.",
+      "Thank you. Our team will review your reference and get back to you promptly by email.",
     sendAnother: "Send another request",
     errMissing: "Please enter your WV-... reference, email address, and message.",
     errEmail: "Please enter a valid email address.",
-    errSend: "Failed to send request. Please try again or use WhatsApp.",
+    errSend: "Failed to send request. Please try again or use our contact form.",
     errNetwork: "Network error. Please try again.",
-    waDefaultMsg: (ref) =>
-      `Hello Jurgen, I would like an update regarding my WeVino order ${ref || "WV-..."}.`,
   },
   de: {
     backShop: "Zurück zum Katalog",
     eyebrow: "KUNDENBEREICH · BESTELLVERFOLGUNG",
     pageTitle: "Meine Bestellungen",
     pageSubtitle:
-      "Sehen Sie Ihre auf diesem Gerät gespeicherten Bestellungen ein oder kontaktieren Sie Jurgen De Weghe direkt, um eine Bestellung zu verfolgen oder zu ändern.",
+      "Sehen Sie Ihre auf diesem Gerät gespeicherten Bestellungen ein oder kontaktieren Sie das WeVino-Team, um eine Bestellung zu verfolgen oder zu ändern.",
     section1Title: "Letzte Bestellungen auf diesem Gerät",
     section1Sub: "Lokal gespeicherte Bestellhistorie ohne sensible personenbezogene Daten.",
     clearHistory: "Verlauf löschen",
@@ -268,7 +271,7 @@ const COPY: Record<
     downloadingBtn: "Wird erstellt...",
     section2Title: "Bestellung verfolgen oder ändern",
     section2Sub:
-      "Senden Sie eine direkte Anfrage an Jurgen De Weghe (mit Ihrer WV-... Referenz und Bestell-E-Mail).",
+      "Senden Sie eine Anfrage an das WeVino-Team (mit Ihrer WV-... Referenz und Bestell-E-Mail).",
     refLabel: "Bestellreferenz *",
     refPh: "WV-2026-1234",
     nameLabel: "Ihr Name (optional)",
@@ -278,24 +281,22 @@ const COPY: Record<
     messageLabel: "Ihre Anfrage oder Frage *",
     messagePh:
       "Z. B. Versandstatus abfragen, Abholtermin vereinbaren, Lieferadresse ändern...",
-    submitBtn: "An Jurgen senden",
+    submitBtn: "Anfrage senden",
     submittingBtn: "Wird gesendet...",
-    whatsappBtn: "Schnell-Check über WhatsApp",
-    successTitle: "Anfrage an Jurgen De Weghe gesendet",
+    contactLinkBtn: "Weitere Frage? Zum Kontaktformular",
+    successTitle: "Anfrage an WeVino gesendet",
     successDesc:
-      "Vielen Dank. Jurgen prüft Ihre Referenz und meldet sich zeitnah per E-Mail oder Telefon.",
+      "Vielen Dank. Unser Team prüft Ihre Referenz und meldet sich zeitnah per E-Mail.",
     sendAnother: "Weitere Anfrage senden",
     errMissing: "Bitte geben Sie Ihre WV-... Referenz, E-Mail-Adresse und Nachricht an.",
     errEmail: "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
-    errSend: "Fehler beim Senden. Bitte versuchen Sie es erneut oder nutzen Sie WhatsApp.",
+    errSend: "Fehler beim Senden. Bitte versuchen Sie es erneut oder nutzen Sie unser Kontaktformular.",
     errNetwork: "Netzwerkfehler. Bitte versuchen Sie es erneut.",
-    waDefaultMsg: (ref) =>
-      `Guten Tag Jurgen, ich hätte gerne ein Update zu meiner WeVino-Bestellung ${ref || "WV-..."}.`,
   },
 };
 
 export default function OrdersPage() {
-  const { lang } = useWeVinoStore();
+  const lang = useLocale();
   const activeLang: OrdersLang =
     (lang as string) === "de"
       ? "de"
@@ -362,6 +363,16 @@ export default function OrdersPage() {
     if (downloadingRef) return;
     setDownloadingRef(entry.orderRef);
     try {
+      const { generateOrderInvoicePdf } = await import("@/lib/invoice-pdf");
+      const fmtEur = (n?: number) =>
+        typeof n === "number" && Number.isFinite(n)
+          ? `€${n.toFixed(2).replace(".", ",")}`
+          : undefined;
+      const isExclMode = entry.vatMode === "excl";
+      const subVal = isExclMode ? entry.subtotalExcl : entry.subtotalIncl;
+      const discVal = isExclMode ? entry.discountExcl : entry.discountIncl;
+      const shipVal = isExclMode ? entry.shippingExcl : entry.shippingIncl;
+
       const pdfBytes = await generateOrderInvoicePdf({
         orderRef: entry.orderRef,
         lang: activeLang,
@@ -373,6 +384,20 @@ export default function OrdersPage() {
         country: entry.country || "BE",
         paymentMethod: entry.paymentMethod,
         vatMode: entry.vatMode,
+        subtotalFormatted: fmtEur(subVal),
+        discountFormatted:
+          typeof discVal === "number" && discVal > 0 ? `-${fmtEur(discVal)}` : undefined,
+        couponCode: entry.couponCode || undefined,
+        couponFreeShipping: entry.couponFreeShipping,
+        shippingFormatted:
+          typeof entry.shippingIncl === "number"
+            ? entry.shippingIncl === 0
+              ? "€0,00"
+              : fmtEur(shipVal)
+            : undefined,
+        totalExclFormatted: fmtEur(entry.totalExcl),
+        vatFormatted: fmtEur(entry.vatAmount),
+        totalInclEur: entry.totalIncl,
         totalFormatted: entry.totalFormatted,
         isGift: Boolean(entry.isGift),
         requestOwc: Boolean(entry.requestOwc),
@@ -432,10 +457,10 @@ export default function OrdersPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           type: "order-status",
-          lang: activeLang === "de" ? "en" : activeLang,
+          lang: activeLang,
           inquiryType: "order-status",
           company: cleanRef,
-          subject: `Suivi commande ${cleanRef}`,
+          subject: `Order tracking ${cleanRef}`,
           name: nameInput.trim() || cleanEmail.split("@")[0] || "Client",
           email: cleanEmail,
           message: `[Lang: ${activeLang.toUpperCase()}] [Ref: ${cleanRef}]\n${cleanMessage}`,
@@ -548,6 +573,11 @@ export default function OrdersPage() {
                               {t.owcBadge}
                             </span>
                           )}
+                          {entry.couponCode && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#176B4A]/10 border border-[#176B4A]/25 font-mono text-[11px] font-bold text-[#176B4A]">
+                              {entry.couponCode}
+                            </span>
+                          )}
                         </div>
                         <p className="flex items-center gap-1.5 text-xs text-[#5B4D50]">
                           <Clock className="w-3.5 h-3.5" />
@@ -557,7 +587,11 @@ export default function OrdersPage() {
 
                       <div className="text-right">
                         <p className="font-mono text-lg font-black text-[#5E1724]">
-                          {entry.totalFormatted}
+                          {entry.vatMode === "excl" &&
+                          typeof entry.totalExcl === "number" &&
+                          entry.totalExcl > 0
+                            ? `${entry.totalExcl.toFixed(2).replace(".", ",")} €`
+                            : entry.totalFormatted}
                         </p>
                         <p className="text-[11px] font-bold uppercase tracking-wider text-[#5B4D50]">
                           {entry.vatMode === "excl" ? t.vatExclTag : t.vatInclTag}
@@ -752,15 +786,13 @@ export default function OrdersPage() {
             )}
 
             <div className="pt-2 border-t border-[#5E1724]/10 text-center">
-              <a
-                href={buildWhatsAppUrl(t.waDefaultMsg(orderRefInput.trim()))}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                href="/contact"
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5E1724] hover:underline"
               >
-                <MessageCircle className="w-3.5 h-3.5" />
-                <span>{t.whatsappBtn}</span>
-              </a>
+                <Mail className="w-3.5 h-3.5" />
+                <span>{t.contactLinkBtn}</span>
+              </Link>
             </div>
           </div>
         </div>

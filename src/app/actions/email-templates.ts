@@ -6,21 +6,29 @@ import { isAdminAuthorized } from './admin-auth';
 export interface EmailTemplate {
   id: string;
   name: string;
-  subject_ro: string;
+  subject_fr: string;
+  subject_nl?: string;
   subject_en: string;
-  heading_ro: string;
+  subject_de?: string;
+  heading_fr: string;
+  heading_nl?: string;
   heading_en: string;
-  body_ro: string;
+  heading_de?: string;
+  body_fr: string;
+  body_nl?: string;
   body_en: string;
-  cta_ro: string;
+  body_de?: string;
+  cta_fr: string;
+  cta_nl?: string;
   cta_en: string;
+  cta_de?: string;
   updated_at?: string;
 }
 
-// Obține toate template-urile
+// Fetch all templates
 export async function getEmailTemplates(): Promise<EmailTemplate[]> {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const { data, error } = await supabaseAdmin
     .from('email_templates')
@@ -34,12 +42,10 @@ export async function getEmailTemplates(): Promise<EmailTemplate[]> {
   return data as EmailTemplate[];
 }
 
-// Obține un singur template
-export async function getEmailTemplate(id: string, bypassAuth = false): Promise<EmailTemplate | null> {
-  if (!bypassAuth) {
-    const isAuthorized = await isAdminAuthorized();
-    if (!isAuthorized) throw new Error('Neautorizat');
-  }
+// Fetch a single template (always enforces admin auth)
+export async function getEmailTemplate(id: string): Promise<EmailTemplate | null> {
+  const isAuthorized = await isAdminAuthorized();
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const { data, error } = await supabaseAdmin
     .from('email_templates')
@@ -54,10 +60,10 @@ export async function getEmailTemplate(id: string, bypassAuth = false): Promise<
   return data as EmailTemplate;
 }
 
-// Actualizează un template
+// Update a template
 export async function updateEmailTemplate(id: string, updates: Partial<EmailTemplate>) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const { data, error } = await supabaseAdmin
     .from('email_templates')

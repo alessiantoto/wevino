@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateWineListPdf } from "@/lib/wine-list-pdf";
 import { getShippingConfig } from "@/app/actions/shipping";
+import { getWeVinoWinesServer } from "@/lib/wevino-catalog";
+import { getWeVinoPublicConfig } from "@/lib/wevino-settings";
 import type { PdfOrderLang } from "@/lib/invoice-pdf";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -16,7 +19,12 @@ export async function GET(req: NextRequest) {
 
   const forceDownload = searchParams.get("download") === "1";
 
-  const shippingCfg = await getShippingConfig().catch(() => null);
+  const [shippingCfg, wines, businessCfg] = await Promise.all([
+    getShippingConfig().catch(() => null),
+    getWeVinoWinesServer().catch(() => undefined),
+    getWeVinoPublicConfig().catch(() => undefined),
+  ]);
+
   const { bytes, fileName } = await generateWineListPdf(
     lang,
     vatHighlight,
@@ -26,7 +34,9 @@ export async function GET(req: NextRequest) {
           freeShippingThresholdEur: shippingCfg.free_shipping_threshold_eur,
           ratesEur: shippingCfg.shipping_rates_eur,
         }
-      : undefined
+      : undefined,
+    wines,
+    businessCfg
   );
 
   const body = Buffer.from(bytes);
@@ -37,7 +47,7 @@ export async function GET(req: NextRequest) {
       "Content-Type": "application/pdf",
       "Content-Disposition": `${forceDownload ? "attachment" : "inline"}; filename="${fileName}"`,
       "X-Content-Type-Options": "nosniff",
-      "Cache-Control": "public, max-age=300",
+      "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
     },
   });
 }

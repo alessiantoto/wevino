@@ -13,15 +13,12 @@ import {
   Euro,
 } from 'lucide-react';
 import {
-  checkSamedayConnection,
-  checkPacketaConnection,
   getShippingConfig,
   saveShippingConfig,
   type ShippingPlatformConfig,
   type WeVinoCountryCode,
 } from '@/app/actions/shipping';
 import { formatFreeShippingAnnouncement } from '@/components/layout/AnnouncementBar';
-import { ShippingRatesTable } from '@/app/admin/components/ShippingRatesTable';
 import toast from 'react-hot-toast';
 
 const DEFAULT_CONFIG: ShippingPlatformConfig = {
@@ -47,11 +44,11 @@ const DEFAULT_CONFIG: ShippingPlatformConfig = {
 };
 
 const WEVINO_COUNTRIES: { code: WeVinoCountryCode; name: string }[] = [
-  { code: 'BE', name: 'Belgia' },
-  { code: 'NL', name: 'Olanda' },
-  { code: 'LU', name: 'Luxemburg' },
-  { code: 'DE', name: 'Germania' },
-  { code: 'FR', name: 'Franța' },
+  { code: 'BE', name: 'Belgium' },
+  { code: 'NL', name: 'Netherlands' },
+  { code: 'LU', name: 'Luxembourg' },
+  { code: 'DE', name: 'Germany' },
+  { code: 'FR', name: 'France' },
 ];
 
 const QUICK_THRESHOLDS = [150, 200, 250, 300, 350];
@@ -63,16 +60,6 @@ export default function ShippingPage() {
   const [configSaved, setConfigSaved] = useState(false);
   const [previewLang, setPreviewLang] = useState<'fr' | 'nl' | 'en' | 'de'>('fr');
 
-  const [legacyOpen, setLegacyOpen] = useState(false);
-  const [samedayStatus, setSamedayStatus] = useState<{
-    status: 'loading' | 'ok' | 'error';
-    message: string;
-  }>({ status: 'loading', message: 'Verificare conexiune...' });
-  const [packetaStatus, setPacketaStatus] = useState<{
-    status: 'loading' | 'ok' | 'error';
-    message: string;
-  }>({ status: 'loading', message: 'Verificare conexiune...' });
-
   useEffect(() => {
     let active = true;
     async function init() {
@@ -83,40 +70,6 @@ export default function ShippingPage() {
         }
       } finally {
         if (active) setIsLoadingConfig(false);
-      }
-
-      try {
-        const samedayRes = await checkSamedayConnection();
-        if (active) {
-          setSamedayStatus({
-            status: samedayRes.success ? 'ok' : 'error',
-            message: samedayRes.message,
-          });
-        }
-      } catch (e: any) {
-        if (active) {
-          setSamedayStatus({
-            status: 'error',
-            message: e?.message || 'Indisponibil',
-          });
-        }
-      }
-
-      try {
-        const packetaRes = await checkPacketaConnection();
-        if (active) {
-          setPacketaStatus({
-            status: packetaRes.success ? 'ok' : 'error',
-            message: packetaRes.message,
-          });
-        }
-      } catch (e: any) {
-        if (active) {
-          setPacketaStatus({
-            status: 'error',
-            message: e?.message || 'Indisponibil',
-          });
-        }
       }
     }
 
@@ -134,10 +87,10 @@ export default function ShippingPage() {
     if (res.success) {
       if (res.config) setConfig(res.config);
       setConfigSaved(true);
-      toast.success('Configurarea de livrare și bara de sus au fost salvate!');
+      toast.success('Shipping settings & top announcement bar saved!');
       setTimeout(() => setConfigSaved(false), 3000);
     } else {
-      toast.error('Eroare la salvare: ' + (res.message || 'Necunoscută'));
+      toast.error('Error saving: ' + (res.message || 'Unknown error'));
     }
   };
 
@@ -169,10 +122,10 @@ export default function ShippingPage() {
             <div className="w-12 h-12 bg-[#5E1724]/10 rounded-2xl flex items-center justify-center text-[#5E1724]">
               <Truck size={24} strokeWidth={2.3} />
             </div>
-            Livrare Gratuită, Tarife DPD &amp; Bară de Sus
+            Free Shipping, DPD Rates &amp; Top Bar
           </h1>
           <p className="text-slate-500 mt-2 text-sm max-w-2xl">
-            Controlează pragul de livrare gratuită, tarifele DPD pe țări (colete ≤ 20 kg) și mesajul din bara vișinie de sus a site-ului.
+            Control the free-shipping threshold, DPD parcel rates by country (parcels ≤ 20 kg), and the top burgundy announcement bar message.
           </p>
         </div>
 
@@ -190,10 +143,10 @@ export default function ShippingPage() {
           )}
           <span>
             {isSavingConfig
-              ? 'Se salvează...'
+              ? 'Saving...'
               : configSaved
-              ? 'Salvat!'
-              : 'Salvează Modificările'}
+              ? 'Saved!'
+              : 'Save Changes'}
           </span>
         </button>
       </div>
@@ -206,10 +159,10 @@ export default function ShippingPage() {
             <div>
               <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
                 <Euro size={18} className="text-[#5E1724]" />
-                Livrare Gratuită peste prag
+                Free Shipping Threshold
               </h2>
               <p className="text-xs text-slate-500 mt-1">
-                Se aplică automat în Coș (`/cart`) și Finalizare (`/checkout`) când subtotalul TVAC atinge pragul.
+                Automatically applied in Cart (`/cart`) and Checkout (`/checkout`) when the VAT-inclusive subtotal reaches the threshold.
               </p>
             </div>
             <label className="inline-flex items-center gap-2 cursor-pointer select-none shrink-0">
@@ -221,13 +174,13 @@ export default function ShippingPage() {
                 }
                 className="w-5 h-5 accent-[#5E1724] rounded cursor-pointer"
               />
-              <span className="text-xs font-bold text-slate-800">Activ</span>
+              <span className="text-xs font-bold text-slate-800">Active</span>
             </label>
           </div>
 
           <div className="space-y-3">
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
-              Prag minim comandă (EUR TVAC)
+              Minimum Order Threshold (EUR incl. VAT)
             </label>
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-sm">
@@ -273,10 +226,10 @@ export default function ShippingPage() {
           <div className="pt-5 border-t border-slate-100 space-y-4">
             <div>
               <h3 className="text-sm font-black text-slate-900">
-                Tarife DPD standard (EUR / colet ≤ 20 kg)
+                Standard DPD Rates (EUR / parcel ≤ 20 kg)
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Ridicarea din Liedekerke (Vijfhoekstraat 55) rămâne întotdeauna 0 €.
+                Cellar pickup in Liedekerke is always €0.
               </p>
             </div>
 
@@ -319,17 +272,17 @@ export default function ShippingPage() {
             <div>
               <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
                 <Megaphone size={18} className="text-[#5E1724]" />
-                Bara de Sus (Announcement Bar)
+                Top Announcement Bar
               </h2>
               <p className="text-xs text-slate-500 mt-1">
-                Mesajul afișat permanent în partea de sus a site-ului (deasupra meniului).
+                Persistent message shown at the top of the storefront (above navigation).
               </p>
             </div>
           </div>
 
           <label className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 cursor-pointer select-none">
             <span className="text-xs sm:text-sm font-bold text-slate-800">
-              Afișează automat mesajul de livrare gratuită (€{config.free_shipping_threshold_eur})
+              Automatically show free shipping message (€{config.free_shipping_threshold_eur})
             </span>
             <input
               type="checkbox"
@@ -348,7 +301,7 @@ export default function ShippingPage() {
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                Previzualizare live pe site
+                Live Storefront Preview
               </span>
               <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg">
                 {(['fr', 'nl', 'en', 'de'] as const).map((l) => (
@@ -378,10 +331,10 @@ export default function ShippingPage() {
           <div className="pt-2 border-t border-slate-100 space-y-3">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                Text personalizat opțional (suprascrie mesajul automat)
+                Optional Custom Override Text (overrides automatic message)
               </p>
               <p className="text-[11px] text-slate-500 mt-0.5">
-                Lasă câmpul gol ca să folosești textul automat tradus cu pragul de €{config.free_shipping_threshold_eur}.
+                Leave blank to use the automatically translated text with the €{config.free_shipping_threshold_eur} threshold.
               </p>
             </div>
 
@@ -417,60 +370,20 @@ export default function ShippingPage() {
         </div>
       </div>
 
-      {/* Collapsible Legacy Carrier & Rate Table Section */}
-      <div className="bg-white rounded-3xl border border-slate-200/60 shadow-sm overflow-hidden">
-        <button
-          type="button"
-          onClick={() => setLegacyOpen((prev) => !prev)}
-          className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50 transition-colors cursor-pointer"
-        >
-          <span className="text-xs font-black uppercase tracking-widest text-slate-500 flex items-center gap-2">
-            <Package size={15} />
-            Integrări Curieri &amp; Tarife Legacy (Sameday / Packeta)
-          </span>
-          <ChevronDown
-            size={18}
-            className={`text-slate-400 transition-transform ${
-              legacyOpen ? 'rotate-180' : ''
-            }`}
-          />
-        </button>
-
-        {legacyOpen && (
-          <div className="p-6 pt-2 border-t border-slate-100 space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
-                <div>
-                  <p className="font-bold text-sm text-slate-900">Sameday Courier</p>
-                  <p className="text-xs text-slate-500 mt-0.5">{samedayStatus.message}</p>
-                </div>
-                {samedayStatus.status === 'ok' ? (
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                ) : samedayStatus.status === 'error' ? (
-                  <XCircle className="w-5 h-5 text-rose-500 shrink-0" />
-                ) : (
-                  <Loader2 className="w-5 h-5 animate-spin text-amber-500 shrink-0" />
-                )}
-              </div>
-
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
-                <div>
-                  <p className="font-bold text-sm text-slate-900">Packeta</p>
-                  <p className="text-xs text-slate-500 mt-0.5">{packetaStatus.message}</p>
-                </div>
-                {packetaStatus.status === 'ok' ? (
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                ) : packetaStatus.status === 'error' ? (
-                  <XCircle className="w-5 h-5 text-rose-500 shrink-0" />
-                ) : (
-                  <Loader2 className="w-5 h-5 animate-spin text-amber-500 shrink-0" />
-                )}
-              </div>
-            </div>
-
-            <ShippingRatesTable />
+      {/* Pickup Info Footer Note */}
+      <div className="bg-white rounded-3xl border border-slate-200/60 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#FAF6F0] border border-[#E6DDD0] text-[#5E1724] flex items-center justify-center shrink-0">
+            <Package size={18} />
           </div>
-        )}
+          <div>
+            <p className="text-sm font-black text-slate-900">Liedekerke Cellar Pickup (Free)</p>
+            <p className="text-xs text-slate-500">Always free on appointment at Liedekerke (Belgium), alongside insulated DPD ~48h EU delivery.</p>
+          </div>
+        </div>
+        <span className="text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 w-fit shrink-0">
+          BE · NL · LU · DE · FR
+        </span>
       </div>
     </div>
   );

@@ -10,7 +10,7 @@ export async function getAdminLeads() {
 
   const isAuthorized = await isAdminAuthorized();
   if (!isAuthorized) {
-    throw new Error(`Acces neautorizat.`);
+    throw new Error(`Unauthorized.`);
   }
 
   const { data, error } = await supabaseAdmin
@@ -26,7 +26,7 @@ export async function getAdminLeads() {
   return data.map(lead => ({
     email: lead.email,
     source: lead.source || 'newsletter',
-    date: new Date(lead.subscribed_at).toLocaleString('ro-RO', { 
+    date: new Date(lead.subscribed_at).toLocaleString('en-GB', { 
         day: '2-digit', month: '2-digit', year: 'numeric' 
     })
   }));

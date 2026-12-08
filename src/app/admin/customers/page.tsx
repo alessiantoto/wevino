@@ -1,11 +1,9 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Search, Loader2, Filter, Edit2, Trash2 } from 'lucide-react';
+import { Search, Loader2, Filter, Edit2, Trash2, Save, X, AlertTriangle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import Link from 'next/link';
 import { getAdminCustomers, deleteAdminCustomer, updateAdminCustomer } from '@/app/actions/admin-data';
-import { Save, X, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export default function CustomersPage() {
@@ -14,15 +12,12 @@ export default function CustomersPage() {
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState('all');
   const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
-  // Edit State
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<{ email: string, name: string } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [originalEmail, setOriginalEmail] = useState<string | null>(null);
 
-  // Delete Confirmation State
   const [customerToDelete, setCustomerToDelete] = useState<{ email: string, name: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -32,12 +27,12 @@ export default function CustomersPage() {
       const data = await getAdminCustomers();
       const mapped = data.map((c: any) => ({
         id: c.id,
-        name: `${c.first_name || ''} ${c.last_name || ''}`.trim() || 'Fără nume',
+        name: `${c.first_name || ''} ${c.last_name || ''}`.trim() || 'Unnamed',
         email: c.email || 'N/A',
         orders: c.orders || 0,
-        spent: c.spent > 0 ? `${c.spent.toFixed(2)} RON` : '0 RON',
+        spent: c.spent > 0 ? `€${c.spent.toFixed(2)}` : '€0.00',
         spentNum: c.spent || 0,
-        lastActive: new Date(c.created_at).toLocaleDateString('ro-RO')
+        lastActive: new Date(c.created_at).toLocaleDateString('en-GB')
       }));
       setCustomers(mapped);
     } catch (err) {
@@ -59,13 +54,12 @@ export default function CustomersPage() {
     if (!customerToDelete) return;
     setIsDeleting(true);
     try {
-      setOpenMenuId(null);
       await deleteAdminCustomer(customerToDelete.email);
-      toast.success(`Clientul ${customerToDelete.email} a fost șters.`);
+      toast.success(`Customer ${customerToDelete.email} has been deleted.`);
       setCustomerToDelete(null);
       await fetchCustomers();
     } catch (e: any) {
-      toast.error("Eroare la ștergere: " + (e?.message || 'Eroare neașteptată'));
+      toast.error("Error deleting customer: " + (e?.message || 'Unexpected error'));
     } finally {
       setIsDeleting(false);
     }
@@ -78,13 +72,13 @@ export default function CustomersPage() {
     setIsSubmitting(true);
     try {
       await updateAdminCustomer(originalEmail, editingCustomer);
-      toast.success('Datele clientului au fost actualizate!');
+      toast.success('Customer details updated!');
       setIsEditModalOpen(false);
       setEditingCustomer(null);
       setOriginalEmail(null);
       fetchCustomers();
     } catch (err: any) {
-      toast.error("A apărut o eroare la salvare: " + (err?.message || 'Eroare'));
+      toast.error("Error saving changes: " + (err?.message || 'Unknown error'));
     } finally {
       setIsSubmitting(false);
     }
@@ -98,13 +92,14 @@ export default function CustomersPage() {
     });
     setIsEditModalOpen(true);
   };
+
   const filteredCustomers = customers.filter(c => {
     const matchesSearch = c.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
                           c.email.toLowerCase().includes(searchQuery.toLowerCase());
     
     let matchesFilter = true;
     if (filterType === 'buyers') matchesFilter = c.orders > 0;
-    if (filterType === 'vip') matchesFilter = c.spentNum > 500; // VIP = spent more than 500 RON
+    if (filterType === 'vip') matchesFilter = c.spentNum > 500;
 
     return matchesSearch && matchesFilter;
   });
@@ -112,42 +107,39 @@ export default function CustomersPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-secondary" />
+        <Loader2 className="w-8 h-8 animate-spin text-[#5E1724]" />
       </div>
     );
   }
 
   return (
     <div className="animate-in fade-in zoom-in-95 duration-700 pb-12 text-slate-900 max-w-6xl mx-auto space-y-8">
-      
-      {/* 🏁 HEADER */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl tracking-tight font-bold text-slate-900">Clienți</h1>
-          <p className="text-sm text-slate-500 mt-1">Gestionează baza de date a clienților tăi.</p>
+          <h1 className="text-2xl tracking-tight font-bold text-slate-900">Customers</h1>
+          <p className="text-sm text-slate-500 mt-1">Manage your customer database and order history.</p>
         </div>
       </div>
 
-      {/* 📋 CUSTOMERS TABLE */}
       <div className="bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="relative w-full max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             <input 
               type="text" 
-              placeholder="Caută client (nume, email)..." 
+              placeholder="Search customers (name, email)..." 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-10 pr-4 text-sm focus:outline-none focus:border-[#4A5D23] transition-colors"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-10 pr-4 text-sm focus:outline-none focus:border-[#5E1724] transition-colors"
             />
           </div>
 
           <div className="relative w-full md:w-auto z-20">
             <button 
               onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}
-              className={`w-full md:w-auto h-9 px-4 border rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2 ${filterType !== 'all' ? "border-[#4A5D23] text-secondary bg-secondary/10" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}
+              className={`w-full md:w-auto h-9 px-4 border rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2 ${filterType !== 'all' ? "border-[#5E1724] text-[#5E1724] bg-[#5E1724]/10" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}
             >
-              <Filter size={14} /> Filtre
+              <Filter size={14} /> Filters
             </button>
 
             <AnimatePresence>
@@ -161,21 +153,21 @@ export default function CustomersPage() {
                 >
                   <button 
                     onClick={() => { setFilterType('all'); setIsFilterDropdownOpen(false); }}
-                    className={`text-left px-3 py-2 text-sm font-bold rounded-lg transition-colors ${filterType === 'all' ? 'bg-secondary/10 text-secondary' : 'text-slate-600 hover:bg-slate-50'}`}
+                    className={`text-left px-3 py-2 text-sm font-bold rounded-lg transition-colors ${filterType === 'all' ? 'bg-[#5E1724]/10 text-[#5E1724]' : 'text-slate-600 hover:bg-slate-50'}`}
                   >
-                    Toți clienții
+                    All Customers
                   </button>
                   <button 
                     onClick={() => { setFilterType('buyers'); setIsFilterDropdownOpen(false); }}
-                    className={`text-left px-3 py-2 text-sm font-bold rounded-lg transition-colors ${filterType === 'buyers' ? 'bg-secondary/10 text-secondary' : 'text-slate-600 hover:bg-slate-50'}`}
+                    className={`text-left px-3 py-2 text-sm font-bold rounded-lg transition-colors ${filterType === 'buyers' ? 'bg-[#5E1724]/10 text-[#5E1724]' : 'text-slate-600 hover:bg-slate-50'}`}
                   >
-                    Clienți cu comenzi
+                    Customers with Orders
                   </button>
                   <button 
                     onClick={() => { setFilterType('vip'); setIsFilterDropdownOpen(false); }}
-                    className={`text-left px-3 py-2 text-sm font-bold rounded-lg transition-colors flex items-center gap-2 ${filterType === 'vip' ? 'bg-secondary/10 text-secondary' : 'text-slate-600 hover:bg-slate-50'}`}
+                    className={`text-left px-3 py-2 text-sm font-bold rounded-lg transition-colors flex items-center gap-2 ${filterType === 'vip' ? 'bg-[#5E1724]/10 text-[#5E1724]' : 'text-slate-600 hover:bg-slate-50'}`}
                   >
-                    Clienți VIP (&gt; 500 RON)
+                    VIP Customers (&gt; €500)
                   </button>
                 </motion.div>
               )}
@@ -183,10 +175,10 @@ export default function CustomersPage() {
           </div>
         </div>
 
-        {/* 📱 MOBILE VIEW (Cards) */}
+        {/* MOBILE VIEW */}
         <div className="md:hidden flex flex-col">
           {filteredCustomers.length === 0 ? (
-            <div className="p-8 text-center text-slate-500 text-sm font-bold">Nu au fost găsiți clienți.</div>
+            <div className="p-8 text-center text-slate-500 text-sm font-bold">No customers found.</div>
           ) : (
             filteredCustomers.map((customer, i) => (
               <div key={i} className="p-5 flex flex-col gap-4 bg-white border-b-[8px] border-slate-50 last:border-0 hover:bg-slate-50 transition-colors">
@@ -203,15 +195,15 @@ export default function CustomersPage() {
                   <div className="flex items-center gap-1 shrink-0">
                     <button 
                       onClick={() => openEditModal(customer)}
-                      className="p-2 text-slate-400 hover:text-secondary hover:bg-secondary/10 rounded-lg transition-colors"
-                      title="Editează Client"
+                      className="p-2 text-slate-400 hover:text-[#5E1724] hover:bg-[#5E1724]/10 rounded-lg transition-colors"
+                      title="Edit Customer"
                     >
                       <Edit2 size={16} />
                     </button>
                     <button 
                       onClick={() => handleDeleteClick(customer)}
                       className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                      title="Șterge Client"
+                      title="Delete Customer"
                     >
                       <Trash2 size={16} />
                     </button>
@@ -220,17 +212,17 @@ export default function CustomersPage() {
                 
                 <div className="grid grid-cols-2 gap-4 mt-1">
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Comenzi</span>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Orders</span>
                     <span className="text-sm font-black text-slate-700">{customer.orders}</span>
                   </div>
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Ultima Activitate</span>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Last Active</span>
                     <span className="text-xs font-bold text-slate-500">{customer.lastActive}</span>
                   </div>
                 </div>
                 
                 <div className="flex flex-col mt-2 pt-3 border-t border-slate-50">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Total Cheltuit</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Total Spent</span>
                   <span className="text-base font-black text-slate-900 leading-none">{customer.spent}</span>
                 </div>
               </div>
@@ -238,23 +230,23 @@ export default function CustomersPage() {
           )}
         </div>
 
-        {/* 💻 DESKTOP VIEW (Table) */}
+        {/* DESKTOP VIEW */}
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/50">
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Client</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Customer</th>
                 <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Email</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Comenzi</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Cheltuit</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Ultima Activitate</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">Acțiuni</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Orders</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Spent</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Last Active</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredCustomers.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-slate-500 text-sm">Nu au fost găsiți clienți.</td>
+                  <td colSpan={6} className="px-6 py-12 text-center text-slate-500 text-sm">No customers found.</td>
                 </tr>
               ) : (
                 filteredCustomers.map((customer, i) => (
@@ -271,7 +263,7 @@ export default function CustomersPage() {
                       <span className="text-sm text-slate-600">{customer.email}</span>
                     </td>
                     <td className="px-6 py-4">
-                      <span className="text-sm font-bold text-slate-700">{customer.orders} comenzi</span>
+                      <span className="text-sm font-bold text-slate-700">{customer.orders} orders</span>
                     </td>
                     <td className="px-6 py-4">
                       <span className="text-sm font-black text-slate-900">{customer.spent}</span>
@@ -283,15 +275,15 @@ export default function CustomersPage() {
                       <div className="flex items-center justify-end gap-1">
                         <button 
                           onClick={() => openEditModal(customer)}
-                          className="p-2 text-slate-400 hover:text-secondary hover:bg-secondary/10 rounded-lg transition-colors"
-                          title="Editează Client"
+                          className="p-2 text-slate-400 hover:text-[#5E1724] hover:bg-[#5E1724]/10 rounded-lg transition-colors"
+                          title="Edit Customer"
                         >
                           <Edit2 size={16} />
                         </button>
                         <button 
                           onClick={() => handleDeleteClick(customer)}
                           className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                          title="Șterge Client"
+                          title="Delete Customer"
                         >
                           <Trash2 size={16} />
                         </button>
@@ -318,12 +310,12 @@ export default function CustomersPage() {
             >
               <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-secondary/10 flex items-center justify-center text-secondary">
+                  <div className="w-10 h-10 rounded-xl bg-[#5E1724]/10 flex items-center justify-center text-[#5E1724]">
                     <Edit2 size={20} />
                   </div>
                   <div>
-                    <h3 className="text-lg font-black text-slate-900">Editează Client</h3>
-                    <p className="text-xs font-bold text-slate-500 mt-0.5">Modifică numele și adresa de email.</p>
+                    <h3 className="text-lg font-black text-slate-900">Edit Customer</h3>
+                    <p className="text-xs font-bold text-slate-500 mt-0.5">Update customer name and email address.</p>
                   </div>
                 </div>
                 <button 
@@ -336,40 +328,40 @@ export default function CustomersPage() {
               
               <form onSubmit={handleEditSubmit} className="p-6 space-y-5">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">Nume Complet</label>
+                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">Full Name</label>
                   <input
                     type="text"
                     required
                     value={editingCustomer.name}
                     onChange={(e) => setEditingCustomer({...editingCustomer, name: e.target.value})}
-                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-[#4A5D23] focus:ring-1 focus:ring-[#4A5D23] transition-all placeholder:font-normal placeholder:text-slate-400"
-                    placeholder="Ion Popescu"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-[#5E1724] focus:ring-1 focus:ring-[#5E1724] transition-all placeholder:font-normal placeholder:text-slate-400"
+                    placeholder="Jean Dupont"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">Adresă Email</label>
+                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">Email Address</label>
                   <input
                     type="email"
                     required
                     value={editingCustomer.email}
                     onChange={(e) => setEditingCustomer({...editingCustomer, email: e.target.value})}
-                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-[#4A5D23] focus:ring-1 focus:ring-[#4A5D23] transition-all placeholder:font-normal placeholder:text-slate-400"
-                    placeholder="email@exemplu.com"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-[#5E1724] focus:ring-1 focus:ring-[#5E1724] transition-all placeholder:font-normal placeholder:text-slate-400"
+                    placeholder="name@example.be"
                   />
-                  <p className="text-xs text-slate-500 mt-2">Dacă schimbi email-ul, toate comenzile vor fi asociate noului email.</p>
+                  <p className="text-xs text-slate-500 mt-2">Changing the email links past orders to the updated address.</p>
                 </div>
 
                 <div className="pt-2">
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full px-6 py-3.5 bg-secondary text-black font-bold text-sm rounded-xl hover:bg-[#3B4A1C] transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full px-6 py-3.5 bg-[#5E1724] text-white font-bold text-sm rounded-xl hover:bg-[#3D0E17] transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isSubmitting ? (
-                      <><Loader2 size={18} className="animate-spin" /> Se salvează...</>
+                      <><Loader2 size={18} className="animate-spin" /> Saving...</>
                     ) : (
-                      <><Save size={18} /> Salvează Modificările</>
+                      <><Save size={18} /> Save Changes</>
                     )}
                   </button>
                 </div>
@@ -393,9 +385,9 @@ export default function CustomersPage() {
               <div className="w-12 h-12 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center mb-4">
                 <AlertTriangle size={24} />
               </div>
-              <h3 className="text-lg font-black text-slate-900">Șterge Clientul?</h3>
+              <h3 className="text-lg font-black text-slate-900">Delete Customer?</h3>
               <p className="text-sm text-slate-500 mt-2 leading-relaxed">
-                Ești sigur că vrei să ștergi toate datele și comenzile clientului <span className="font-bold text-slate-800">{customerToDelete.email}</span>? Această acțiune este permanentă.
+                Are you sure you want to delete all data and orders for <span className="font-bold text-slate-800">{customerToDelete.email}</span>? This action is permanent.
               </p>
               <div className="mt-6 flex items-center gap-3">
                 <button
@@ -404,7 +396,7 @@ export default function CustomersPage() {
                   disabled={isDeleting}
                   className="flex-1 py-3 px-4 rounded-xl border border-slate-200 text-sm font-bold text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-50"
                 >
-                  Anulează
+                  Cancel
                 </button>
                 <button
                   type="button"
@@ -413,7 +405,7 @@ export default function CustomersPage() {
                   className="flex-1 py-3 px-4 rounded-xl bg-red-600 text-white text-sm font-bold hover:bg-red-700 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {isDeleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
-                  Șterge Definitiv
+                  Delete Permanently
                 </button>
               </div>
             </motion.div>

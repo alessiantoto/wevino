@@ -1,14 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale } from "next-intl";
 import { motion, AnimatePresence } from "framer-motion";
 import { MapPin, Navigation, ExternalLink, Copy, Check, X } from "lucide-react";
-import { useWeVinoStore } from "@/store/useWeVinoStore";
+import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
 import { cn } from "@/lib/utils";
-
-const ADDRESS_DISPLAY = "Liedekerke";
-const ADDRESS_FULL = "Liedekerke, Belgium";
-const ENCODED = encodeURIComponent(ADDRESS_FULL);
 
 interface LocationLauncherProps {
   label?: string;
@@ -83,14 +80,20 @@ export function LocationLauncher({
   className,
   variant = "button",
 }: LocationLauncherProps) {
-  const lang = useWeVinoStore((s) => s.lang);
+  const lang = useLocale() as WeVinoLang;
+  const biz = useWeVinoStore((s) => s.businessConfig);
+  const ADDRESS_DISPLAY = biz.city || "Liedekerke";
+  const ADDRESS_FULL = [biz.street, `${biz.postalCode || ""} ${biz.city || "Liedekerke"}`.trim(), biz.country || "Belgium"]
+    .filter(Boolean)
+    .join(", ");
+  const ENCODED = encodeURIComponent(ADDRESS_FULL);
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const t = {
     fr: {
       btn: label || "Itinéraire",
-      title: "Cave WeVino",
+      title: `Cave ${biz.brandName || "WeVino"}`,
       copy: "Copier l'adresse",
       copied: "Copié",
     },

@@ -28,7 +28,7 @@ export function AddToCartButton({
   const { currency } = useRegionStore();
   const t = useTranslations("Product");
 
-  const name = (typeof product.name === 'object' ? (product.name as any)[locale] || (product.name as any)['ro'] : product.name) as string;
+  const name = (typeof product.name === 'object' ? (product.name as any)[locale] || (product.name as any)['fr'] || (product.name as any)['en'] : product.name) as string;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -89,7 +89,7 @@ export function AddToCartButton({
               <div className="min-w-0">
                 <p className="font-heading font-black text-black uppercase tracking-tight text-xs truncate">
                   {name as React.ReactNode}
-                  {selectedVariant && <span className="block text-[8px] text-zinc-400 normal-case tracking-normal">{typeof selectedVariant.name === 'object' ? (selectedVariant.name as any)[locale] || (selectedVariant.name as any)['ro'] : selectedVariant.name}</span>}
+                  {selectedVariant && <span className="block text-[8px] text-zinc-400 normal-case tracking-normal">{typeof selectedVariant.name === 'object' ? (selectedVariant.name as any)[locale] || (selectedVariant.name as any)['fr'] || (selectedVariant.name as any)['en'] : selectedVariant.name}</span>}
                 </p>
                 <p className="text-[10px] font-bold text-primary tracking-widest">{formatPrice(product.price, currency)}</p>
               </div>

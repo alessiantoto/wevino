@@ -7,7 +7,6 @@ import {
   Plus,
   X,
   Trash2,
-  MessageCircle,
   ArrowRight,
   Truck,
   Package,
@@ -16,31 +15,34 @@ import { useCartStore } from "@/store/useCartStore";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { motion, AnimatePresence } from "framer-motion";
+import Image from "next/image";
 import { formatRawPrice } from "@/utils/currency";
-import { getProductPrice, getExclVatPrice } from "@/utils/pricing";
+import { computeCouponEffect, getProductPrice, getExclVatPrice } from "@/utils/pricing";
+import { CouponInput } from "@/components/cart/CouponInput";
 import { Link, useRouter } from "@/i18n/routing";
-import {
-  useWeVinoStore,
-  buildWhatsAppUrl,
-} from "@/store/useWeVinoStore";
+import { useLocale } from "next-intl";
+import { useWeVinoStore } from "@/store/useWeVinoStore";
+import { WeVinoPaymentBadges } from "@/components/ui/WeVinoPaymentBadges";
 import { WineBottleVisual } from "@/components/product/WineBottleVisual";
 import type { WineColor } from "@/lib/data/wines";
+import { isRealWineImage } from "@/lib/data/wine-media";
 
 const DPD_MAX_KG = 20;
 const BOTTLE_KG = 1.35;
-const BE_DPD_PARCEL_EUR = 12;
 
 export function CartSheet() {
   const {
     items,
+    appliedCoupon,
     isCartOpen,
     setCartOpen,
     removeItem,
     updateQuantity,
   } = useCartStore();
-  const { lang: rawLang, vatMode, setVatMode } = useWeVinoStore();
-  const lang = rawLang as "fr" | "nl" | "en" | "de";
+  const { vatMode, setVatMode, shippingConfig, businessConfig } = useWeVinoStore();
+  const lang = useLocale() as "fr" | "nl" | "en" | "de";
   const router = useRouter();
+  const beDpdParcelEur = shippingConfig.shippingRatesEur?.BE ?? 12;
 
   const subtotalIncl =
     items.reduce(
@@ -87,9 +89,9 @@ export function CartSheet() {
   );
   const parcelCount = Math.max(1, Math.ceil(totalKg / DPD_MAX_KG));
   const isOver20Kg = totalKg > DPD_MAX_KG;
-  const beShippingTotal = parcelCount * BE_DPD_PARCEL_EUR;
+  const beShippingTotal = parcelCount * beDpdParcelEur;
   const beShippingPerBottle =
-    totalBottles > 0 ? beShippingTotal / totalBottles : BE_DPD_PARCEL_EUR;
+    totalBottles > 0 ? beShippingTotal / totalBottles : beDpdParcelEur;
   const remainingBottles = Math.max(
     0,
     Math.floor((DPD_MAX_KG - totalKg) / BOTTLE_KG)
@@ -105,7 +107,6 @@ export function CartSheet() {
       explore: "Découvrir la carte des vins",
       subtotal: "Sous-total vins",
       shippingHint: "Livraison DPD ou retrait gratuit à Liedekerke choisi à l'étape suivante.",
-      whatsappBtn: "Commander via WhatsApp",
       checkoutBtn: "Finaliser la commande",
     },
     nl: {
@@ -116,7 +117,6 @@ export function CartSheet() {
       explore: "Bekijk de wijnlijst",
       subtotal: "Subtotaal wijnen",
       shippingHint: "DPD-verzending of gratis afhaling in Liedekerke kiest u in de volgende stap.",
-      whatsappBtn: "Bestel via WhatsApp",
       checkoutBtn: "Naar afrekenen",
     },
     en: {
@@ -127,7 +127,6 @@ export function CartSheet() {
       explore: "Explore the wine list",
       subtotal: "Wines subtotal",
       shippingHint: "DPD shipping or free Liedekerke pickup selected in the next step.",
-      whatsappBtn: "Order via WhatsApp",
       checkoutBtn: "Proceed to checkout",
     },
     de: {
@@ -139,38 +138,9 @@ export function CartSheet() {
       subtotal: "Zwischensumme Weine",
       shippingHint:
         "DPD-Versand oder kostenlose Abholung in Liedekerke wählen Sie im nächsten Schritt.",
-      whatsappBtn: "Über WhatsApp bestellen",
       checkoutBtn: "Zur Kasse",
     },
   }[lang];
-
-  const handleWhatsAppCheckout = () => {
-    const lines = items.map((item) => {
-      const name =
-        typeof item.name === "object" && item.name !== null
-          ? item.name[lang] || item.name.fr || item.name.ro || ""
-          : item.name;
-      const unitIncl = getProductPrice(item.price, "EUR");
-      const unitDisplay =
-        vatMode === "incl"
-          ? unitIncl
-          : getExclVatPrice(unitIncl, item.metadata?.price_excl_vat);
-      return `• ${item.quantity}x ${name} (${formatRawPrice(unitDisplay)} ${vatLabel})`;
-    });
-
-    const header =
-      lang === "nl"
-        ? "Dag Jurgen, ik wil graag de volgende wijnen bestellen bij WeVino:"
-        : lang === "en"
-          ? "Hello Jurgen, I would like to order the following wines from WeVino:"
-          : lang === "de"
-            ? "Guten Tag Jurgen, ich möchte gerne folgende Weine bei WeVino bestellen:"
-            : "Bonjour Jurgen, je souhaite commander les vins suivants chez WeVino :";
-
-    const msg = `${header}\n\n${lines.join("\n")}\n\n${labels.subtotal} (${vatLabel}): ${formatRawPrice(displaySubtotal)}`;
-
-    window.open(buildWhatsAppUrl(msg), "_blank", "noopener,noreferrer");
-  };
 
   return (
     <Sheet open={isCartOpen} onOpenChange={setCartOpen}>
@@ -227,7 +197,15 @@ export function CartSheet() {
 
             <div
               role="group"
-              aria-label={lang === "de" ? "MwSt.-Modus" : "VAT mode"}
+              aria-label={
+                lang === "de"
+                  ? "MwSt.-Modus"
+                  : lang === "nl"
+                    ? "Btw-weergave"
+                    : lang === "fr"
+                      ? "Mode TVA"
+                      : "VAT mode"
+              }
               className="flex items-center bg-[#EFE6D8] border border-[#5E1724]/15 rounded-full p-0.5 shrink-0"
             >
               {(
@@ -347,12 +325,12 @@ export function CartSheet() {
                   <div className="flex items-center justify-between pt-1.5 border-t border-[#5E1724]/10 text-[11px] font-semibold text-[#5E1724]">
                     <span>
                       {lang === "nl"
-                        ? `DPD België (€${BE_DPD_PARCEL_EUR}/pakket)`
+                        ? `DPD België (€${beDpdParcelEur}/pakket)`
                         : lang === "en"
-                        ? `DPD Belgium (€${BE_DPD_PARCEL_EUR}/parcel)`
+                        ? `DPD Belgium (€${beDpdParcelEur}/parcel)`
                         : lang === "de"
-                        ? `DPD Belgien (€${BE_DPD_PARCEL_EUR}/Paket)`
-                        : `DPD Belgique (€${BE_DPD_PARCEL_EUR}/colis)`}
+                        ? `DPD Belgien (€${beDpdParcelEur}/Paket)`
+                        : `DPD Belgique (€${beDpdParcelEur}/colis)`}
                     </span>
                     <span className="font-mono font-bold">
                       {formatRawPrice(beShippingPerBottle)} /{" "}
@@ -391,15 +369,27 @@ export function CartSheet() {
                         exit={{ opacity: 0, height: 0, overflow: "hidden" }}
                         className="flex gap-3.5 py-4"
                       >
-                        <div className="w-16 h-20 rounded-xl bg-white border border-[#5E1724]/10 flex items-center justify-center shrink-0 overflow-hidden p-1">
-                          <WineBottleVisual
-                            name={String(name)}
-                            region={meta.region || "Bordeaux"}
-                            appellation={meta.appellation || ""}
-                            vintage={meta.vintage || 2020}
-                            color={(meta.color as WineColor) || "rouge"}
-                            compact
-                          />
+                        <div className="relative w-[60px] h-20 rounded-xl bg-[#ECE6DD] border border-[#5E1724]/10 flex items-center justify-center shrink-0 overflow-hidden">
+                          {isRealWineImage(item.image) ? (
+                            <Image
+                              src={item.image}
+                              alt={String(name)}
+                              fill
+                              sizes="80px"
+                              className="object-cover object-center"
+                            />
+                          ) : (
+                            <div className="w-full h-full p-1">
+                              <WineBottleVisual
+                                name={String(name)}
+                                region={meta.region || "Bordeaux"}
+                                appellation={meta.appellation || ""}
+                                vintage={meta.vintage || 2020}
+                                color={(meta.color as WineColor) || "rouge"}
+                                compact
+                              />
+                            </div>
+                          )}
                         </div>
 
                         <div className="flex-1 min-w-0 flex flex-col justify-between">
@@ -521,16 +511,90 @@ export function CartSheet() {
               </div>
             </ScrollArea>
 
-            {/* Footer Totals + Clean Next Step CTA */}
+            {/* Footer Totals + Coupon Input + Clean Next Step CTA */}
             <div className="shrink-0 p-5 sm:p-6 border-t border-[#5E1724]/10 bg-white space-y-3">
-              <div className="flex justify-between items-baseline">
-                <span className="font-editorial text-xl font-bold text-[#190D10]">
-                  {labels.subtotal} ({vatLabel})
-                </span>
-                <span className="font-mono text-xl font-black text-[#5E1724]">
-                  {formatRawPrice(displaySubtotal)}
-                </span>
-              </div>
+              <CouponInput variant="compact" />
+
+              {(() => {
+                const couponEffect = computeCouponEffect({
+                  coupon: appliedCoupon,
+                  subtotalInclEur: subtotalIncl,
+                  vatRatePercent: businessConfig.vatRatePercent || 21,
+                });
+                const discountDisplay =
+                  vatMode === "excl"
+                    ? couponEffect.discountExclEur
+                    : couponEffect.discountInclEur;
+                const netSubtotalDisplay = Math.max(
+                  0,
+                  Number((displaySubtotal - discountDisplay).toFixed(2))
+                );
+                const hasActivePromo =
+                  couponEffect.eligible &&
+                  (couponEffect.discountInclEur > 0 || couponEffect.freeShipping);
+
+                return (
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between items-baseline">
+                      <span className="font-editorial text-xl font-bold text-[#190D10]">
+                        {labels.subtotal} ({vatLabel})
+                      </span>
+                      <span
+                        className={`font-mono font-black ${
+                          couponEffect.discountInclEur > 0
+                            ? "text-base text-[#5B4D50] line-through"
+                            : "text-xl text-[#5E1724]"
+                        }`}
+                      >
+                        {formatRawPrice(displaySubtotal)}
+                      </span>
+                    </div>
+
+                    {hasActivePromo && appliedCoupon && (
+                      <>
+                        <div className="flex justify-between items-center text-xs font-bold text-[#176B4A]">
+                          <span>
+                            {lang === "nl"
+                              ? `Korting (${appliedCoupon.code})`
+                              : lang === "en"
+                              ? `Discount (${appliedCoupon.code})`
+                              : lang === "de"
+                              ? `Rabatt (${appliedCoupon.code})`
+                              : `Remise (${appliedCoupon.code})`}
+                          </span>
+                          <span className="font-mono">
+                            {couponEffect.freeShipping
+                              ? lang === "nl"
+                                ? "Gratis DPD"
+                                : lang === "en"
+                                ? "Free DPD"
+                                : lang === "de"
+                                ? "Gratis DPD"
+                                : "DPD offert"
+                              : `-${formatRawPrice(discountDisplay)}`}
+                          </span>
+                        </div>
+                        {couponEffect.discountInclEur > 0 && (
+                          <div className="flex justify-between items-baseline pt-1 border-t border-[#5E1724]/10">
+                            <span className="text-sm font-bold text-[#190D10]">
+                              {lang === "nl"
+                                ? `Netto (${vatLabel})`
+                                : lang === "en"
+                                ? `Net total (${vatLabel})`
+                                : lang === "de"
+                                ? `Netto (${vatLabel})`
+                                : `Total net (${vatLabel})`}
+                            </span>
+                            <span className="font-mono text-xl font-black text-[#5E1724]">
+                              {formatRawPrice(netSubtotalDisplay)}
+                            </span>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                );
+              })()}
 
               <p className="text-xs text-[#5B4D50] font-medium flex items-center gap-1.5">
                 <Truck className="w-3.5 h-3.5 text-[#5E1724] shrink-0" />
@@ -548,13 +612,7 @@ export function CartSheet() {
                 <ArrowRight className="w-4 h-4" />
               </button>
 
-              <button
-                onClick={handleWhatsAppCheckout}
-                className="w-full h-11 px-4 rounded-xl border border-[#5E1724]/25 bg-[#FAF6F0] hover:bg-[#EFE7DA] text-[#5E1724] font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
-              >
-                <MessageCircle className="w-4 h-4" />
-                <span>{labels.whatsappBtn}</span>
-              </button>
+              <WeVinoPaymentBadges className="pt-0.5" />
             </div>
           </>
         ) : (

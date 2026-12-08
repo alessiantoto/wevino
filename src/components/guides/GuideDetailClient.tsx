@@ -7,7 +7,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock,
-  MessageCircle,
+  Mail,
   PackageCheck,
   Sparkles,
 } from "lucide-react";
@@ -22,7 +22,6 @@ import type {
 } from "@/lib/data/guides";
 import type { GuideCardData } from "@/components/guides/GuidesIndexClient";
 import {
-  buildWhatsAppUrl,
   useWeVinoStore,
   type WeVinoLang,
 } from "@/store/useWeVinoStore";
@@ -94,9 +93,8 @@ export function GuideDetailClient({
           viewAllShop: "Im gefilterten Katalog öffnen",
           sommelierTitle: "Persönliche Sommelier-Beratung gewünscht?",
           sommelierBody:
-            "Kontaktieren Sie Jurgen De Weghe in Liedekerke für Empfehlungen, Speisebegleitung oder B2B-/Gastronomie-Anfragen.",
-          whatsappCta: "WhatsApp-Beratung",
-          whatsappMsg: `Guten Tag Jurgen, ich lese gerade Ihren Ratgeber "${guide.title.de}" auf WeVino und wünsche eine Empfehlung.`,
+            "Unser Sommelier-Team in Liedekerke berät Sie gerne zu Weinauswahl, Speisenbegleitung oder B2B-/Gastronomie-Anfragen.",
+          contactCta: "Kontaktformular öffnen",
           siblingEyebrow: "WEITERE RATGEBER",
           siblingTitle: "Unsere weiteren Wein- & Kellerguides entdecken",
           allGuides: "Alle 8 Ratgeber",
@@ -116,9 +114,8 @@ export function GuideDetailClient({
           viewAllShop: "Open in filtercatalogus",
           sommelierTitle: "Persoonlijk sommelieradvies nodig?",
           sommelierBody:
-            "Contacteer Jurgen De Weghe in Liedekerke voor gericht wijnadvies, menucombinaties of B2B-/Horeca-offertes.",
-          whatsappCta: "Vraag via WhatsApp",
-          whatsappMsg: `Dag Jurgen, ik lees uw wijngids "${guide.title.nl}" op WeVino en wil graag advies.`,
+            "Ons sommelierteam in Liedekerke adviseert u graag bij wijnkeuze, menucombinaties of B2B-/Horeca-offertes.",
+          contactCta: "Via ons contactformulier",
           siblingEyebrow: "VERDER LEZEN",
           siblingTitle: "Ontdek onze andere wijn- & keldergidsen",
           allGuides: "Alle 8 gidsen",
@@ -138,9 +135,8 @@ export function GuideDetailClient({
           viewAllShop: "Open in filtered catalog",
           sommelierTitle: "Looking for tailored cellar advice?",
           sommelierBody:
-            "Reach out to Jurgen De Weghe in Liedekerke for bottle recommendations, food pairings or Horeca inquiries.",
-          whatsappCta: "Ask via WhatsApp",
-          whatsappMsg: `Hello Jurgen, I am reading your WeVino guide "${guide.title.en}" and would appreciate a recommendation.`,
+            "Reach out to our WeVino sommelier team in Liedekerke for bottle recommendations, food pairings or Horeca inquiries.",
+          contactCta: "Contact our team",
           siblingEyebrow: "KEEP EXPLORING",
           siblingTitle: "Explore our other wine & cellar guides",
           allGuides: "All 8 guides",
@@ -159,9 +155,8 @@ export function GuideDetailClient({
           viewAllShop: "Ouvrir dans le catalogue filtré",
           sommelierTitle: "Besoin d'un conseil sommelier personnalisé ?",
           sommelierBody:
-            "Échangez directement avec Jurgen De Weghe à Liedekerke pour vos accords mets & vins, cadeaux d'affaires ou cartes Horeca.",
-          whatsappCta: "Conseil WhatsApp",
-          whatsappMsg: `Bonjour Jurgen, je consulte le guide "${guide.title.fr}" sur WeVino et souhaiterais un conseil personnalisé.`,
+            "Contactez l'équipe sommelier WeVino à Liedekerke pour vos accords mets & vins, cadeaux d'affaires ou cartes Horeca.",
+          contactCta: "Via notre formulaire de contact",
           siblingEyebrow: "POURSUIVRE LA LECTURE",
           siblingTitle: "Découvrir nos autres guides œnologiques",
           allGuides: "Tous les 8 guides",
@@ -297,15 +292,13 @@ export function GuideDetailClient({
               <p className="text-xs text-[#4A3D40] leading-relaxed">
                 {copy.sommelierBody}
               </p>
-              <a
-                href={buildWhatsAppUrl(copy.whatsappMsg)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl bg-[#176B4A] hover:bg-[#11543A] text-white text-xs font-bold uppercase tracking-wider transition-colors"
+              <Link
+                href="/contact?subject=advice"
+                className="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl bg-[#5E1724] hover:bg-[#3D0E17] text-white text-xs font-bold uppercase tracking-wider transition-colors"
               >
-                <MessageCircle className="w-3.5 h-3.5" />
-                <span>{copy.whatsappCta}</span>
-              </a>
+                <Mail className="w-3.5 h-3.5" />
+                <span>{copy.contactCta}</span>
+              </Link>
             </div>
           </aside>
         </div>

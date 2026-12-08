@@ -16,12 +16,12 @@ export async function GET(request: Request) {
     const idsParam = searchParams.get('ids');
 
     if (!idsParam) {
-      return NextResponse.json({ error: 'Niciun ID furnizat.' }, { status: 400 });
+      return NextResponse.json({ error: 'No order IDs provided.' }, { status: 400 });
     }
 
     const ids = idsParam.split(',').map(id => id.trim()).filter(Boolean);
     if (ids.length === 0) {
-      return NextResponse.json({ error: 'Niciun ID valid furnizat.' }, { status: 400 });
+      return NextResponse.json({ error: 'No valid order IDs provided.' }, { status: 400 });
     }
 
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -42,10 +42,12 @@ export async function GET(request: Request) {
 
     if (nonUuids.length > 0) {
       for (const rawId of nonUuids) {
+        const safeRef = String(rawId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+        if (!safeRef) continue;
         const { data: matchedOrder } = await supabaseAdmin
           .from('orders')
           .select('id, tracking_number, carrier_metadata')
-          .or(`payment_intent_id.eq.${rawId},receipt_url.ilike.%${rawId}%`)
+          .or(`payment_intent_id.eq.${safeRef},receipt_url.ilike.%${safeRef}%`)
           .maybeSingle();
         if (matchedOrder) {
           ordersMap.set(matchedOrder.id, matchedOrder);
@@ -56,7 +58,7 @@ export async function GET(request: Request) {
     const orders = Array.from(ordersMap.values());
 
     if (orders.length === 0) {
-      return NextResponse.json({ error: 'Comenzile nu au fost găsite.' }, { status: 404 });
+      return NextResponse.json({ error: 'Orders not found.' }, { status: 404 });
     }
 
     const mergedPdf = await PDFDocument.create();
@@ -92,13 +94,13 @@ export async function GET(request: Request) {
         copiedPages.forEach((page) => mergedPdf.addPage(page));
         hasAddedPages = true;
       } catch (err) {
-        console.error(`Eroare la preluarea PDF-ului pentru comanda ${order.id}:`, err);
-        // Continua cu urmatorul daca pica unul
+        console.error(`Error fetching AWB PDF for order ${order.id}:`, err);
+        // Continue with next order
       }
     }
 
     if (!hasAddedPages) {
-      return NextResponse.json({ error: 'Nu s-au putut genera AWB-uri PDF pentru comenzile selectate.' }, { status: 400 });
+      return NextResponse.json({ error: 'Could not generate AWB PDFs for the selected orders.' }, { status: 400 });
     }
 
     const mergedPdfBytes = await mergedPdf.save();
@@ -112,6 +114,6 @@ export async function GET(request: Request) {
     });
   } catch (err: any) {
     console.error('❌ [ADMIN BULK AWB PDF API] Error:', err);
-    return NextResponse.json({ error: 'Eroare la generarea bulk PDF.' }, { status: 500 });
+    return NextResponse.json({ error: 'Error generating bulk AWB PDF.' }, { status: 500 });
   }
 }

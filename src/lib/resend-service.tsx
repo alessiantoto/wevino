@@ -12,18 +12,35 @@ import { getProductsServer } from '../app/actions/products';
 import { getProductPrice } from '@/utils/pricing';
 import { resolveItemImage } from './product-images';
 import { generateInvoicePdf } from './invoice';
-import { getSiteSetting } from '../app/actions/settings';
+import { formatSenderAddress, getWeVinoFullConfig } from './wevino-settings';
+import {
+  type EmailLocale,
+  EMAIL_SUBJECTS,
+  INVOICE_FILE_WORD,
+  localizedName,
+  resolveEmailLocale,
+  templateText,
+} from './email-i18n';
 
 const cleanEnvHeader = (val?: string) => (val || '').trim().replace(/^["']|["']$/g, '').trim();
 
 export const resend = new Resend(cleanEnvHeader(process.env.RESEND_API_KEY) || 're_dummy_key_to_prevent_crash');
 const rawFromEmail = cleanEnvHeader(process.env.RESEND_FROM_EMAIL);
-export const DEFAULT_FROM_EMAIL = (rawFromEmail && rawFromEmail.includes('<') && rawFromEmail.includes('>')) 
-  ? rawFromEmail 
-  : 'Primera Top <noreply@primeratop.ro>';
-export const DEFAULT_REPLY_TO = cleanEnvHeader(process.env.RESEND_REPLY_TO) || 'office@primeratop.ro';
+/** Env override for the sender, otherwise the sender configured in Admin → Settings is used. */
+export const DEFAULT_FROM_EMAIL = (rawFromEmail && rawFromEmail.includes('<') && rawFromEmail.includes('>'))
+  ? rawFromEmail
+  : 'WeVino <noreply@wevino.be>';
+export const DEFAULT_REPLY_TO = cleanEnvHeader(process.env.RESEND_REPLY_TO) || 'jdeweghe@wevino.be';
 
-async function logEmailToDb(
+/** Name used in greetings when the customer name is missing (per language). */
+const FALLBACK_CUSTOMER_NAME: Record<EmailLocale, string> = {
+  fr: 'cher client',
+  nl: 'beste klant',
+  en: 'there',
+  de: 'lieber Kunde',
+};
+
+export async function logEmailToDb(
   recipient: string,
   subject: string,
   type: string,
@@ -44,10 +61,32 @@ async function logEmailToDb(
     console.error('Failed to log email:', err);
   }
 }
+
+/** Sender / reply-to / bcc resolved from the live business settings (editable in /admin/settings). */
+async function getMailIdentity() {
+  const biz = await getWeVinoFullConfig();
+  return {
+    biz,
+    from: formatSenderAddress(biz),
+    replyTo: biz.replyToEmail,
+    bcc: biz.notificationEmail,
+    siteUrl: biz.siteUrl,
+  };
+}
+
+async function fetchTemplate(id: string) {
+  const { data } = await supabaseAdmin.from('email_templates').select('*').eq('id', id).maybeSingle();
+  return data;
+}
+
+function customerDisplayName(customer: any, locale: EmailLocale): string {
+  const full = (customer?.name || `${customer?.firstName || ''} ${customer?.lastName || ''}`).trim();
+  return full || FALLBACK_CUSTOMER_NAME[locale];
+}
+
 /**
  * SEND BROADCAST EMAIL (CAMPAIGNS)
  * Handles sending a marketing email to a list of recipients.
- * Optimized for marketing broadcasts.
  */
 export async function sendBroadcastBatch(
   recipients: string[],
@@ -58,16 +97,21 @@ export async function sendBroadcastBatch(
     ctaText?: string;
     ctaLink?: string;
     imageUrl?: string;
-    locale: 'ro' | 'en';
+    locale: EmailLocale;
   }
 ) {
-  console.log(`📡 [MAIL SERVICE] Broadcasting to ${recipients.length} recipients...`);
+  console.log(`📡 [MAIL SERVICE] Broadcasting individually to ${recipients.length} recipients...`);
   try {
-    const result = await resend.emails.send({
-      from: DEFAULT_FROM_EMAIL,
-      reply_to: DEFAULT_REPLY_TO,
-      to: recipients,
-      subject: subject,
+    const { from, replyTo } = await getMailIdentity();
+    const resolvedLocale = resolveEmailLocale(content.locale);
+
+    // Send individually via Resend batch API so recipients never see each other's emails (GDPR)
+    // and every email carries a personalized HMAC-signed unsubscribe link.
+    const payloads = recipients.map((recipientEmail) => ({
+      from,
+      reply_to: replyTo,
+      to: [recipientEmail],
+      subject,
       react: (
         <BroadcastEmailTemplate
           title={content.title}
@@ -75,11 +119,16 @@ export async function sendBroadcastBatch(
           ctaText={content.ctaText}
           ctaLink={content.ctaLink}
           imageUrl={content.imageUrl}
-          locale={content.locale}
-          userEmail={recipients.join(', ')}
+          locale={resolvedLocale}
+          userEmail={recipientEmail}
         />
       ),
-    });
+    }));
+
+    const result =
+      payloads.length === 1
+        ? await resend.emails.send(payloads[0])
+        : await resend.batch.send(payloads);
 
     if (result.error) {
       console.error('❌ [MAIL SERVICE] Broadcast Batch FAILED:', result.error);
@@ -87,7 +136,7 @@ export async function sendBroadcastBatch(
       throw result.error;
     }
 
-    await logEmailToDb(recipients.join(','), subject, 'broadcast', 'sent', null, { content });
+    await logEmailToDb(recipients.join(','), subject, 'broadcast', 'sent', null, { content, recipientCount: recipients.length });
     return result.data;
   } catch (err) {
     console.error('❌ [MAIL SERVICE] Broadcast Error:', err instanceof Error ? err.message : err);
@@ -99,37 +148,61 @@ export async function sendBroadcastBatch(
 export async function sendWelcomeEmail(
   to: string,
   customerName: string,
-  locale: 'ro' | 'en'
+  localeInput: string
 ) {
+  const locale = resolveEmailLocale(localeInput);
   try {
-    const { data: template } = await supabaseAdmin.from('email_templates').select('*').eq('id', 'welcome-discount').maybeSingle();
+    const template = await fetchTemplate('welcome-discount');
 
-    // Fetch dynamic popup configuration (coupon code + PDF url)
-    const { data: popupSetting } = await supabaseAdmin
-      .from('store_settings')
-      .select('value')
-      .eq('key', 'popup_config')
-      .maybeSingle();
+    // Dynamic coupon configuration: prefer welcome_email_coupon (Admin -> Emails), then popup_config
+    const [{ data: welcomeSetting }, { data: popupSetting }] = await Promise.all([
+      supabaseAdmin
+        .from('store_settings')
+        .select('value')
+        .eq('key', 'welcome_email_coupon')
+        .maybeSingle(),
+      supabaseAdmin
+        .from('store_settings')
+        .select('value')
+        .eq('key', 'popup_config')
+        .maybeSingle(),
+    ]);
 
-    const couponCode = popupSetting?.value?.coupon_code || 'PRIMERA5';
-    const pdfUrl = popupSetting?.value?.pdf_url || '/guides/ghid-uleiuri-primera.pdf';
+    const couponCode: string = String(
+      welcomeSetting?.value || popupSetting?.value?.coupon_code || ''
+    ).trim();
+    const pdfUrl: string = popupSetting?.value?.pdf_url || '/api/wine-list';
 
-    const { data: couponData } = await supabaseAdmin
-      .from('coupons')
-      .select('value')
-      .eq('code', couponCode)
-      .maybeSingle();
-    const couponValue = couponData?.value || 5;
+    let couponValue = 0;
+    let validWelcomeCode = '';
+    if (couponCode) {
+      const { data: couponData } = await supabaseAdmin
+        .from('coupons')
+        .select('code, value, is_active, starts_at, expires_at, usage_limit, used_count')
+        .ilike('code', couponCode)
+        .maybeSingle();
+      const nowIso = new Date().toISOString();
+      const isValid =
+        Boolean(couponData && couponData.is_active) &&
+        (!couponData?.starts_at || new Date(couponData.starts_at).toISOString() <= nowIso) &&
+        (!couponData?.expires_at || new Date(couponData.expires_at).toISOString() >= nowIso) &&
+        (!couponData?.usage_limit || Number(couponData.used_count ?? 0) < Number(couponData.usage_limit));
+      if (isValid && couponData) {
+        couponValue = Number(couponData.value) || 0;
+        validWelcomeCode = couponData.code;
+      }
+    }
 
-    const defaultSubject = locale === 'en' 
-      ? `Your Welcome Gift: ${couponValue}% Discount & Recipe Guide`
-      : `Cadoul tău: ${couponValue}% Reducere & Ghid de Rețete Culinare`;
-      
-    const subject = template ? (locale === 'en' ? template.subject_en : template.subject_ro) || defaultSubject : defaultSubject;
+    const defaultSubject = validWelcomeCode && couponValue
+      ? EMAIL_SUBJECTS.welcome[locale](couponValue)
+      : EMAIL_SUBJECTS.welcomePlain[locale]();
 
+    const subject = templateText(template, 'subject', locale) || defaultSubject;
+
+    const { from, replyTo, siteUrl } = await getMailIdentity();
     const result = await resend.emails.send({
-      from: DEFAULT_FROM_EMAIL,
-      reply_to: DEFAULT_REPLY_TO,
+      from,
+      reply_to: replyTo,
       to: [to],
       subject: subject,
       react: (
@@ -138,7 +211,8 @@ export async function sendWelcomeEmail(
           locale={locale}
           templateData={template}
           userEmail={to}
-          couponCode={couponCode}
+          baseUrl={siteUrl}
+          couponCode={validWelcomeCode && couponValue ? validWelcomeCode : ''}
           couponValue={couponValue}
           pdfUrl={pdfUrl}
         />
@@ -162,22 +236,21 @@ export async function sendWelcomeEmail(
 export async function sendReviewDiscountEmail(
   to: string,
   customerName: string,
-  locale: 'ro' | 'en',
+  localeInput: string,
   couponCode: string,
   couponValue: number
 ) {
+  const locale = resolveEmailLocale(localeInput);
   try {
-    const { data: template } = await supabaseAdmin.from('email_templates').select('*').eq('id', 'review-discount').single();
+    const template = await fetchTemplate('review-discount');
 
-    const defaultSubject = locale === 'en' 
-      ? `Thank you for your review! Here is your 10% discount`
-      : `Mulțumim pentru recenzie! Iată reducerea ta de 10%`;
-      
-    const subject = template ? (locale === 'en' ? template.subject_en : template.subject_ro) || defaultSubject : defaultSubject;
+    const defaultSubject = EMAIL_SUBJECTS.reviewDiscount[locale](couponValue);
+    const subject = templateText(template, 'subject', locale) || defaultSubject;
 
+    const { from, replyTo, siteUrl } = await getMailIdentity();
     const result = await resend.emails.send({
-      from: DEFAULT_FROM_EMAIL,
-      reply_to: DEFAULT_REPLY_TO,
+      from,
+      reply_to: replyTo,
       to: [to],
       subject: subject,
       react: (
@@ -186,8 +259,10 @@ export async function sendReviewDiscountEmail(
           locale={locale}
           templateData={template}
           userEmail={to}
+          baseUrl={siteUrl}
           couponCode={couponCode}
           couponValue={couponValue}
+          pdfUrl=""
           isReview={true}
         />
       ),
@@ -216,26 +291,23 @@ export async function sendOrderConfirmationEmail(
   console.log(`📦 [MAIL SERVICE] Order ID: ${orderData.id}`);
 
   try {
-    const locale = orderData.locale || 'ro';
-    const { data: template } = await supabaseAdmin.from('email_templates').select('*').eq('id', 'order-confirmation').single();
+    const locale = resolveEmailLocale(orderData.locale);
+    const template = await fetchTemplate('order-confirmation');
+    const { biz, from, replyTo, bcc, siteUrl } = await getMailIdentity();
 
-    const defaultSubject = locale === 'en' 
-      ? `Order #${orderData.id} Confirmed - Welcome to the Primera Top family!`
-      : `Comanda ta Primera Top #${orderData.id} a fost confirmată!`;
-      
-    const subject = template ? (locale === 'en' ? template.subject_en : template.subject_ro)?.replace('{{id}}', orderData.id) || defaultSubject : defaultSubject;
+    const defaultSubject = EMAIL_SUBJECTS.orderConfirmation[locale](String(orderData.id));
+    const subject = (templateText(template, 'subject', locale) || '').replace(/\{\{id\}\}/gi, String(orderData.id)) || defaultSubject;
 
     let upsellProducts: any[] = [];
     try {
       const allProducts = await getProductsServer();
       const orderedIds = new Set((orderData.items || []).map((i: any) => i.id).filter(Boolean));
-      const SUPABASE_BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://primeratop.ro';
       upsellProducts = allProducts
         .filter((p: any) => !orderedIds.has(p.id))
         .slice(0, 2)
         .map((p: any) => ({
           ...p,
-          image: p.image?.startsWith('http') ? p.image : `${SUPABASE_BASE}${p.image}`
+          image: p.image?.startsWith('http') ? p.image : `${siteUrl}${p.image}`
         }));
     } catch (e) {
       console.warn("Failed to fetch upsell products for email", e);
@@ -252,43 +324,37 @@ export async function sendOrderConfirmationEmail(
 
     const getItemUnitPrice = (it: any) => {
       const rawPrice = Number(it.price) || 0;
-      if (orderData.currency === 'RON' || isAlreadyConverted) {
+      if (isAlreadyConverted) {
         return rawPrice;
       }
       return getProductPrice(rawPrice, orderData.currency);
     };
 
-    const notificationEmail = await getSiteSetting('notification_email').catch(() => null) || 'office@primeratop.ro';
-
     const payload: any = {
-      from: DEFAULT_FROM_EMAIL,
-      reply_to: DEFAULT_REPLY_TO,
+      from,
+      reply_to: replyTo,
       to: [actualRecipient],
-      bcc: [notificationEmail],
-
-
-      replyTo: DEFAULT_REPLY_TO,
+      bcc: [bcc],
       subject: IS_DEV ? `[TEST → ${to}] ${subject}` : subject,
       react: (
         <EmailTemplate
           orderId={orderData.id}
-          customerName={orderData.customer.name || `${orderData.customer.firstName || ''} ${orderData.customer.lastName || ''}`.trim() || 'Primera Top'}
+          customerName={customerDisplayName(orderData.customer, locale) || biz.brandName}
           totalAmount={Number(orderData.total).toFixed(2)}
           locale={locale}
-          currency={orderData.currency}
+          baseUrl={siteUrl}
+          currency={orderData.currency || 'EUR'}
           trackingNumber={orderData.trackingNumber}
           templateData={template}
           userEmail={to}
           items={(orderData.items || [])
             .filter((i: any) => !['priority-processing', 'gift-packaging', 'card-discount'].includes(i.id))
             .map((i: any) => {
-            let name = typeof i.name === 'object'
-              ? (i.name[locale] || i.name['ro'] || i.name['en'] || 'Produs')
-              : (i.name || 'Produs');
+            let name = localizedName(i.name, locale, 'WeVino');
 
             const variantRaw = i.selectedVariant?.name || i.variant || null;
             const variantStr = typeof variantRaw === 'object' && variantRaw !== null
-              ? (variantRaw[locale] || variantRaw['ro'] || variantRaw['en'] || Object.values(variantRaw as any)[0] || '')
+              ? localizedName(variantRaw, locale, '')
               : (variantRaw || '');
 
             const hasVariantInName = variantStr && (
@@ -301,7 +367,7 @@ export async function sendOrderConfirmationEmail(
             }
 
             const itemImage = resolveItemImage({ ...i, name, variant: variantStr });
-            const finalImage = itemImage.startsWith('/') ? `https://primeratop.ro${itemImage}` : itemImage;
+            const finalImage = itemImage.startsWith('/') ? `${siteUrl}${itemImage}` : itemImage;
             const unitPrice = getItemUnitPrice(i);
 
             return {
@@ -315,12 +381,12 @@ export async function sendOrderConfirmationEmail(
           upsellProducts={upsellProducts}
           subtotal={orderData.subtotal}
           discount={orderData.discount || orderData.discount_total}
-          cardDiscount={orderData.cardDiscount || orderData.carrier_metadata?.card_discount || (['netopia', 'online'].includes(orderData.paymentMethod) ? 5 : 0)}
+          cardDiscount={orderData.cardDiscount || orderData.carrier_metadata?.card_discount || 0}
           shipping={orderData.shipping}
           priorityProcessing={orderData.priorityProcessing}
-          priorityCost={(orderData as any).priorityCost || (orderData as any).priorityProcessingAmount || 6.90}
+          priorityCost={(orderData as any).priorityCost || (orderData as any).priorityProcessingAmount}
           giftPackaging={orderData.giftPackaging}
-          giftCost={(orderData as any).giftCost || (orderData as any).giftPackagingAmount || 14.90}
+          giftCost={(orderData as any).giftCost || (orderData as any).giftPackagingAmount}
           giftMessage={orderData.giftMessage}
         />
       ),
@@ -350,7 +416,7 @@ export async function sendOrderConfirmationEmail(
       
       payload.attachments = [
         {
-          filename: `Factura-${safeOrderId}${safeCustomerName ? `-${safeCustomerName}` : ''}.pdf`,
+          filename: `${INVOICE_FILE_WORD[locale]}-${safeOrderId}${safeCustomerName ? `-${safeCustomerName}` : ''}.pdf`,
           content: finalInvoiceBuffer,
         },
       ];
@@ -362,8 +428,7 @@ export async function sendOrderConfirmationEmail(
       to: payload.to,
       subject: payload.subject,
       itemsCount: orderData.items?.length,
-      hasAttachment: !!invoiceBuffer,
-      attachmentSize: invoiceBuffer?.length || 0
+      hasAttachment: !!payload.attachments,
     });
 
     const result = await resend.emails.send(payload);
@@ -403,24 +468,23 @@ export async function sendReviewEmail(
   console.log(`📡 [MAIL SERVICE] Sending Review Request for: ${to}`);
 
   try {
-    const { data: template } = await supabaseAdmin.from('email_templates').select('*').eq('id', 'review-request').single();
+    const locale = resolveEmailLocale(orderData.locale);
+    const template = await fetchTemplate('review-request');
     
-    const defaultSubject = orderData.locale === 'en' 
-      ? `How was your experience with Primera Top?`
-      : `Cum a fost experiența ta cu produsele Primera Top?`;
-      
-    const subject = template ? (orderData.locale === 'en' ? template.subject_en : template.subject_ro) || defaultSubject : defaultSubject;
+    const subject = templateText(template, 'subject', locale) || EMAIL_SUBJECTS.reviewRequest[locale]();
 
+    const { from, replyTo, siteUrl } = await getMailIdentity();
     const payload = {
-      from: DEFAULT_FROM_EMAIL,
-      reply_to: DEFAULT_REPLY_TO,
+      from,
+      reply_to: replyTo,
       to: [to],
       subject: subject,
       react: (
         <ReviewEmailTemplate
           orderId={orderData.id}
-          customerName={orderData.customer.name}
-          locale={orderData.locale}
+          customerName={customerDisplayName(orderData.customer, locale)}
+          locale={locale}
+          baseUrl={siteUrl}
           items={orderData.items}
           templateData={template}
           userEmail={to}
@@ -449,42 +513,33 @@ export async function sendAwbTrackingEmail(
   to: string,
   orderData: any,
   trackingNumber: string,
-  courier: 'sameday' | 'packeta'
+  courier: string
 ) {
   console.log(`📡 [MAIL SERVICE] Sending AWB Tracking Email for: ${to}`);
 
   try {
-    const locale = orderData.locale || 'ro';
-    
-    // Fetch template from Supabase
-    const { data: templateData } = await supabaseAdmin
-      .from('email_templates')
-      .select('*')
-      .eq('id', 'awb-tracking')
-      .single();
+    const locale = resolveEmailLocale(orderData.locale);
+    const templateData = await fetchTemplate('awb-tracking');
 
-    const subjectText = locale === 'en' ? templateData?.subject_en : templateData?.subject_ro;
-    let subject = subjectText || (locale === 'en' 
-      ? `Your Primera Top Order #${orderData.id} has been shipped!`
-      : `Comanda ta Primera Top #${orderData.id} a fost expediată!`);
-      
-    subject = subject.replace('{{id}}', String(orderData.id));
+    const subject = (templateText(templateData, 'subject', locale) || '').replace(/\{\{id\}\}/gi, String(orderData.id))
+      || EMAIL_SUBJECTS.shipped[locale](String(orderData.id));
 
-    const notificationEmail = await getSiteSetting('notification_email').catch(() => null) || 'office@primeratop.ro';
+    const { from, replyTo, bcc, siteUrl } = await getMailIdentity();
 
     const payload: any = {
-      from: DEFAULT_FROM_EMAIL,
-      reply_to: DEFAULT_REPLY_TO,
+      from,
+      reply_to: replyTo,
       to: [to],
-      bcc: [notificationEmail],
+      bcc: [bcc],
       subject: subject,
       react: (
         <AwbEmailTemplate
           orderId={orderData.id}
-          customerName={orderData.customer.name || `${orderData.customer.firstName || ''} ${orderData.customer.lastName || ''}`.trim() || 'Primera Top'}
+          customerName={customerDisplayName(orderData.customer, locale)}
           trackingNumber={trackingNumber}
           courier={courier}
           locale={locale}
+          baseUrl={siteUrl}
           userEmail={to}
           templateData={templateData}
         />
@@ -512,37 +567,31 @@ export async function sendReturnConfirmationEmail(
   to: string,
   orderId: string,
   customerName: string,
-  locale: 'ro' | 'en'
+  localeInput: string
 ) {
   console.log(`📡 [MAIL SERVICE] Sending Return Confirmation Email for: ${to}`);
+  const locale = resolveEmailLocale(localeInput);
 
   try {
-    const { data: templateData } = await supabaseAdmin
-      .from('email_templates')
-      .select('*')
-      .eq('id', 'return-confirmation')
-      .single();
+    const templateData = await fetchTemplate('return-confirmation');
 
-    const subjectText = locale === 'en' ? templateData?.subject_en : templateData?.subject_ro;
-    let subject = subjectText || (locale === 'en' 
-      ? `We received your return request for order ${orderId}`
-      : `Am primit cererea ta de retur pentru comanda ${orderId}`);
-      
-    subject = subject.replace('{{id}}', String(orderId));
+    const subject = (templateText(templateData, 'subject', locale) || '').replace(/\{\{id\}\}/gi, String(orderId))
+      || EMAIL_SUBJECTS.returnReceived[locale](String(orderId));
 
-    const notificationEmail = await getSiteSetting('notification_email').catch(() => null) || 'office@primeratop.ro';
+    const { from, replyTo, bcc, siteUrl } = await getMailIdentity();
 
     const payload: any = {
-      from: DEFAULT_FROM_EMAIL,
-      reply_to: DEFAULT_REPLY_TO,
+      from,
+      reply_to: replyTo,
       to: [to],
-      bcc: [notificationEmail],
+      bcc: [bcc],
       subject: subject,
       react: (
         <ReturnConfirmationEmail
           orderId={orderId}
-          customerName={customerName}
+          customerName={customerName || FALLBACK_CUSTOMER_NAME[locale]}
           locale={locale}
+          baseUrl={siteUrl}
           userEmail={to}
           templateData={templateData}
         />
@@ -566,103 +615,78 @@ export async function sendReturnConfirmationEmail(
   }
 }
 
-/**
- * SEND AFFILIATE APPROVAL EMAIL
- */
-export async function sendAffiliateApprovalEmail(
+async function sendAffiliateMail(
+  kind: 'affiliate-approval' | 'affiliate-update',
   email: string,
   name: string,
   code: string,
-  locale: 'ro' | 'en',
+  localeInput: string,
   loginUrl: string,
   commission: number
 ) {
-  const subject = locale === 'ro' 
-    ? 'Aplicația ta de afiliat a fost aprobată!' 
-    : 'Your affiliate application has been approved!';
+  const locale = resolveEmailLocale(localeInput);
+  const isUpdate = kind === 'affiliate-update';
+  const subject = isUpdate
+    ? EMAIL_SUBJECTS.affiliateUpdated[locale]()
+    : EMAIL_SUBJECTS.affiliateApproved[locale]();
 
-  console.log(`📡 [MAIL SERVICE] Sending affiliate approval to ${email}`);
-  
+  console.log(`📡 [MAIL SERVICE] Sending ${kind} to ${email}`);
+
   try {
+    const { from, replyTo } = await getMailIdentity();
     const result = await resend.emails.send({
-      from: DEFAULT_FROM_EMAIL,
-      reply_to: DEFAULT_REPLY_TO,
+      from,
+      reply_to: replyTo,
       to: email,
       subject,
       react: (
-        <AffiliateApprovalEmail 
-          name={name} 
-          code={code} 
-          locale={locale} 
+        <AffiliateApprovalEmail
+          name={name}
+          code={code}
+          locale={locale}
           loginUrl={loginUrl}
           commission={commission}
+          isUpdate={isUpdate}
         />
       ),
     });
 
     if (result.error) {
-      console.error('❌ [MAIL SERVICE] Affiliate Approval FAILED:', result.error);
-      await logEmailToDb(email, subject, 'affiliate-approval', 'failed', result.error.message, { name, code, locale, loginUrl });
+      console.error(`❌ [MAIL SERVICE] ${kind} FAILED:`, result.error);
+      await logEmailToDb(email, subject, kind, 'failed', result.error.message, { name, code, locale, loginUrl, commission });
       throw result.error;
     }
 
-    console.log(`✅ [MAIL SERVICE] Affiliate Approval sent to ${email}`);
-    await logEmailToDb(email, subject, 'affiliate-approval', 'sent', null, { name, code, locale, loginUrl });
+    console.log(`✅ [MAIL SERVICE] ${kind} sent to ${email}`);
+    await logEmailToDb(email, subject, kind, 'sent', null, { name, code, locale, loginUrl, commission });
     return { success: true, id: result.data?.id };
   } catch (error) {
     console.error('❌ [MAIL SERVICE] Exception:', error);
-    await logEmailToDb(email, 'Affiliate Approval', 'affiliate-approval', 'failed', error instanceof Error ? error.message : String(error), { name, code, locale, loginUrl, commission });
+    await logEmailToDb(email, kind, kind, 'failed', error instanceof Error ? error.message : String(error), { name, code, locale, loginUrl, commission });
     throw error;
   }
 }
 
-/**
- * SEND AFFILIATE UPDATE EMAIL
- */
+/** SEND AFFILIATE APPROVAL EMAIL */
+export async function sendAffiliateApprovalEmail(
+  email: string,
+  name: string,
+  code: string,
+  locale: string,
+  loginUrl: string,
+  commission: number
+) {
+  return sendAffiliateMail('affiliate-approval', email, name, code, locale, loginUrl, commission);
+}
+
+/** SEND AFFILIATE UPDATE EMAIL */
 export async function sendAffiliateUpdateEmail(
   email: string,
   name: string,
   code: string,
-  locale: 'ro' | 'en',
+  locale: string,
   loginUrl: string,
   commission: number
 ) {
-  const subject = locale === 'ro' 
-    ? 'Actualizare profil afiliat Primera Top' 
-    : 'Primera Top Affiliate Profile Update';
-
-  console.log(`📡 [MAIL SERVICE] Sending affiliate update to ${email}`);
-  
-  try {
-    const result = await resend.emails.send({
-      from: DEFAULT_FROM_EMAIL,
-      reply_to: DEFAULT_REPLY_TO,
-      to: email,
-      subject,
-      react: (
-        <AffiliateApprovalEmail 
-          name={name} 
-          code={code} 
-          locale={locale} 
-          loginUrl={loginUrl}
-          commission={commission}
-          isUpdate={true}
-        />
-      ),
-    });
-
-    if (result.error) {
-      console.error('❌ [MAIL SERVICE] Affiliate Update FAILED:', result.error);
-      await logEmailToDb(email, subject, 'affiliate-update', 'failed', result.error.message, { name, code, locale, loginUrl, commission });
-      throw result.error;
-    }
-
-    console.log(`✅ [MAIL SERVICE] Affiliate Update sent to ${email}`);
-    await logEmailToDb(email, subject, 'affiliate-update', 'sent', null, { name, code, locale, loginUrl, commission });
-    return { success: true, id: result.data?.id };
-  } catch (error) {
-    console.error('❌ [MAIL SERVICE] Exception:', error);
-    await logEmailToDb(email, 'Affiliate Update', 'affiliate-update', 'failed', error instanceof Error ? error.message : String(error), { name, code, locale, loginUrl, commission });
-    throw error;
-  }
+  return sendAffiliateMail('affiliate-update', email, name, code, locale, loginUrl, commission);
 }

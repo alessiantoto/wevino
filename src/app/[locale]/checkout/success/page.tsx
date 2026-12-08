@@ -12,13 +12,15 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
+import { useLocale } from "next-intl";
 import { useCartStore } from "@/store/useCartStore";
-import { useWeVinoStore } from "@/store/useWeVinoStore";
+import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
 import { useSearchParams } from "next/navigation";
 
 function OrderSuccessContent() {
   const clearCart = useCartStore((state) => state.clearCart);
-  const { lang } = useWeVinoStore();
+  const { businessConfig } = useWeVinoStore();
+  const lang = useLocale() as WeVinoLang;
   const activeLang: "fr" | "nl" | "en" | "de" =
     (lang as string) === "de"
       ? "de"
@@ -30,6 +32,7 @@ function OrderSuccessContent() {
     "loading"
   );
   const [paymentIntentId, setPaymentIntentId] = useState<string>("");
+  const [isOnlinePaid, setIsOnlinePaid] = useState(false);
 
   const copy = {
     fr: {
@@ -37,8 +40,12 @@ function OrderSuccessContent() {
       verifyingDesc: "Merci de patienter quelques instants.",
       successLine1: "Commande",
       successLine2: "Enregistrée",
+      paidLine1: "Paiement",
+      paidLine2: "Confirmé",
       successMessage:
-        "Merci pour votre confiance. Jurgen De Weghe confirmera la disponibilité de vos bouteilles par e-mail et vous transmettra les informations de virement SEPA ou le rendez-vous de retrait à Liedekerke.",
+        "Merci pour votre confiance. L'équipe WeVino confirmera la disponibilité de vos bouteilles par e-mail et vous transmettra les informations de virement SEPA ou le rendez-vous de retrait à Liedekerke.",
+      paidMessage:
+        "Merci pour votre confiance. Votre règlement par Stripe est confirmé et votre facture légale acquittée vous a été envoyée par e-mail. L'équipe WeVino prépare vos bouteilles.",
       continueShopping: "Retour au catalogue",
       myOrders: "Mes commandes",
       goHome: "Accueil",
@@ -48,15 +55,19 @@ function OrderSuccessContent() {
       errorMessage:
         "La confirmation de votre commande n'a pas pu être finalisée. Aucun montant n'a été débité. Vous pouvez réessayer ou nous contacter directement.",
       retryOrder: "Retour au paiement",
-      supportFooter: "WeVino · Assistance : jdeweghe@wevino.be",
+      supportFooter: `${businessConfig.brandName} · Assistance : ${businessConfig.contactEmail}`,
     },
     nl: {
       verifyingTitle: "Bestelling controleren...",
       verifyingDesc: "Een ogenblik geduld alstublieft.",
       successLine1: "Bestelling",
       successLine2: "Geregistreerd",
+      paidLine1: "Betaling",
+      paidLine2: "Bevestigd",
       successMessage:
-        "Bedankt voor uw vertrouwen. Jurgen De Weghe bevestigt de beschikbaarheid van uw wijnen per e-mail en bezorgt u de SEPA-overschrijvingsgegevens of het afhaalmoment in Liedekerke.",
+        "Bedankt voor uw vertrouwen. Het WeVino-team bevestigt de beschikbaarheid van uw wijnen per e-mail en bezorgt u de SEPA-overschrijvingsgegevens of het afhaalmoment in Liedekerke.",
+      paidMessage:
+        "Bedankt voor uw vertrouwen. Uw Stripe-betaling is bevestigd en uw officiële btw-factuur werd per e-mail verzonden. Het WeVino-team maakt uw wijnen klaar.",
       continueShopping: "Terug naar wijnlijst",
       myOrders: "Mijn bestellingen",
       goHome: "Startpagina",
@@ -66,15 +77,19 @@ function OrderSuccessContent() {
       errorMessage:
         "De bevestiging van uw bestelling kon niet worden afgerond. Er werd geen bedrag aangerekend. Probeer het opnieuw of neem contact met ons op.",
       retryOrder: "Opnieuw proberen",
-      supportFooter: "WeVino · Ondersteuning: jdeweghe@wevino.be",
+      supportFooter: `${businessConfig.brandName} · Ondersteuning: ${businessConfig.contactEmail}`,
     },
     en: {
       verifyingTitle: "Verifying your order...",
       verifyingDesc: "Please wait a few seconds.",
       successLine1: "Order",
       successLine2: "Recorded",
+      paidLine1: "Payment",
+      paidLine2: "Confirmed",
       successMessage:
-        "Thank you for your order. Jurgen De Weghe will confirm bottle availability by email and send SEPA bank transfer details or your pickup appointment in Liedekerke.",
+        "Thank you for your order. The WeVino team will confirm bottle availability by email and send SEPA bank transfer details or your pickup appointment in Liedekerke.",
+      paidMessage:
+        "Thank you for your order. Your Stripe payment is confirmed and your official VAT invoice has been emailed to you. The WeVino team is preparing your bottles.",
       continueShopping: "Back to cellar",
       myOrders: "My orders",
       goHome: "Home",
@@ -84,15 +99,19 @@ function OrderSuccessContent() {
       errorMessage:
         "Your order confirmation could not be completed. No charge was made. Please try again or contact us directly.",
       retryOrder: "Return to checkout",
-      supportFooter: "WeVino · Support: jdeweghe@wevino.be",
+      supportFooter: `${businessConfig.brandName} · Support: ${businessConfig.contactEmail}`,
     },
     de: {
       verifyingTitle: "Ihre Bestellung wird überprüft...",
       verifyingDesc: "Bitte warten Sie einen kurzen Moment.",
       successLine1: "Bestellung",
       successLine2: "Erfasst",
+      paidLine1: "Zahlung",
+      paidLine2: "Bestätigt",
       successMessage:
-        "Vielen Dank für Ihr Vertrauen. Jurgen De Weghe bestätigt die Verfügbarkeit Ihrer Weine per E-Mail und sendet Ihnen die SEPA-Bankdaten oder Ihren Abholtermin in Liedekerke.",
+        "Vielen Dank für Ihr Vertrauen. Das WeVino-Team bestätigt die Verfügbarkeit Ihrer Weine per E-Mail und sendet Ihnen die SEPA-Bankdaten oder Ihren Abholtermin in Liedekerke.",
+      paidMessage:
+        "Vielen Dank für Ihr Vertrauen. Ihre Stripe-Zahlung wurde bestätigt und Ihre rechtsgültige PDF-Rechnung per E-Mail versandt. Das WeVino-Team bereitet Ihre Weine vor.",
       continueShopping: "Zurück zum Katalog",
       myOrders: "Meine Bestellungen",
       goHome: "Startseite",
@@ -102,7 +121,7 @@ function OrderSuccessContent() {
       errorMessage:
         "Die Bestätigung Ihrer Bestellung konnte nicht abgeschlossen werden. Es wurde kein Betrag abgebucht. Bitte versuchen Sie es erneut oder kontaktieren Sie uns direkt.",
       retryOrder: "Zurück zur Kasse",
-      supportFooter: "WeVino · Support: jdeweghe@wevino.be",
+      supportFooter: `${businessConfig.brandName} · Support: ${businessConfig.contactEmail}`,
     },
   }[activeLang];
 
@@ -110,8 +129,32 @@ function OrderSuccessContent() {
     let isMounted = true;
     let timerId: NodeJS.Timeout | null = null;
 
+    const persistLocalPaidHistory = (piId: string, orderRef: string) => {
+      try {
+        const pendingRaw = window.sessionStorage.getItem(`wevino-pending-stripe-${piId}`);
+        if (!pendingRaw || !orderRef) return;
+        const pending = JSON.parse(pendingRaw);
+        const raw = window.localStorage.getItem("wevino-order-history");
+        const existing = raw ? JSON.parse(raw) : [];
+        const list = Array.isArray(existing) ? existing : [];
+        const nextEntry = { ...pending, orderRef };
+        const deduped = [
+          nextEntry,
+          ...list.filter((item: any) => item?.orderRef !== orderRef),
+        ].slice(0, 15);
+        window.localStorage.setItem("wevino-order-history", JSON.stringify(deduped));
+        window.sessionStorage.removeItem(`wevino-pending-stripe-${piId}`);
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
     const type = searchParams.get("type");
+    const stripePi = searchParams.get("payment_intent");
+    const stripeClientSecret = searchParams.get("payment_intent_client_secret");
+    const redirectStatus = searchParams.get("redirect_status");
     const mollieOrder = searchParams.get("order");
+    const statusToken = searchParams.get("st");
     const orderId =
       mollieOrder ||
       searchParams.get("order_id") ||
@@ -122,73 +165,121 @@ function OrderSuccessContent() {
       searchParams.get("cancelled") ||
       searchParams.get("status") === "cancelled";
 
-    if (cancelled) {
+    if (cancelled || redirectStatus === "failed") {
       if (orderId) setPaymentIntentId(orderId);
       setStatus("error");
       return;
     }
 
-    if ((mollieOrder && /^WV-\d{4}-\d+$/i.test(mollieOrder)) || (type === "cod" && orderId)) {
-      setPaymentIntentId(mollieOrder || orderId || "");
+    // Stripe return URL verification (card, Bancontact, Apple Pay, Google Pay, iDEAL)
+    if (stripePi && stripePi.startsWith("pi_") && stripeClientSecret) {
+      setPaymentIntentId(stripePi);
+      let attempts = 0;
+
+      const verifyStripePayment = async () => {
+        if (!isMounted) return;
+        attempts += 1;
+        try {
+          const res = await fetch("/api/wevino-stripe/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              paymentIntentId: stripePi,
+              clientSecret: stripeClientSecret,
+            }),
+            cache: "no-store",
+          });
+          if (!res.ok) {
+            if (isMounted) setStatus("error");
+            return;
+          }
+          const data = await res.json();
+          const st = String(data?.status || "").toLowerCase();
+
+          if (st === "succeeded") {
+            const finalRef = String(data?.orderRef || stripePi);
+            persistLocalPaidHistory(stripePi, finalRef);
+            if (isMounted) {
+              setPaymentIntentId(finalRef);
+              setIsOnlinePaid(true);
+              setStatus("success");
+              clearCart();
+            }
+            return;
+          }
+          if (st === "requires_payment_method" || st === "canceled") {
+            if (isMounted) setStatus("error");
+            return;
+          }
+          // Processing (e.g. bank settlement delay): poll up to 6 times (~12s)
+          if (attempts < 6) {
+            timerId = setTimeout(verifyStripePayment, 2000);
+          } else if (isMounted) {
+            setStatus("error");
+          }
+        } catch {
+          if (isMounted) setStatus("error");
+        }
+      };
+
+      verifyStripePayment();
+      return () => {
+        isMounted = false;
+        if (timerId) clearTimeout(timerId);
+      };
+    }
+
+    // Direct offline orders (SEPA / Pickup) confirm directly via order reference
+    if (type === "cod" && orderId) {
+      setPaymentIntentId(orderId);
       setStatus("success");
       clearCart();
       return;
     }
 
-    if (orderId) {
-      setPaymentIntentId(orderId);
-
+    // Legacy Mollie fallback verification if a customer returns on an open Mollie session
+    if (mollieOrder && /^WV-\d{4}-\d+$/i.test(mollieOrder) && statusToken) {
+      setPaymentIntentId(mollieOrder);
       let attempts = 0;
-      const maxAttempts = 20;
 
-      const checkStatus = () => {
+      const verifyMolliePayment = async () => {
         if (!isMounted) return;
+        attempts += 1;
+        try {
+          const res = await fetch(
+            `/api/wevino-mollie/status?order=${encodeURIComponent(mollieOrder)}&st=${encodeURIComponent(statusToken)}`,
+            { cache: "no-store" }
+          );
+          if (!res.ok) {
+            if (isMounted) setStatus("error");
+            return;
+          }
+          const data = await res.json();
+          const st = String(data?.status || "").toLowerCase();
 
-        fetch(
-          `/api/checkout/netopia/verify?orderId=${encodeURIComponent(orderId)}`
-        )
-          .then((res) => res.json())
-          .then((data) => {
-            if (!isMounted) return;
-            const currentStatus = data.status;
-
-            if (
-              currentStatus === "processing" ||
-              currentStatus === "paid" ||
-              currentStatus === "shipped" ||
-              currentStatus === "completed"
-            ) {
+          if (st === "paid") {
+            if (isMounted) {
+              setIsOnlinePaid(true);
               setStatus("success");
               clearCart();
-            } else if (
-              currentStatus === "cancelled" ||
-              currentStatus === "failed"
-            ) {
-              setStatus("error");
-            } else if (currentStatus === "pending") {
-              attempts++;
-              if (attempts < maxAttempts) {
-                timerId = setTimeout(checkStatus, 2000);
-              } else {
-                setStatus("error");
-              }
-            } else {
-              setStatus("error");
             }
-          })
-          .catch(() => {
-            if (!isMounted) return;
-            attempts++;
-            if (attempts < maxAttempts) {
-              timerId = setTimeout(checkStatus, 2000);
-            } else {
-              setStatus("error");
-            }
-          });
+            return;
+          }
+          if (st === "canceled" || st === "cancelled" || st === "failed" || st === "expired") {
+            if (isMounted) setStatus("error");
+            return;
+          }
+          if (attempts < 5) {
+            timerId = setTimeout(verifyMolliePayment, 2000);
+          } else if (isMounted) {
+            setStatus("error");
+          }
+        } catch {
+          if (isMounted) setStatus("error");
+        }
       };
 
-      checkStatus();
-
+      verifyMolliePayment();
       return () => {
         isMounted = false;
         if (timerId) clearTimeout(timerId);
@@ -257,14 +348,14 @@ function OrderSuccessContent() {
                   </div>
 
                   <h1 className="font-editorial text-4xl font-bold text-[#190D10]">
-                    {copy.successLine1}
+                    {isOnlinePaid ? copy.paidLine1 : copy.successLine1}
                   </h1>
                   <h2 className="font-editorial text-4xl font-bold text-[#5E1724] mb-5">
-                    {copy.successLine2}
+                    {isOnlinePaid ? copy.paidLine2 : copy.successLine2}
                   </h2>
 
                   <p className="text-[#3D3134] text-sm md:text-base leading-relaxed mb-5 max-w-sm mx-auto">
-                    {copy.successMessage}
+                    {isOnlinePaid ? copy.paidMessage : copy.successMessage}
                   </p>
 
                   {paymentIntentId && (

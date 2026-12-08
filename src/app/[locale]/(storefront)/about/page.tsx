@@ -2,22 +2,23 @@
 
 import Image from "next/image";
 import { Link } from "@/i18n/routing";
+import { useLocale } from "next-intl";
 import {
   ArrowRight,
   ExternalLink,
+  Mail,
   MapPin,
-  MessageCircle,
   Truck,
   Wine,
 } from "lucide-react";
-import { useWeVinoStore, buildWhatsAppUrl } from "@/store/useWeVinoStore";
+import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
 import { LocationLauncher } from "@/components/ui/LocationLauncher";
-import { WEVINO_WINES } from "@/lib/data/wines";
 
-const WINE_COUNT = WEVINO_WINES.length;
+const WINE_COUNT = 94;
 
 export default function AboutPage() {
-  const { lang, shippingConfig } = useWeVinoStore();
+  const { shippingConfig } = useWeVinoStore();
+  const lang = useLocale() as WeVinoLang;
   const threshold = shippingConfig.freeShippingThresholdEur;
   const freeShippingEnabled = shippingConfig.freeShippingEnabled && threshold > 0;
   const googleReviewsUrl = process.env.NEXT_PUBLIC_GOOGLE_REVIEWS_URL?.trim();
@@ -27,11 +28,10 @@ export default function AboutPage() {
       eyebrow: "DEPUIS 2007 · LIEDEKERKE",
       h1: "Une passion devenue cave d'exception",
       lead: "Grands Crus et cuvées de terroir en direct de notre cave climatisée, sans coûts de boutique physique.",
-      p1: "Fondé en 2007 par Jurgen De Weghe après plus de 25 ans de dégustations et d'allocations, WeVino sélectionne librement des vins de Bordeaux, Bourgogne, Italie, Espagne et du Nouveau Monde — prêts à boire ou à garder.",
+      p1: "Fondé en 2007 après plus de 25 ans de dégustations et d'allocations, WeVino sélectionne librement des vins de Bordeaux, Bourgogne, Italie, Espagne et du Nouveau Monde — prêts à boire ou à garder.",
       p2: "Sans vitrine traditionnelle ni intermédiaires superflus, chaque économie structurelle reste directement dans le prix juste de chaque bouteille.",
       ctaShop: "La Cave",
-      ctaWa: "WhatsApp",
-      waText: "Bonjour Jurgen, je souhaite en savoir plus sur la cave WeVino.",
+      ctaContact: "Nous contacter",
       stats: [
         { val: "2007", label: "Fondé" },
         { val: String(WINE_COUNT), label: "Cuvées" },
@@ -68,11 +68,10 @@ export default function AboutPage() {
       eyebrow: "SINDS 2007 · LIEDEKERKE",
       h1: "Van passie tot referentie in topwijnen",
       lead: "Grands Crus en terroirwijnen rechtstreeks uit onze geklimatiseerde kelder, zonder dure winkelkosten.",
-      p1: "Opgericht in 2007 door Jurgen De Weghe na meer dan 25 jaar wijnpassie. WeVino selecteert onafhankelijk wijnen uit Bordeaux, Bourgogne, Italië, Spanje en Napa Valley — zowel drinkklaar als zeldzame jaargangen.",
+      p1: "Opgericht in 2007 vanuit meer dan 25 jaar wijnpassie, selecteert WeVino onafhankelijk wijnen uit Bordeaux, Bourgogne, Italië, Spanje en Napa Valley — zowel drinkklaar als zeldzame jaargangen.",
       p2: "Omdat we volledig digitaal werken zonder klassiek winkelpand of tussenpersonen, gaat elke besparing rechtstreeks naar een eerlijke flesprijs.",
       ctaShop: "De Wijnkelder",
-      ctaWa: "WhatsApp",
-      waText: "Dag Jurgen, ik wil graag meer weten over WeVino.",
+      ctaContact: "Contacteer ons",
       stats: [
         { val: "2007", label: "Opgericht" },
         { val: String(WINE_COUNT), label: "Wijnen" },
@@ -109,11 +108,10 @@ export default function AboutPage() {
       eyebrow: "EST. 2007 · LIEDEKERKE",
       h1: "A passion turned into a fine wine cellar",
       lead: "Classified Grands Crus and terroir bottles straight from our climate-controlled cellar, with zero retail markup.",
-      p1: "Founded in 2007 by Jurgen De Weghe after 25+ years collecting great wines, WeVino curates independent allocations from Bordeaux, Burgundy, Italy, Spain, and Napa Valley — both ready-to-drink and cellar vintages.",
+      p1: "Founded in 2007 after 25+ years collecting great wines, WeVino curates independent allocations from Bordeaux, Burgundy, Italy, Spain, and Napa Valley — both ready-to-drink and cellar vintages.",
       p2: "Operating digitally without expensive physical storefronts allows us to keep pricing transparent and direct on every bottle.",
       ctaShop: "Explore Cellar",
-      ctaWa: "WhatsApp",
-      waText: "Hello Jurgen, I would like to learn more about WeVino.",
+      ctaContact: "Contact us",
       stats: [
         { val: "2007", label: "Founded" },
         { val: String(WINE_COUNT), label: "Cuvées" },
@@ -150,11 +148,10 @@ export default function AboutPage() {
       eyebrow: "SEIT 2007 · LIEDEKERKE",
       h1: "Aus Leidenschaft entstand ein Spitzenweinkeller",
       lead: "Grands Crus und Terroirweine direkt aus unserem klimatisierten Weinkeller, ohne Ladengeschäft-Aufschläge.",
-      p1: "2007 von Jurgen De Weghe nach über 25 Jahren Weinleidenschaft gegründet, kuratiert WeVino unabhängig Weine aus Bordeaux, Burgund, Italien, Spanien und Kalifornien — vom trinkreifen Jahrgang bis zur Rarität.",
+      p1: "2007 nach über 25 Jahren Weinleidenschaft gegründet, kuratiert WeVino unabhängig Weine aus Bordeaux, Burgund, Italien, Spanien und Kalifornien — vom trinkreifen Jahrgang bis zur Rarität.",
       p2: "Ohne kostspielige Ladenflächen und Zwischenhändler geben wir den strukturellen Preisvorteil direkt an die Flasche weiter.",
       ctaShop: "Zum Weinkeller",
-      ctaWa: "WhatsApp",
-      waText: "Hallo Jurgen, ich möchte gerne mehr über WeVino erfahren.",
+      ctaContact: "Kontakt",
       stats: [
         { val: "2007", label: "Gegründet" },
         { val: String(WINE_COUNT), label: "Weine" },
@@ -250,15 +247,13 @@ export default function AboutPage() {
                 <span>{copy.ctaShop}</span>
                 <ArrowRight className="w-3.5 h-3.5 text-[#DFC078]" />
               </Link>
-              <a
-                href={buildWhatsAppUrl(copy.waText)}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                href="/contact"
                 className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg bg-white border border-[#5E1724]/20 hover:border-[#5E1724]/45 text-[#190D10] text-xs sm:text-sm font-bold transition-colors no-underline"
               >
-                <MessageCircle className="w-4 h-4 text-[#176B4A]" />
-                <span>{copy.ctaWa}</span>
-              </a>
+                <Mail className="w-4 h-4 text-[#5E1724]" />
+                <span>{copy.ctaContact}</span>
+              </Link>
             </div>
           </div>
         </div>

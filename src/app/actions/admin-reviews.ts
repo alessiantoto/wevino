@@ -41,8 +41,8 @@ const getCachedReviewsStats = unstable_cache(
   },
   ['public-reviews-stats'],
   {
-    // 24h: invalidat instant prin revalidateTag('reviews') la orice modificare din admin.
-    // Un TTL scurt (30 min) forța regenerarea ISR a tuturor paginilor de produs/shop la 30 min.
+    // 24h: invalidated instantly via revalidateTag('reviews') on admin edits.
+    // A short TTL (30 min) would force ISR regeneration of all product/shop pages every 30 min.
     revalidate: 86400,
     tags: ['reviews']
   }
@@ -78,7 +78,7 @@ const getCachedPublicReviews = unstable_cache(
 
     const { data, error } = await supabaseAdmin
       .from('reviews')
-      .select('*, product:products(name, slug, main_image)')
+      .select('id, product_id, author_name, rating, title, comment, photos, verified_purchase, status, locale, created_at, product:products(name, slug, main_image)')
       .eq('status', 'approved')
       .order('created_at', { ascending: false });
 
@@ -88,9 +88,19 @@ const getCachedPublicReviews = unstable_cache(
     }
 
     const dbReviews = (data as any[]).map(r => ({
-      ...r,
+      id: r.id,
+      product_id: r.product_id,
+      author_name: r.author_name,
+      rating: r.rating,
+      title: r.title,
+      comment: r.comment,
+      photos: r.photos,
+      verified_purchase: r.verified_purchase,
+      status: r.status,
+      locale: r.locale,
+      created_at: r.created_at,
       product: {
-        name: r.product?.name || 'Produs Primera Top',
+        name: r.product?.name || 'WeVino Wine',
         slug: r.product?.slug || '#',
         image: r.product?.main_image || ''
       }
@@ -100,7 +110,7 @@ const getCachedPublicReviews = unstable_cache(
   },
   ['public-reviews-list'],
   {
-    revalidate: 86400, // 24h, invalidat prin revalidateTag('reviews') din admin
+    revalidate: 86400, // 24h, invalidated via revalidateTag('reviews') from admin
     tags: ['reviews']
   }
 );
@@ -111,7 +121,7 @@ export async function getPublicReviews() {
 
 export async function getAllAdminReviews() {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const { data, error } = await supabaseAdmin
     .from('reviews')
@@ -159,7 +169,7 @@ export async function getAllAdminReviews() {
       ...r,
       images: normalizedImages,
       product: {
-        name: r.product?.name || 'Produs',
+        name: r.product?.name || 'Wine',
         slug: r.product?.slug || '#',
         image: r.product?.main_image || ''
       }
@@ -169,7 +179,7 @@ export async function getAllAdminReviews() {
 
 export async function updateReviewStatus(id: string, status: 'pending' | 'approved' | 'rejected') {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const { data, error } = await supabaseAdmin
     .from('reviews')
@@ -182,26 +192,30 @@ export async function updateReviewStatus(id: string, status: 'pending' | 'approv
   
   // Revalidate frontend caches so reviews appear immediately
   revalidateTag('reviews', 'max');
-  revalidatePath('/ro', 'page');
+  revalidatePath('/fr', 'page');
+  revalidatePath('/nl', 'page');
   revalidatePath('/en', 'page');
-  revalidatePath('/ro/reviews', 'page');
+  revalidatePath('/de', 'page');
+  revalidatePath('/fr/reviews', 'page');
+  revalidatePath('/nl/reviews', 'page');
   revalidatePath('/en/reviews', 'page');
+  revalidatePath('/de/reviews', 'page');
   
   return data;
 }
 
 export async function deleteReview(id: string) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
-  // 1. Preluăm recenzia pentru a afla ce imagini are atașate
+  // 1. Fetch review to identify attached images
   const { data: review } = await supabaseAdmin
     .from('reviews')
     .select('images')
     .eq('id', id)
     .single();
 
-  // 2. Ștergem recenzia din baza de date
+  // 2. Delete review from database
   const { error } = await supabaseAdmin
     .from('reviews')
     .delete()
@@ -209,7 +223,7 @@ export async function deleteReview(id: string) {
 
   if (error) throw error;
 
-  // 3. Ștergem imaginile din Supabase Storage (review-images bucket)
+  // 3. Delete images from Supabase Storage (review-images bucket)
   if (review?.images && Array.isArray(review.images) && review.images.length > 0) {
     for (const img of review.images) {
       if (typeof img === 'string') {
@@ -234,7 +248,7 @@ export async function deleteReview(id: string) {
 
 export async function updateAdminReview(id: string, data: any) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const { error } = await supabaseAdmin
     .from('reviews')
@@ -259,7 +273,7 @@ export async function updateAdminReview(id: string, data: any) {
 
 export async function addReview(reviewData: any) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const payload = {
     status: 'approved',
@@ -277,10 +291,43 @@ export async function addReview(reviewData: any) {
   
   // Revalidate frontend caches
   revalidateTag('reviews', 'max');
-  revalidatePath('/ro', 'page');
+  revalidatePath('/fr', 'page');
+  revalidatePath('/nl', 'page');
   revalidatePath('/en', 'page');
-  revalidatePath('/ro/reviews', 'page');
+  revalidatePath('/de', 'page');
+  revalidatePath('/fr/reviews', 'page');
+  revalidatePath('/nl/reviews', 'page');
   revalidatePath('/en/reviews', 'page');
+  revalidatePath('/de/reviews', 'page');
   
   return data;
+}
+
+export async function uploadAdminReviewImage(formData: FormData): Promise<string> {
+  const isAuthorized = await isAdminAuthorized();
+  if (!isAuthorized) throw new Error('Unauthorized');
+
+  const file = formData.get('file') as File | null;
+  if (!file) throw new Error('No file selected');
+
+  const { validateImageUpload } = await import('@/lib/security');
+  const { ext, contentType } = validateImageUpload(file, 8 * 1024 * 1024);
+  const filePath = `reviews/${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${ext}`;
+
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const { error: uploadError } = await supabaseAdmin.storage
+    .from('products')
+    .upload(filePath, buffer, {
+      contentType,
+      cacheControl: '3600',
+      upsert: false,
+    });
+
+  if (uploadError) throw new Error(uploadError.message);
+
+  const { data: { publicUrl } } = supabaseAdmin.storage
+    .from('products')
+    .getPublicUrl(filePath);
+
+  return publicUrl;
 }

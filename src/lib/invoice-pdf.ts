@@ -29,6 +29,9 @@ export interface OrderInvoicePdfInput {
   paymentMethod: "sepa" | "pickup_pay" | "online";
   vatMode?: "incl" | "excl" | "TVAC" | "HTVA";
   subtotalFormatted?: string;
+  discountFormatted?: string;
+  couponCode?: string;
+  couponFreeShipping?: boolean;
   shippingFormatted?: string;
   totalExclFormatted?: string;
   vatFormatted?: string;
@@ -43,6 +46,12 @@ export interface OrderInvoicePdfInput {
   iban?: string;
   bic?: string;
   beneficiary?: string;
+  brandName?: string;
+  founderName?: string;
+  merchantCity?: string;
+  merchantCountry?: string;
+  contactEmail?: string;
+  merchantPhone?: string;
 }
 
 const EXTRA_CHAR_MAP: Record<string, string> = {
@@ -179,6 +188,8 @@ const PDF_COPY: Record<
     wineCol: string;
     totalCol: string;
     subtotalLabel: string;
+    discountLabel: string;
+    freeWord: string;
     shippingLabel: string;
     totalExclLabel: string;
     vatRowLabel: string;
@@ -211,7 +222,7 @@ const PDF_COPY: Record<
     paymentLabel: "Paiement",
     sepaMethod: "Virement bancaire SEPA anticipé",
     pickupPayMethod: "Paiement sur place au retrait",
-    onlineMethod: "Paiement en ligne (Mollie)",
+    onlineMethod: "Paiement en ligne (Stripe)",
     giftBadge: "CADEAU : Ne pas joindre les prix dans le colis",
     giftMsgLabel: "Message cadeau",
     owcBadge: "OWC : Emballage en caisse bois d'origine si disponible (6/12 fl.)",
@@ -220,6 +231,8 @@ const PDF_COPY: Record<
     wineCol: "Cuvée / Vin",
     totalCol: "Total",
     subtotalLabel: "Sous-total",
+    discountLabel: "Remise",
+    freeWord: "GRATUIT",
     shippingLabel: "Livraison",
     totalExclLabel: "Total HTVA",
     vatRowLabel: "TVA (21%)",
@@ -232,7 +245,7 @@ const PDF_COPY: Record<
     pickupPayInstr:
       "Règlement sur place lors du retrait à Liedekerke (Bancontact / Payconiq / Espèces) après confirmation du rendez-vous.",
     onlinePayInstr:
-      "Paiement en ligne initié via Mollie. Référence de commande à conserver ci-dessus.",
+      "Paiement en ligne initié via Stripe. Référence de commande à conserver ci-dessus.",
     footer:
       "WeVino - Jurgen De Weghe - Liedekerke, Belgium - jdeweghe@wevino.be - +32 475 39 87 55",
   },
@@ -254,7 +267,7 @@ const PDF_COPY: Record<
     paymentLabel: "Betaling",
     sepaMethod: "Voorafgaande SEPA-overschrijving",
     pickupPayMethod: "Betaling ter plaatse bij afhaling",
-    onlineMethod: "Online betaling (Mollie)",
+    onlineMethod: "Online betaling (Stripe)",
     giftBadge: "CADEAU: Geen prijzen in het pakket toevoegen",
     giftMsgLabel: "Cadeauboodschap",
     owcBadge: "OWC: Originele houten kist indien beschikbaar (6/12 fl.)",
@@ -263,6 +276,8 @@ const PDF_COPY: Record<
     wineCol: "Wijn",
     totalCol: "Totaal",
     subtotalLabel: "Subtotaal",
+    discountLabel: "Korting",
+    freeWord: "GRATIS",
     shippingLabel: "Verzending",
     totalExclLabel: "Totaal excl. btw",
     vatRowLabel: "Btw (21%)",
@@ -275,7 +290,7 @@ const PDF_COPY: Record<
     pickupPayInstr:
       "Betaling ter plaatse bij afhaling in Liedekerke (Bancontact / Payconiq / Contant) na afspraakbevestiging.",
     onlinePayInstr:
-      "Online betaling via Mollie. Bewaar uw bovenstaande bestelreferentie.",
+      "Online betaling via Stripe. Bewaar uw bovenstaande bestelreferentie.",
     footer:
       "WeVino - Jurgen De Weghe - Liedekerke, Belgium - jdeweghe@wevino.be - +32 475 39 87 55",
   },
@@ -297,7 +312,7 @@ const PDF_COPY: Record<
     paymentLabel: "Payment",
     sepaMethod: "Advance SEPA bank transfer",
     pickupPayMethod: "On-site payment upon pickup",
-    onlineMethod: "Online payment (Mollie)",
+    onlineMethod: "Online payment (Stripe)",
     giftBadge: "GIFT ORDER: Do not include prices in the parcel",
     giftMsgLabel: "Gift message",
     owcBadge: "OWC: Original wooden case packaging if available (6/12 btl.)",
@@ -306,6 +321,8 @@ const PDF_COPY: Record<
     wineCol: "Wine",
     totalCol: "Total",
     subtotalLabel: "Subtotal",
+    discountLabel: "Discount",
+    freeWord: "FREE",
     shippingLabel: "Shipping",
     totalExclLabel: "Total excl. VAT",
     vatRowLabel: "VAT (21%)",
@@ -318,7 +335,7 @@ const PDF_COPY: Record<
     pickupPayInstr:
       "On-site payment upon pickup in Liedekerke (Bancontact / Payconiq / Cash) once appointment is confirmed.",
     onlinePayInstr:
-      "Online payment initiated via Mollie. Keep the order reference above for your records.",
+      "Online payment initiated via Stripe. Keep the order reference above for your records.",
     footer:
       "WeVino - Jurgen De Weghe - Liedekerke, Belgium - jdeweghe@wevino.be - +32 475 39 87 55",
   },
@@ -340,7 +357,7 @@ const PDF_COPY: Record<
     paymentLabel: "Zahlungsart",
     sepaMethod: "SEPA-Vorabüberweisung",
     pickupPayMethod: "Zahlung vor Ort bei Abholung",
-    onlineMethod: "Online-Zahlung (Mollie)",
+    onlineMethod: "Online-Zahlung (Stripe)",
     giftBadge: "GESCHENKBESTELLUNG: Keine Preise im Paket beilegen",
     giftMsgLabel: "Geschenknachricht",
     owcBadge: "OHK (OWC): Original-Holzkiste falls verfügbar (6/12 Fl.)",
@@ -349,6 +366,8 @@ const PDF_COPY: Record<
     wineCol: "Wein",
     totalCol: "Gesamt",
     subtotalLabel: "Zwischensumme",
+    discountLabel: "Rabatt",
+    freeWord: "KOSTENLOS",
     shippingLabel: "Versand",
     totalExclLabel: "Gesamt exkl. MwSt.",
     vatRowLabel: "MwSt. (21%)",
@@ -361,7 +380,7 @@ const PDF_COPY: Record<
     pickupPayInstr:
       "Zahlung vor Ort bei Abholung in Liedekerke (Bancontact / Payconiq / Bar) nach Terminbestätigung.",
     onlinePayInstr:
-      "Online-Zahlung über Mollie eingeleitet. Bitte bewahren Sie die obige Bestellreferenz auf.",
+      "Online-Zahlung über Stripe eingeleitet. Bitte bewahren Sie die obige Bestellreferenz auf.",
     footer:
       "WeVino - Jurgen De Weghe - Liedekerke, Belgium - jdeweghe@wevino.be - +32 475 39 87 55",
   },
@@ -436,6 +455,16 @@ export async function generateOrderInvoicePdf(
   const beneficiary = sanitizeAscii(
     input.beneficiary ?? (process.env.WEVINO_BENEFICIARY || "WeVino / Jurgen De Weghe")
   );
+  const brandName = sanitizeAscii(input.brandName || "WEVINO");
+  const founderName = sanitizeAscii(input.founderName || "Jurgen De Weghe");
+  const cityCountry = sanitizeAscii(
+    `${input.merchantCity || "Liedekerke"}, ${input.merchantCountry || "Belgium"}`
+  );
+  const contactEmail = sanitizeAscii(input.contactEmail || "jdeweghe@wevino.be");
+  const contactPhone = sanitizeAscii(input.merchantPhone || "+32 475 39 87 55");
+  const dynamicFooter = sanitizeAscii(
+    `${brandName} - ${founderName} - ${cityCountry} - ${contactEmail} - ${contactPhone}`
+  );
 
   const dateObj = input.dateIso ? new Date(input.dateIso) : new Date();
   const dateStr = Number.isNaN(dateObj.getTime())
@@ -495,11 +524,11 @@ export async function generateOrderInvoicePdf(
   page.drawRectangle({ x: 0, y: pageH - 15, width: pageW, height: 3, color: gold });
 
   // Brand Header
-  drawText("WEVINO", marginX, y, { font: fontSerifBold, size: 22, color: burgundy });
+  drawText(brandName, marginX, y, { font: fontSerifBold, size: 22, color: burgundy });
   drawText(c.subtitle, marginX, y - 14, { font: fontBold, size: 9.5, color: gold });
 
-  drawRight("Jurgen De Weghe", pageW - marginX, y + 4, { font: fontBold, size: 10, color: ink });
-  drawRight("Liedekerke, Belgium", pageW - marginX, y - 8, {
+  drawRight(founderName, pageW - marginX, y + 4, { font: fontBold, size: 10, color: ink });
+  drawRight(cityCountry, pageW - marginX, y - 8, {
     size: 8.5,
     color: muted,
   });
@@ -758,10 +787,24 @@ export async function generateOrderInvoicePdf(
       value: formatPdfAmount(input.subtotalFormatted),
     });
   }
-  if (input.shippingFormatted) {
+  if (input.discountFormatted) {
     breakdownRows.push({
-      label: c.shippingLabel,
-      value: formatPdfAmount(input.shippingFormatted),
+      label: input.couponCode
+        ? `${c.discountLabel} (${sanitizeAscii(input.couponCode)})`
+        : c.discountLabel,
+      value: formatPdfAmount(input.discountFormatted),
+    });
+  }
+  if (input.shippingFormatted || (input.couponCode && input.couponFreeShipping)) {
+    breakdownRows.push({
+      label:
+        input.couponCode && input.couponFreeShipping
+          ? `${c.shippingLabel} (${sanitizeAscii(input.couponCode)})`
+          : c.shippingLabel,
+      value:
+        input.couponFreeShipping && !input.shippingFormatted
+          ? c.freeWord
+          : formatPdfAmount(input.shippingFormatted || c.freeWord),
     });
   }
   if (input.totalExclFormatted) {
@@ -849,7 +892,7 @@ export async function generateOrderInvoicePdf(
     thickness: 0.5,
     color: border,
   });
-  drawText(c.footer, marginX, 28, { size: 7.8, color: muted });
+  drawText(dynamicFooter, marginX, 28, { size: 7.8, color: muted });
 
   return doc.save();
 }

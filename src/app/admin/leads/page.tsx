@@ -8,13 +8,11 @@ import {
   Trash2, 
   Copy, 
   Check, 
-  ExternalLink, 
   Send, 
   Clock, 
   Tag, 
   Loader2, 
   X, 
-  Users,
   Download
 } from 'lucide-react';
 import { getAdminLeads, deleteContactMessage, deleteSubscriber } from '@/app/actions/admin-data';
@@ -35,53 +33,41 @@ function decodeHtml(html: string = ''): string {
 function classifySubject(rawSubject: string) {
   const s = (rawSubject || '').toLowerCase().trim();
   
-  if (s.includes('suport') || s.includes('reclamatii') || s.includes('reclamații') || s.includes('support') || s.includes('tehnic')) {
+  if (s.includes('support') || s.includes('claim') || s.includes('issue') || s.includes('help') || s.includes('tech')) {
     return {
       category: 'support' as const,
-      displayLabel: 'Suport Tehnic',
+      displayLabel: 'Customer Support',
       badgeClass: 'bg-amber-50 text-amber-800 border-amber-200/80',
     };
   }
   
-  if (s.includes('livrare') || s.includes('comenz') || s.includes('shipping') || s.includes('order')) {
+  if (s.includes('shipping') || s.includes('delivery') || s.includes('livraison') || s.includes('order') || s.includes('commande')) {
     return {
       category: 'shipping' as const,
-      displayLabel: 'Comenzi & Livrare',
+      displayLabel: 'Orders & Delivery',
       badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
     };
   }
   
-  if (s.includes('parteneriat') || s.includes('b2b') || s.includes('sali') || s.includes('săli') || s.includes('gym')) {
+  if (s.includes('horeca') || s.includes('b2b') || s.includes('partner') || s.includes('restaurant') || s.includes('sommelier')) {
     return {
       category: 'b2b' as const,
-      displayLabel: 'Parteneriate B2B / Săli',
+      displayLabel: 'Horeca / B2B',
       badgeClass: 'bg-purple-50 text-purple-700 border-purple-200/80',
     };
   }
   
-  if (s.includes('general') || s === 'cerere generala' || s === 'cerere generală' || s.includes('inquiry')) {
+  if (s.includes('general') || s.includes('inquiry') || s.includes('question')) {
     return {
       category: 'general' as const,
-      displayLabel: 'Cerere Generală',
+      displayLabel: 'General Inquiry',
       badgeClass: 'bg-blue-50 text-blue-700 border-blue-200/80',
     };
   }
 
-  // If it starts with "Altele:" or contains "altele"
-  if (s.startsWith('altele:') || s.startsWith('altele -') || s === 'altele') {
-    const customDetail = rawSubject.replace(/^altele\s*[:\-]?\s*/i, '').trim();
-    return {
-      category: 'other' as const,
-      displayLabel: customDetail ? `Altele: ${customDetail}` : 'Altele',
-      customDetail: customDetail || null,
-      badgeClass: 'bg-rose-50 text-rose-800 border-rose-200/80',
-    };
-  }
-
-  // Any other custom subject entered
   return {
     category: 'other' as const,
-    displayLabel: rawSubject ? `Altele: ${rawSubject}` : 'Altele',
+    displayLabel: rawSubject ? `Other: ${rawSubject}` : 'Other',
     customDetail: rawSubject || null,
     badgeClass: 'bg-rose-50 text-rose-800 border-rose-200/80',
   };
@@ -104,7 +90,7 @@ export default function LeadsPage() {
   const handleCopy = (text: string, key: string, label: string) => {
     navigator.clipboard.writeText(text);
     setCopiedKey(key);
-    toast.success(`${label} copiat!`);
+    toast.success(`${label} copied!`);
     setTimeout(() => setCopiedKey(null), 2000);
   };
 
@@ -112,7 +98,7 @@ export default function LeadsPage() {
     if (!subscribers.length) return;
     const emails = subscribers.map(s => s.email).join(', ');
     navigator.clipboard.writeText(emails);
-    toast.success(`${subscribers.length} adrese de email copiate!`);
+    toast.success(`${subscribers.length} email addresses copied!`);
   };
 
   const fetchLeads = async () => {
@@ -121,22 +107,18 @@ export default function LeadsPage() {
       
       const parsedContacts = (data.contactMessages || []).map((item: any) => {
         const rawMsg = item.message || '';
-        const subjectMatch = rawMsg.match(/^\[Subiect:\s*(.*?)\]\s*\n*/i);
-        let subject = 'Cerere Generală';
+        const subjectMatch = rawMsg.match(/^\[(?:Subject|Subiect|Sujet):\s*(.*?)\]\s*\n*/i);
+        let subject = 'General Inquiry';
         let body = rawMsg;
         if (subjectMatch) {
           subject = subjectMatch[1].trim();
           body = rawMsg.substring(subjectMatch[0].length).trim();
         }
 
-        // Exclude affiliate requests since they belong to /admin/affiliates
         const isAffiliate = (
-          subject.toLowerCase().includes('afiliere') ||
           subject.toLowerCase().includes('affiliate') ||
-          body.toLowerCase().includes('nouă cerere de afiliere') ||
-          body.toLowerCase().includes('cerere de afiliere') ||
-          body.toLowerCase().includes('secțiunea program afiliați') ||
-          body.toLowerCase().includes('cod dorit:')
+          subject.toLowerCase().includes('partner') ||
+          body.toLowerCase().includes('affiliate request')
         );
 
         const classification = classifySubject(decodeHtml(subject));
@@ -144,7 +126,7 @@ export default function LeadsPage() {
         return {
           id: item.id,
           isAffiliate,
-          name: decodeHtml(item.name || 'Vizitator'),
+          name: decodeHtml(item.name || 'Visitor'),
           email: item.email || '',
           rawSubject: decodeHtml(subject),
           subject: classification.displayLabel,
@@ -152,7 +134,7 @@ export default function LeadsPage() {
           badgeClass: classification.badgeClass,
           message: decodeHtml(body),
           created_at: item.created_at,
-          date: new Date(item.created_at || new Date()).toLocaleDateString('ro-RO', { 
+          date: new Date(item.created_at || new Date()).toLocaleDateString('en-GB', { 
             day: 'numeric', 
             month: 'short', 
             year: 'numeric',
@@ -166,7 +148,7 @@ export default function LeadsPage() {
         id: item.id,
         email: item.email,
         source: item.source || 'Newsletter',
-        date: new Date(item.subscribed_at || new Date()).toLocaleDateString('ro-RO', { 
+        date: new Date(item.subscribed_at || new Date()).toLocaleDateString('en-GB', { 
           day: 'numeric', 
           month: 'short', 
           year: 'numeric' 
@@ -177,7 +159,7 @@ export default function LeadsPage() {
       setSubscribers(parsedSubscribers);
     } catch (err) {
       console.error(err);
-      toast.error('Eroare la încărcarea datelor.');
+      toast.error('Error loading leads.');
     } finally {
       setLoading(false);
     }
@@ -187,40 +169,38 @@ export default function LeadsPage() {
     fetchLeads();
   }, []);
 
-  // Reset pagination when search, tab, or subject filter changes
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, activeTab, subjectFilter]);
 
   const handleDeleteContact = async (id: string, name: string) => {
-    if (!confirm(`Sigur dorești să ștergi mesajul de la ${name}?`)) return;
+    if (!confirm(`Are you sure you want to delete the message from ${name}?`)) return;
     setDeletingId(id);
     try {
       await deleteContactMessage(id);
       setContacts(prev => prev.filter(c => c.id !== id));
-      toast.success('Mesaj șters cu succes!');
+      toast.success('Message deleted!');
     } catch (e: any) {
-      toast.error('Eroare la ștergerea mesajului.');
+      toast.error('Error deleting message.');
     } finally {
       setDeletingId(null);
     }
   };
 
   const handleDeleteSubscriber = async (id: string, email: string) => {
-    if (!confirm(`Sigur dorești să ștergi abonatul ${email}?`)) return;
+    if (!confirm(`Are you sure you want to delete subscriber ${email}?`)) return;
     setDeletingId(id);
     try {
       await deleteSubscriber(id);
       setSubscribers(prev => prev.filter(s => s.id !== id));
-      toast.success('Abonat șters cu succes!');
+      toast.success('Subscriber removed!');
     } catch (e: any) {
-      toast.error('Eroare la ștergere.');
+      toast.error('Error deleting subscriber.');
     } finally {
       setDeletingId(null);
     }
   };
 
-  // Category counts for contact messages
   const categoryCounts = useMemo(() => {
     return {
       all: contacts.length,
@@ -232,7 +212,6 @@ export default function LeadsPage() {
     };
   }, [contacts]);
 
-  // Filter Data based on active tab & category
   const filteredData = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
     if (activeTab === 'contact') {
@@ -260,13 +239,11 @@ export default function LeadsPage() {
 
   return (
     <div className="animate-in fade-in duration-500 pb-16 text-slate-900 max-w-6xl mx-auto space-y-6 sm:space-y-8 p-3.5 sm:p-6">
-      
-      {/* 🏁 HEADER */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl tracking-tight font-black text-slate-900">Contacte & Leads</h1>
+          <h1 className="text-xl sm:text-2xl tracking-tight font-black text-slate-900">Contacts & Leads</h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-            Gestionează mesajele primite prin formularul de contact și abonații la newsletter.
+            Manage contact form inquiries, Horeca quotes, and newsletter subscribers.
           </p>
         </div>
 
@@ -275,13 +252,12 @@ export default function LeadsPage() {
             onClick={copyAllSubscribers}
             className="w-full sm:w-auto h-10 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-98"
           >
-            <Download size={14} className="text-secondary" />
-            <span>Copiază Toate Emailurile ({subscribers.length})</span>
+            <Download size={14} className="text-[#5E1724]" />
+            <span>Copy All Emails ({subscribers.length})</span>
           </button>
         )}
       </div>
 
-      {/* 🏷️ TABS */}
       <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-2xl w-full sm:w-fit">
         <button 
           onClick={() => setActiveTab('contact')}
@@ -291,10 +267,10 @@ export default function LeadsPage() {
               : 'text-slate-500 hover:text-slate-900'
           }`}
         >
-          <MessageSquare size={16} className={activeTab === 'contact' ? 'text-[#008ba3]' : 'text-slate-400'} />
-          <span>Mesaje Contact</span>
+          <MessageSquare size={16} className={activeTab === 'contact' ? 'text-[#5E1724]' : 'text-slate-400'} />
+          <span>Contact Messages</span>
           <span className={`px-2 py-0.5 text-[10px] rounded-full font-black ${
-            activeTab === 'contact' ? 'bg-secondary/15 text-[#008ba3]' : 'bg-slate-200 text-slate-600'
+            activeTab === 'contact' ? 'bg-[#5E1724]/15 text-[#5E1724]' : 'bg-slate-200 text-slate-600'
           }`}>
             {contacts.length}
           </span>
@@ -308,25 +284,24 @@ export default function LeadsPage() {
               : 'text-slate-500 hover:text-slate-900'
           }`}
         >
-          <Mail size={16} className={activeTab === 'subscribers' ? 'text-[#008ba3]' : 'text-slate-400'} />
-          <span>Abonați Notificări</span>
+          <Mail size={16} className={activeTab === 'subscribers' ? 'text-[#5E1724]' : 'text-slate-400'} />
+          <span>Newsletter Subscribers</span>
           <span className={`px-2 py-0.5 text-[10px] rounded-full font-black ${
-            activeTab === 'subscribers' ? 'bg-secondary/15 text-[#008ba3]' : 'bg-slate-200 text-slate-600'
+            activeTab === 'subscribers' ? 'bg-[#5E1724]/15 text-[#5E1724]' : 'bg-slate-200 text-slate-600'
           }`}>
             {subscribers.length}
           </span>
         </button>
       </div>
 
-      {/* 🔍 SEARCH BAR */}
       <div className="relative w-full max-w-md">
         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
         <input 
           type="text" 
-          placeholder={activeTab === 'contact' ? "Caută după nume, email sau mesaj..." : "Caută email abonat..."} 
+          placeholder={activeTab === 'contact' ? "Search by name, email or message..." : "Search subscriber email..."} 
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full bg-white border border-slate-200 rounded-2xl py-3 pl-10 pr-9 text-base sm:text-sm font-medium focus:outline-none focus:border-[#4A5D23] shadow-2xs transition-colors"
+          className="w-full bg-white border border-slate-200 rounded-2xl py-3 pl-10 pr-9 text-base sm:text-sm font-medium focus:outline-none focus:border-[#5E1724] shadow-2xs transition-colors"
         />
         {searchQuery && (
           <button 
@@ -338,7 +313,6 @@ export default function LeadsPage() {
         )}
       </div>
 
-      {/* 🏷️ SUBJECT CATEGORY FILTERS (Cerere Generală, Suport Tehnic, Comenzi & Livrare, B2B, Altele) */}
       {activeTab === 'contact' && !loading && (
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pb-1">
           <button
@@ -349,7 +323,7 @@ export default function LeadsPage() {
                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
             }`}
           >
-            <span>Toate</span>
+            <span>All</span>
             <span className={`px-1.5 py-0.2 rounded-md text-[10px] ${subjectFilter === 'all' ? 'bg-white/20' : 'bg-slate-100 text-slate-700'}`}>
               {categoryCounts.all}
             </span>
@@ -363,7 +337,7 @@ export default function LeadsPage() {
                 : 'bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200/80'
             }`}
           >
-            <span>Cerere Generală</span>
+            <span>General Inquiry</span>
             <span className={`px-1.5 py-0.2 rounded-md text-[10px] ${subjectFilter === 'general' ? 'bg-white/20' : 'bg-blue-200/80 text-blue-900'}`}>
               {categoryCounts.general}
             </span>
@@ -377,7 +351,7 @@ export default function LeadsPage() {
                 : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200/80'
             }`}
           >
-            <span>Suport Tehnic</span>
+            <span>Customer Support</span>
             <span className={`px-1.5 py-0.2 rounded-md text-[10px] ${subjectFilter === 'support' ? 'bg-white/20' : 'bg-amber-200/80 text-amber-900'}`}>
               {categoryCounts.support}
             </span>
@@ -391,7 +365,7 @@ export default function LeadsPage() {
                 : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200/80'
             }`}
           >
-            <span>Comenzi & Livrare</span>
+            <span>Orders & Delivery</span>
             <span className={`px-1.5 py-0.2 rounded-md text-[10px] ${subjectFilter === 'shipping' ? 'bg-white/20' : 'bg-emerald-200/80 text-emerald-900'}`}>
               {categoryCounts.shipping}
             </span>
@@ -405,7 +379,7 @@ export default function LeadsPage() {
                 : 'bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200/80'
             }`}
           >
-            <span>Parteneriate B2B / Săli</span>
+            <span>Horeca / B2B</span>
             <span className={`px-1.5 py-0.2 rounded-md text-[10px] ${subjectFilter === 'b2b' ? 'bg-white/20' : 'bg-purple-200/80 text-purple-900'}`}>
               {categoryCounts.b2b}
             </span>
@@ -419,7 +393,7 @@ export default function LeadsPage() {
                 : 'bg-rose-50 text-rose-800 hover:bg-rose-100 border border-rose-200/80'
             }`}
           >
-            <span>Altele / Personalizate</span>
+            <span>Other / Custom</span>
             <span className={`px-1.5 py-0.2 rounded-md text-[10px] ${subjectFilter === 'other' ? 'bg-white/20' : 'bg-rose-200/80 text-rose-900'}`}>
               {categoryCounts.other}
             </span>
@@ -427,20 +401,18 @@ export default function LeadsPage() {
         </div>
       )}
 
-      {/* 📩 CONTENT AREA */}
       {loading ? (
         <div className="p-12 flex flex-col items-center justify-center gap-3">
-          <Loader2 className="w-8 h-8 animate-spin text-secondary" />
-          <p className="text-xs font-bold text-slate-400">Se încarcă datele...</p>
+          <Loader2 className="w-8 h-8 animate-spin text-[#5E1724]" />
+          <p className="text-xs font-bold text-slate-400">Loading data...</p>
         </div>
       ) : (
         <>
-          {/* TAB 1: MESAJE CONTACT */}
           {activeTab === 'contact' && (
             <div className="space-y-4">
               {paginatedData.length === 0 ? (
                 <div className="bg-white border border-slate-200 rounded-3xl p-10 text-center text-slate-400 text-sm font-bold shadow-sm">
-                  {searchQuery || subjectFilter !== 'all' ? 'Niciun mesaj nu corespunde filtrelor selectate.' : 'Nu există mesaje primite în acest moment.'}
+                  {searchQuery || subjectFilter !== 'all' ? 'No messages match the selected filters.' : 'No contact messages received yet.'}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-4">
@@ -449,10 +421,9 @@ export default function LeadsPage() {
                       key={contact.id || contact.created_at} 
                       className="bg-white border border-slate-200/90 hover:border-slate-300 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs transition-all space-y-4"
                     >
-                      {/* Message Header */}
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#4A5D23]/20 to-blue-500/20 text-[#008ba3] flex items-center justify-center font-black text-sm shrink-0">
+                          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#5E1724]/20 to-blue-500/20 text-[#5E1724] flex items-center justify-center font-black text-sm shrink-0">
                             {contact.name.charAt(0).toUpperCase()}
                           </div>
                           <div className="min-w-0">
@@ -470,7 +441,7 @@ export default function LeadsPage() {
                               <button
                                 onClick={() => handleCopy(contact.email, `email-${contact.id}`, 'Email')}
                                 className="text-slate-400 hover:text-slate-900 cursor-pointer p-0.5 shrink-0"
-                                title="Copiază emailul"
+                                title="Copy email"
                               >
                                 {copiedKey === `email-${contact.id}` ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
                               </button>
@@ -484,29 +455,27 @@ export default function LeadsPage() {
                         </div>
                       </div>
 
-                      {/* Message Body Bubble */}
                       <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 text-sm text-slate-800 leading-relaxed whitespace-pre-wrap font-medium break-words">
                         {contact.message}
                       </div>
 
-                      {/* Action Bar */}
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
                         <div className="flex items-center gap-2 flex-wrap">
                           <a
                             href={`mailto:${contact.email}?subject=Re: ${encodeURIComponent(contact.subject)}`}
                             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors shadow-2xs"
                           >
-                            <Send size={13} className="text-secondary" />
-                            <span>Răspunde pe Email</span>
+                            <Send size={13} className="text-[#5E1724]" />
+                            <span>Reply via Email</span>
                           </a>
 
                           <button
                             type="button"
-                            onClick={() => handleCopy(contact.message, `msg-${contact.id}`, 'Mesajul')}
+                            onClick={() => handleCopy(contact.message, `msg-${contact.id}`, 'Message')}
                             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
                           >
                             {copiedKey === `msg-${contact.id}` ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
-                            <span>Copiază Textul</span>
+                            <span>Copy Text</span>
                           </button>
                         </div>
 
@@ -516,10 +485,10 @@ export default function LeadsPage() {
                             onClick={() => handleDeleteContact(contact.id, contact.name)}
                             disabled={deletingId === contact.id}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-red-600 hover:text-red-700 bg-red-50/70 hover:bg-red-100 border border-red-200/60 transition-all cursor-pointer disabled:opacity-50"
-                            title="Șterge mesajul"
+                            title="Delete message"
                           >
                             {deletingId === contact.id ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
-                            <span>Șterge</span>
+                            <span>Delete</span>
                           </button>
                         </div>
                       </div>
@@ -530,12 +499,11 @@ export default function LeadsPage() {
             </div>
           )}
 
-          {/* TAB 2: ABONAȚI NOTIFICĂRI */}
           {activeTab === 'subscribers' && (
             <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-3xl shadow-sm overflow-hidden">
               {paginatedData.length === 0 ? (
                 <div className="p-10 text-center text-slate-400 text-sm font-bold">
-                  {searchQuery ? 'Niciun abonat nu corespunde căutării.' : 'Nu există abonați înregistrați încă.'}
+                  {searchQuery ? 'No subscribers match your search.' : 'No subscribers registered yet.'}
                 </div>
               ) : (
                 <div className="divide-y divide-slate-100">
@@ -553,7 +521,7 @@ export default function LeadsPage() {
                             {sub.email}
                           </span>
                           <span className="text-[11px] text-slate-400 font-medium">
-                            Abonat la {sub.date}
+                            Subscribed on {sub.date}
                           </span>
                         </div>
                       </div>
@@ -566,7 +534,7 @@ export default function LeadsPage() {
                         <button
                           onClick={() => handleCopy(sub.email, `sub-${sub.id}`, 'Email')}
                           className="p-2 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-                          title="Copiază email"
+                          title="Copy email"
                         >
                           {copiedKey === `sub-${sub.id}` ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
                         </button>
@@ -575,7 +543,7 @@ export default function LeadsPage() {
                           onClick={() => handleDeleteSubscriber(sub.id, sub.email)}
                           disabled={deletingId === sub.id}
                           className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
-                          title="Șterge abonat"
+                          title="Delete subscriber"
                         >
                           {deletingId === sub.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
                         </button>
@@ -587,11 +555,10 @@ export default function LeadsPage() {
             </div>
           )}
 
-          {/* 📄 PAGINATION */}
           {totalPages > 1 && (
             <div className="flex items-center justify-between p-4 bg-white border border-slate-200 rounded-2xl shadow-2xs">
               <span className="text-xs font-bold text-slate-500">
-                Pagina <span className="font-black text-slate-900">{currentPage}</span> din <span className="font-black text-slate-900">{totalPages}</span>
+                Page <span className="font-black text-slate-900">{currentPage}</span> of <span className="font-black text-slate-900">{totalPages}</span>
               </span>
               <div className="flex gap-2">
                 <button 
@@ -599,21 +566,20 @@ export default function LeadsPage() {
                   onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                   className="px-3.5 py-2 text-xs font-bold bg-white border border-slate-200 rounded-xl text-slate-700 disabled:opacity-40 hover:bg-slate-50 transition-colors cursor-pointer"
                 >
-                  Înapoi
+                  Previous
                 </button>
                 <button 
                   disabled={currentPage === totalPages}
                   onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                   className="px-3.5 py-2 text-xs font-bold bg-white border border-slate-200 rounded-xl text-slate-700 disabled:opacity-40 hover:bg-slate-50 transition-colors cursor-pointer"
                 >
-                  Înainte
+                  Next
                 </button>
               </div>
             </div>
           )}
         </>
       )}
-
     </div>
   );
 }

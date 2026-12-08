@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { resend } from "@/lib/resend-service";
 import { rateLimiters, getClientIp, checkRateLimit } from "@/lib/ratelimit";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { formatSenderAddress, getWeVinoFullConfig } from "@/lib/wevino-settings";
 
 function escapeHtml(unsafe: string): string {
   return (unsafe || "")
@@ -74,9 +75,10 @@ export async function POST(req: Request) {
       .trim()
       .toLowerCase()
       .slice(0, 150);
-    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    if (!cleanEmail || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(cleanEmail)) {
       return NextResponse.json({ error: errCopy.invalidEmail }, { status: 400 });
     }
+    const safeEmail = escapeHtml(cleanEmail);
 
     const orderReference = escapeHtml(
       String(body.orderReference || body.orderNumber || body.orderId || "").trim()
@@ -193,15 +195,17 @@ export async function POST(req: Request) {
         </table>`
         : "";
 
+    const biz = await getWeVinoFullConfig();
+
     const htmlContent = `
       <div style="font-family:sans-serif;max-width:600px;margin:0 auto;color:#190D10;line-height:1.6;">
         <h2 style="color:#5E1724;margin-bottom:8px;">
           ${
             isOrderStatus
-              ? "Demande de suivi de commande — WeVino"
+              ? `Demande de suivi de commande — ${escapeHtml(biz.brandName)}`
               : isContactForm
-              ? "Nouveau message client — WeVino"
-              : "Nouvelle demande B2B / HoReCa — WeVino"
+              ? `Nouveau message client — ${escapeHtml(biz.brandName)}`
+              : `Nouvelle demande B2B / HoReCa — ${escapeHtml(biz.brandName)}`
           }
         </h2>
         <p style="font-size:13px;color:#5B4D50;margin-top:0;">
@@ -218,7 +222,7 @@ export async function POST(req: Request) {
           ${bottlesEstimate ? `<p style="margin:4px 0;"><strong>Volume estimé :</strong> ${bottlesEstimate}</p>` : ""}
           ${budgetEstimate ? `<p style="margin:4px 0;"><strong>Budget estimé :</strong> ${budgetEstimate}</p>` : ""}
           <p style="margin:4px 0;"><strong>Contact :</strong> ${name}</p>
-          <p style="margin:4px 0;"><strong>E-mail :</strong> <a href="mailto:${cleanEmail}">${cleanEmail}</a></p>
+          <p style="margin:4px 0;"><strong>E-mail :</strong> <a href="mailto:${safeEmail}">${safeEmail}</a></p>
           <p style="margin:4px 0;"><strong>Téléphone :</strong> ${phone || "-"}</p>
         </div>
 
@@ -232,7 +236,7 @@ export async function POST(req: Request) {
 
         <hr style="border:0;border-top:1px solid #eee;margin:28px 0;" />
         <p style="font-size:12px;color:#777;">
-          WeVino · Jurgen De Weghe · Liedekerke · wevino.be
+          ${escapeHtml(`${biz.brandName} · ${biz.founderName} · ${biz.city} · ${biz.siteUrl.replace(/^https?:\/\//i, "")}`)}
         </p>
       </div>
     `;
@@ -240,8 +244,8 @@ export async function POST(req: Request) {
     let mailSent = false;
     try {
       const result = await resend.emails.send({
-        from: "WeVino <noreply@wevino.be>",
-        to: ["jdeweghe@wevino.be"],
+        from: formatSenderAddress(biz),
+        to: [biz.notificationEmail],
         reply_to: cleanEmail,
         subject: emailSubject,
         html: htmlContent,

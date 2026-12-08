@@ -1,6 +1,18 @@
 import { NextResponse } from "next/server";
 import { rateLimiters, getClientIp, checkRateLimit } from "@/lib/ratelimit";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { getWeVinoFullConfig } from "@/lib/wevino-settings";
+import { signScopedToken } from "@/lib/security";
+import {
+  claimCouponUsage,
+  releaseCouponUsage,
+  releaseOrderStock,
+  reserveOrderStock,
+} from "@/lib/wevino-stock-server";
+import {
+  calculateAuthoritativeOrderTotals,
+  generateWeVinoOrderRef,
+} from "@/lib/wevino-pricing-server";
 
 export const dynamic = "force-dynamic";
 
@@ -122,36 +134,41 @@ export async function POST(req: Request) {
       );
     }
 
-    const firstName = escapeHtml(String(body.firstName || "").trim()).slice(0, 80);
-    const lastName = escapeHtml(String(body.lastName || "").trim()).slice(0, 80);
+    const rawFirstName = String(body.firstName || "").trim().slice(0, 80);
+    const rawLastName = String(body.lastName || "").trim().slice(0, 80);
     const email = String(body.email || "").trim().toLowerCase().slice(0, 150);
-    const phone = escapeHtml(String(body.phone || "").trim()).slice(0, 40);
-    const companyName = escapeHtml(String(body.companyName || "").trim()).slice(0, 120);
-    const vatNumber = escapeHtml(String(body.vatNumber || "").trim()).slice(0, 40);
+    const rawPhone = String(body.phone || "").trim().slice(0, 40);
+    const rawCompanyName = String(body.companyName || "").trim().slice(0, 120);
+    const rawVatNumber = String(body.vatNumber || "")
+      .trim()
+      .replace(/\s+/g, " ")
+      .toUpperCase()
+      .slice(0, 40);
     const receiveMethod = body.receiveMethod === "pickup" ? "pickup" : "delivery";
-    const country = escapeHtml(String(body.country || "BE").trim()).slice(0, 10);
-    const street = escapeHtml(String(body.street || "").trim()).slice(0, 180);
-    const postalCode = escapeHtml(String(body.postalCode || "").trim()).slice(0, 20);
-    const city = escapeHtml(String(body.city || "").trim()).slice(0, 80);
-    const parcelCount = Math.max(1, Math.min(99, Number(body.parcelCount) || 1));
-    const notes = escapeHtml(String(body.notes || "").trim()).slice(0, 600);
+    const rawCountry = String(body.country || "BE").trim().toUpperCase().slice(0, 10) || "BE";
+    const rawStreet = String(body.street || "").trim().slice(0, 180);
+    const rawPostalCode = String(body.postalCode || "").trim().slice(0, 20);
+    const rawCity = String(body.city || "").trim().slice(0, 80);
+    const rawNotes = String(body.notes || "").trim().slice(0, 600);
     const isGift = Boolean(body.isGift);
-    const giftMessage = isGift
-      ? escapeHtml(String(body.giftMessage || "").trim()).slice(0, 200)
+    const rawGiftMessage = isGift
+      ? String(body.giftMessage || "").trim().slice(0, 400)
       : "";
     const requestOwc = Boolean(body.requestOwc);
     const vatMode = body.vatMode === "excl" ? "HTVA" : "TVAC";
-    const subtotalFormatted = escapeHtml(String(body.subtotalFormatted || "")).slice(0, 40);
-    const shippingFormatted = escapeHtml(String(body.shippingFormatted || "")).slice(0, 40);
-    const vatFormatted = escapeHtml(String(body.vatFormatted || "")).slice(0, 40);
-    const totalExclFormatted = escapeHtml(String(body.totalExclFormatted || "")).slice(0, 40);
-    const totalFormatted = escapeHtml(String(body.totalFormatted || "")).slice(0, 40);
-    const parsedTotalInclEur = Number(body.totalInclEur);
-    const totalInclEur =
-      Number.isFinite(parsedTotalInclEur) && parsedTotalInclEur > 0
-        ? Number(parsedTotalInclEur.toFixed(2))
-        : 0;
     const items = Array.isArray(body.items) ? body.items.slice(0, 100) : [];
+
+    const firstName = escapeHtml(rawFirstName);
+    const lastName = escapeHtml(rawLastName);
+    const phone = escapeHtml(rawPhone);
+    const companyName = escapeHtml(rawCompanyName);
+    const vatNumber = escapeHtml(rawVatNumber);
+    const country = escapeHtml(rawCountry);
+    const street = escapeHtml(rawStreet);
+    const postalCode = escapeHtml(rawPostalCode);
+    const city = escapeHtml(rawCity);
+    const notes = escapeHtml(rawNotes);
+    const giftMessage = escapeHtml(rawGiftMessage);
 
     if (body.acceptedTerms !== true) {
       return NextResponse.json(
@@ -159,67 +176,137 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
-    if (!firstName || !lastName || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!rawFirstName || !rawLastName || !email || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)) {
       return NextResponse.json({ error: errs.invalidContact }, { status: 400 });
     }
-    if (receiveMethod === "delivery" && (!street || !postalCode || !city)) {
+    if (receiveMethod === "delivery" && (!rawStreet || !rawPostalCode || !rawCity)) {
       return NextResponse.json({ error: errs.invalidAddress }, { status: 400 });
     }
     if (items.length === 0) {
       return NextResponse.json({ error: errs.emptyCart }, { status: 400 });
     }
+
+    // Authoritative server-side pricing validation (never trust client totalInclEur)
+    const rawCouponCode = String(body.couponCode || "").trim().toUpperCase().slice(0, 64);
+    let authTotals;
+    try {
+      authTotals = await calculateAuthoritativeOrderTotals({
+        rawItems: items,
+        receiveMethod,
+        country: rawCountry,
+        vatMode,
+        couponCode: rawCouponCode || null,
+      });
+    } catch (pricingErr: unknown) {
+      const msg = pricingErr instanceof Error ? pricingErr.message : errs.invalidTotal;
+      return NextResponse.json({ error: msg || errs.invalidTotal }, { status: 400 });
+    }
+
+    const parcelCount = authTotals.parcelCount;
+    const totalInclEur = authTotals.totalInclEur;
     if (totalInclEur <= 0) {
       return NextResponse.json({ error: errs.invalidTotal }, { status: 400 });
     }
+    const subtotalFormatted = escapeHtml(authTotals.subtotalFormatted);
+    const shippingFormatted = escapeHtml(authTotals.shippingFormatted);
+    const vatFormatted = escapeHtml(authTotals.vatFormatted);
+    const totalExclFormatted = escapeHtml(authTotals.totalExclFormatted);
+    const totalFormatted = escapeHtml(authTotals.totalFormatted);
 
-    const orderRef = `WV-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-    const fullName = `${firstName} ${lastName}`;
-    const locale = resolveMollieLocale(lang, country);
+    const restoredSessionId =
+      typeof body.restoredSessionId === "string" ? body.restoredSessionId : null;
+
+    let claimedCoupon = false;
+    if (authTotals.couponId) {
+      claimedCoupon = await claimCouponUsage(authTotals.couponId);
+      if (!claimedCoupon) {
+        return NextResponse.json(
+          { error: "Discount code usage limit reached or expired." },
+          { status: 400 }
+        );
+      }
+    }
+
+    const stockReservation = await reserveOrderStock(authTotals.items);
+    if (!stockReservation.ok) {
+      if (claimedCoupon && authTotals.couponId) {
+        await releaseCouponUsage(authTotals.couponId);
+      }
+      return NextResponse.json(
+        { error: stockReservation.error },
+        { status: 409 }
+      );
+    }
+
+    const rollbackReservation = async () => {
+      await Promise.allSettled([
+        releaseOrderStock(stockReservation.reserved),
+        claimedCoupon && authTotals.couponId
+          ? releaseCouponUsage(authTotals.couponId)
+          : Promise.resolve(),
+      ]);
+    };
+
+    const [biz, orderRef] = await Promise.all([
+      getWeVinoFullConfig(),
+      generateWeVinoOrderRef(),
+    ]);
+    const fullName = `${rawFirstName} ${rawLastName}`;
+    const locale = resolveMollieLocale(lang, rawCountry);
     const descriptionPrefix =
       lang === "de"
-        ? "Bestellung WeVino"
+        ? `Bestellung ${biz.brandName}`
         : lang === "nl"
-        ? "Bestelling WeVino"
+        ? `Bestelling ${biz.brandName}`
         : lang === "en"
-        ? "WeVino Order"
-        : "Commande WeVino";
+        ? `${biz.brandName} Order`
+        : `Commande ${biz.brandName}`;
+    const statusToken = signScopedToken("order-status", orderRef);
     const redirectPath =
       lang === "fr"
-        ? `/checkout/success?order=${orderRef}`
-        : `/${lang}/checkout/success?order=${orderRef}`;
+        ? `/checkout/success?order=${encodeURIComponent(orderRef)}&st=${encodeURIComponent(statusToken)}`
+        : `/${lang}/checkout/success?order=${encodeURIComponent(orderRef)}&st=${encodeURIComponent(statusToken)}`;
 
-    const mollieRes = await fetch("https://api.mollie.com/v2/payments", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        amount: {
-          currency: "EUR",
-          value: totalInclEur.toFixed(2),
+    let mollieRes: Response;
+    try {
+      mollieRes = await fetch("https://api.mollie.com/v2/payments", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
         },
-        description: `${descriptionPrefix} ${orderRef}`,
-        locale,
-        redirectUrl: `https://www.wevino.be${redirectPath}`,
-        webhookUrl: `https://www.wevino.be/api/wevino-mollie/webhook`,
-        metadata: {
-          orderRef,
-          email,
-          fullName,
-          lang,
-          isGift,
-          requestOwc,
-          ...(giftMessage ? { giftMessage } : {}),
-        },
-      }),
-    });
+        body: JSON.stringify({
+          amount: {
+            currency: "EUR",
+            value: totalInclEur.toFixed(2),
+          },
+          description: `${descriptionPrefix} ${orderRef}`,
+          locale,
+          redirectUrl: `${biz.siteUrl}${redirectPath}`,
+          webhookUrl: `${biz.siteUrl}/api/wevino-mollie/webhook`,
+          metadata: {
+            orderRef,
+            email,
+            fullName,
+            lang,
+            isGift,
+            requestOwc,
+            ...(rawGiftMessage ? { giftMessage: rawGiftMessage.slice(0, 200) } : {}),
+          },
+        }),
+      });
+    } catch (fetchErr) {
+      console.error("Mollie network error:", fetchErr);
+      await rollbackReservation();
+      return NextResponse.json({ error: errs.initFailed }, { status: 502 });
+    }
 
     const data = await mollieRes.json().catch(() => null);
     const checkoutUrl = data?._links?.checkout?.href;
 
     if (!mollieRes.ok || !checkoutUrl) {
       console.error("Mollie payment creation error:", mollieRes.status, data);
+      await rollbackReservation();
       return NextResponse.json(
         { error: errs.initFailed },
         { status: 502 }
@@ -228,40 +315,157 @@ export async function POST(req: Request) {
 
     const receptionTextFr =
       receiveMethod === "pickup"
-        ? "Retrait Liedekerke (Gratuit · sur rendez-vous)"
-        : `DPD ${country} (${parcelCount} colis) — ${street}, ${postalCode} ${city}`;
+        ? `Retrait ${biz.city} (Gratuit · sur rendez-vous)`
+        : `DPD ${rawCountry} (${parcelCount} colis) — ${rawStreet}, ${rawPostalCode} ${rawCity}`;
 
-    const itemLines: { name: string; qty: number; lineTotal: string }[] = items.map(
-      (it: { name?: unknown; quantity?: unknown; lineTotal?: unknown }) => ({
-        name: escapeHtml(String(it.name || "Vin")).slice(0, 160),
-        qty: Math.max(1, Math.min(999, Number(it.quantity) || 1)),
-        lineTotal: escapeHtml(String(it.lineTotal || "")).slice(0, 40),
-      })
+    const itemLines = authTotals.items.map((it) => ({
+      name: it.name,
+      qty: it.quantity,
+      lineTotal: it.lineTotalFormatted,
+    }));
+
+    const authTotalsSnapshot = {
+      subtotalInclEur: authTotals.subtotalInclEur,
+      subtotalExclEur: authTotals.subtotalExclEur,
+      shippingInclEur: authTotals.shippingInclEur,
+      shippingExclEur: authTotals.shippingExclEur,
+      discountInclEur: authTotals.discountInclEur,
+      discountExclEur: authTotals.discountExclEur,
+      couponId: authTotals.couponId,
+      couponCode: authTotals.couponCode,
+      couponFreeShipping: authTotals.couponFreeShipping,
+      totalExclEur: authTotals.totalExclEur,
+      vatAmountEur: authTotals.vatAmountEur,
+      totalInclEur: authTotals.totalInclEur,
+      vatRatePercent: authTotals.vatRatePercent,
+      parcelCount: authTotals.parcelCount,
+      subtotalFormatted: authTotals.subtotalFormatted,
+      discountFormatted: authTotals.discountFormatted,
+      shippingFormatted: authTotals.shippingFormatted,
+      totalExclFormatted: authTotals.totalExclFormatted,
+      vatFormatted: authTotals.vatFormatted,
+      totalFormatted: authTotals.totalFormatted,
+    };
+
+    const { error: orderErr } = await supabaseAdmin.from("orders").upsert(
+      {
+        payment_intent_id: orderRef,
+        receipt_url: orderRef,
+        subtotal: authTotals.subtotalInclEur,
+        discount_total: authTotals.discountInclEur,
+        coupon_id: authTotals.couponId,
+        total_amount: totalInclEur,
+        currency: "EUR",
+        status: "pending",
+        payment_method: "mollie",
+        payment_status: "pending",
+        shipping_type: receiveMethod === "pickup" ? "pudo" : "hd",
+        carrier_id: receiveMethod === "pickup" ? "pickup" : "dpd",
+        carrier_metadata: {
+          receiveMethod,
+          parcelCount,
+          vatMode,
+          mollie_id: data.id || null,
+          stock_reserved: stockReservation.reserved.length > 0,
+          stock_released: false,
+          coupon_claimed: claimedCoupon,
+          restoredSessionId,
+          companyName: rawCompanyName || null,
+          vatNumber: rawVatNumber || null,
+          billingStreet: rawStreet || null,
+          billingPostalCode: rawPostalCode || null,
+          billingCity: rawCity || null,
+          billingCountry: rawCountry || null,
+          requestOwc,
+          shipping_cost: authTotals.shippingInclEur,
+          couponCode: authTotals.couponCode,
+          authTotals: authTotalsSnapshot,
+        },
+        customer_firstname: rawFirstName,
+        customer_lastname: rawLastName,
+        customer_name: rawCompanyName ? `${rawFirstName} ${rawLastName} (${rawCompanyName})` : `${rawFirstName} ${rawLastName}`,
+        customer_email: email,
+        customer_phone: rawPhone,
+        addr_line1: receiveMethod === "pickup" ? `Retrait ${biz.city}` : rawStreet,
+        addr_line2: rawCompanyName || null,
+        addr_city: receiveMethod === "pickup" ? biz.city : rawCity,
+        addr_zip: receiveMethod === "pickup" ? biz.postalCode : rawPostalCode,
+        addr_country: rawCountry || biz.countryCode,
+        shipping_amount: authTotals.shippingInclEur,
+        gift_packaging: isGift,
+        gift_message: rawGiftMessage || null,
+        items: authTotals.items.map((it) => ({
+          id: it.id,
+          slug: it.slug,
+          name: it.name,
+          image: it.image || null,
+          quantity: it.quantity,
+          price: it.unitPriceInclEur,
+          unitPriceInclEur: it.unitPriceInclEur,
+          unitPriceExclEur: it.unitPriceExclEur,
+          lineTotal: it.lineInclEur,
+          lineInclEur: it.lineInclEur,
+          lineExclEur: it.lineExclEur,
+          lineTotalFormatted: it.lineTotalFormatted,
+        })),
+        notes: rawNotes || null,
+        locale: lang,
+        metadata: {
+          isGift,
+          giftMessage: rawGiftMessage,
+          requestOwc,
+          vatMode,
+          parcelCount,
+          companyName: rawCompanyName || null,
+          vatNumber: rawVatNumber || null,
+          billingStreet: rawStreet || null,
+          billingPostalCode: rawPostalCode || null,
+          billingCity: rawCity || null,
+          billingCountry: rawCountry || null,
+          mollie_id: data.id || null,
+          couponCode: authTotals.couponCode,
+        },
+      },
+      { onConflict: "payment_intent_id" }
     );
+
+    if (orderErr) {
+      console.error("WeVino Mollie pending order upsert FAILED:", orderErr);
+      await rollbackReservation();
+      return NextResponse.json({ error: errs.initFailed }, { status: 500 });
+    }
 
     try {
       await supabaseAdmin.from("contact_messages").insert([
         {
-          name: companyName ? `${fullName} (${companyName})` : fullName,
+          name: rawCompanyName ? `${fullName} (${rawCompanyName})` : fullName,
           email,
+          phone: rawPhone,
+          subject: `Mollie Pending ${orderRef}`,
+          locale: lang,
           message: [
             `[Commande WeVino ${orderRef} — Paiement en ligne Mollie EN ATTENTE]`,
             `Mollie ID: ${data.id || "-"}`,
             `Langue: ${lang.toUpperCase()}`,
-            companyName ? `Société: ${companyName}` : "",
-            vatNumber ? `N° TVA: ${vatNumber}` : "",
-            `Téléphone: ${phone || "-"}`,
+            rawCompanyName ? `Société: ${rawCompanyName}` : "",
+            rawVatNumber ? `N° TVA: ${rawVatNumber}` : "",
+            `Téléphone: ${rawPhone || "-"}`,
             `Réception: ${receptionTextFr}`,
             `Paiement: Paiement en ligne Mollie (${totalInclEur.toFixed(2)} EUR)`,
             isGift ? "Option Cadeau: OUI (ne pas joindre les prix dans le colis)" : "",
-            giftMessage ? `Mot cadeau: ${giftMessage}` : "",
+            rawGiftMessage ? `Mot cadeau: ${rawGiftMessage}` : "",
             requestOwc ? "Option OWC: OUI (caisse bois d'origine si dispo 6/12 fl.)" : "",
-            subtotalFormatted ? `Sous-total (${vatMode}): ${subtotalFormatted}` : "",
-            `Livraison: ${shippingFormatted || "-"}`,
-            vatFormatted ? `TVA (21%): ${vatFormatted}` : "",
-            totalExclFormatted ? `Total HTVA: ${totalExclFormatted}` : "",
-            `Total (${vatMode}): ${totalFormatted || `${totalInclEur.toFixed(2)} EUR`}`,
-            notes ? `Remarque: ${notes}` : "",
+            `Sous-total (${vatMode}): ${authTotals.subtotalFormatted}`,
+            authTotals.discountFormatted
+              ? `Remise (${authTotals.couponCode || "promo"}): ${authTotals.discountFormatted}`
+              : authTotals.couponCode
+              ? `Code promo: ${authTotals.couponCode}`
+              : "",
+            `Livraison: ${authTotals.shippingFormatted}`,
+            `TVA (${authTotals.vatRatePercent}%): ${authTotals.vatFormatted}`,
+            `Total HTVA: ${authTotals.totalExclFormatted}`,
+            `Total (${vatMode}): ${authTotals.totalFormatted}`,
+            rawNotes ? `Remarque: ${rawNotes}` : "",
             "",
             ...itemLines.map((l) => `- ${l.qty}x ${l.name} (${l.lineTotal})`),
           ]
@@ -270,7 +474,7 @@ export async function POST(req: Request) {
         },
       ]);
     } catch (dbErr) {
-      console.error("WeVino Mollie pending order DB log error:", dbErr);
+      console.error("WeVino Mollie contact_messages log error:", dbErr);
     }
 
     return NextResponse.json({

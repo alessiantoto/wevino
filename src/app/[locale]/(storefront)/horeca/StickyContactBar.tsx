@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "next-intl";
 import { Phone } from "lucide-react";
-import { useWeVinoStore } from "@/store/useWeVinoStore";
+import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
+import { buildTelHref } from "@/lib/wevino-config-types";
 
 export function StickyContactBar() {
   const [isVisible, setIsVisible] = useState(false);
-  const lang = useWeVinoStore((s) => s.lang);
+  const lang = useLocale() as WeVinoLang;
+  const biz = useWeVinoStore((s) => s.businessConfig);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -45,7 +48,7 @@ export function StickyContactBar() {
       }`}
     >
       <a
-        href="tel:+32475398755"
+        href={buildTelHref(biz.phone)}
         className="flex items-center gap-3.5 px-5 py-2.5 bg-[#4B121D] border border-[#E5C67D]/45 rounded-full shadow-[0_10px_36px_rgba(20,6,9,0.45)] text-white hover:bg-[#3D0E17] transition-all group"
       >
         <div className="w-9 h-9 rounded-full bg-[#E5C67D] flex items-center justify-center shrink-0">
@@ -56,7 +59,7 @@ export function StickyContactBar() {
             {label}
           </span>
           <span className="font-mono text-sm font-bold tracking-wide leading-none whitespace-nowrap">
-            +32 475 39 87 55
+            {biz.phone}
           </span>
         </div>
       </a>

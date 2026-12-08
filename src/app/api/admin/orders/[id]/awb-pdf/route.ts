@@ -41,7 +41,7 @@ export async function GET(
       if (byPi) {
         order = byPi;
       } else {
-        // Try receipt_url contains orderId (PRIMERA-xxx)
+        // Try receipt_url contains orderId (WEVINO-xxx)
         const { data: byUrl } = await supabaseAdmin
           .from('orders')
           .select('tracking_number, carrier_id, addr_country, carrier_metadata')
@@ -52,18 +52,18 @@ export async function GET(
     }
 
     if (!order || !order.tracking_number) {
-      return NextResponse.json({ error: 'Comanda nu are un AWB generat.' }, { status: 404 });
+      return NextResponse.json({ error: 'This order does not have a generated AWB yet.' }, { status: 404 });
     }
 
     const trackingNumber = order.tracking_number;
     const carrierId = String(order.carrier_id || '');
 
-    // Detecție inteligentă Sameday vs Packeta: dacă nu avem credențiale native Sameday în env, se apelează Packeta
+    // Carrier detection: use native carrier if configured in env, otherwise Packeta
     const hasNativeSameday = Boolean(process.env.SAMEDAY_USERNAME && process.env.SAMEDAY_PASSWORD);
     const isSamedayNative = hasNativeSameday && detectPrimaryCourier(trackingNumber, order.addr_country, carrierId) === 'sameday';
 
     if (!isSamedayNative) {
-      // Packeta logic: prioritize the direct carrier shipping label (Sameday, FAN Courier, Cargus)
+      // Packeta logic: prioritize the direct carrier shipping label
       let packetId = order.carrier_metadata?.packeta_packet_id;
       if (!packetId && trackingNumber.startsWith('Z')) {
         packetId = trackingNumber.replace(/^Z/i, '');
@@ -73,7 +73,7 @@ export async function GET(
 
       if (!packetId) {
         return NextResponse.json({ 
-          error: 'ID-ul de pachet lipsește pentru acest AWB vechi. Vă rugăm apăsați "Șterge AWB" și apoi "Generează AWB" pentru a emite eticheta curierului.' 
+          error: 'Parcel ID is missing for this legacy AWB. Please click "Reset" and then "Generate AWB" to issue a fresh carrier label.' 
         }, { status: 400 });
       }
 
@@ -102,6 +102,6 @@ export async function GET(
     });
   } catch (err: any) {
     console.error('❌ [ADMIN AWB PDF API] Error:', err);
-    return NextResponse.json({ error: 'Eroare la preluarea PDF-ului AWB.' }, { status: 500 });
+    return NextResponse.json({ error: 'Error retrieving AWB PDF.' }, { status: 500 });
   }
 }

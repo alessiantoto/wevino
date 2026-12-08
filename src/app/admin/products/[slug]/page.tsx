@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Product } from "@/lib/api";
-import { getProductsServer as getProducts, getProductBySlugServer as getProductBySlug } from "@/app/actions/products";
+import { getAdminProductsServer as getProducts, getAdminProductBySlugServer as getProductBySlug } from "@/app/actions/products";
 import { updateProductAdmin } from "@/app/actions/admin-products";
 import { ArrowLeft, Save, Loader2 } from "lucide-react";
 import Link from "next/link";
@@ -54,11 +54,11 @@ export default function ProductEditorPage() {
     setSaving(true);
     try {
       await updateProductAdmin(product as any);
-      toast.success("Produsul a fost actualizat cu succes!");
+      toast.success("Product updated successfully!");
       router.refresh();
     } catch (err) {
       console.error(err);
-      toast.error("A apărut o eroare la salvarea produsului.");
+      toast.error("An error occurred while saving the product.");
     } finally {
       setSaving(false);
     }
@@ -67,7 +67,7 @@ export default function ProductEditorPage() {
   if (loading) {
     return (
         <div className="flex items-center justify-center py-20 mt-8">
-          <Loader2 className="w-8 h-8 animate-spin text-secondary" />
+          <Loader2 className="w-8 h-8 animate-spin text-[#5E1724]" />
         </div>
     );
   }
@@ -75,15 +75,15 @@ export default function ProductEditorPage() {
   if (!product) {
     return (
         <div className="py-20 mt-8 text-center bg-white rounded-3xl border border-slate-100 max-w-lg mx-auto shadow-sm">
-          <p className="text-slate-500 font-bold mb-4">Produsul nu a fost găsit.</p>
-          <Link href="/admin/products" className="text-secondary font-black hover:underline">
-            Înapoi la produse
+          <p className="text-slate-500 font-bold mb-4">Product not found.</p>
+          <Link href="/admin/products" className="text-[#5E1724] font-black hover:underline">
+            Back to products
           </Link>
         </div>
     );
   }
 
-  const productName = typeof product.name === 'object' ? product.name.ro : product.name;
+  const productName = typeof product.name === 'object' ? (product.name.fr || product.name.en || product.name.nl || product.name.de) : product.name;
 
   return (
       <div className="max-w-5xl mx-auto space-y-6 pb-20 mt-4 md:mt-8 px-4 md:px-0">
@@ -106,10 +106,10 @@ export default function ProductEditorPage() {
           <button
             onClick={handleSave}
             disabled={saving}
-            className="h-12 px-6 rounded-xl bg-secondary text-black font-black flex items-center gap-2 hover:bg-[#3B4A1C] transition-all disabled:opacity-50 shadow-sm"
+            className="h-12 px-6 rounded-xl bg-[#5E1724] text-black font-black flex items-center gap-2 hover:bg-[#3D0E17] transition-all disabled:opacity-50 shadow-sm"
           >
             {saving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
-            Salvează Modificările
+            Save Changes
           </button>
         </div>
 
@@ -117,21 +117,21 @@ export default function ProductEditorPage() {
         <div className="flex items-center gap-2 border-b border-slate-200 overflow-x-auto pb-1">
           <button
             onClick={() => setActiveTab('general')}
-            className={`px-6 py-4 text-sm font-black uppercase tracking-wider transition-colors border-b-2 whitespace-nowrap ${activeTab === 'general' ? 'border-[#4A5D23] text-secondary' : 'border-transparent text-slate-400 hover:text-slate-900'}`}
+            className={`px-6 py-4 text-sm font-black uppercase tracking-wider transition-colors border-b-2 whitespace-nowrap ${activeTab === 'general' ? 'border-[#5E1724] text-[#5E1724]' : 'border-transparent text-slate-400 hover:text-slate-900'}`}
           >
-            Informații Generale
+            General Information
           </button>
           {product.variants && (
             <button
               onClick={() => setActiveTab('variants')}
-              className={`px-6 py-4 text-sm font-black uppercase tracking-wider transition-colors border-b-2 whitespace-nowrap ${activeTab === 'variants' ? 'border-[#4A5D23] text-secondary' : 'border-transparent text-slate-400 hover:text-slate-900'}`}
+              className={`px-6 py-4 text-sm font-black uppercase tracking-wider transition-colors border-b-2 whitespace-nowrap ${activeTab === 'variants' ? 'border-[#5E1724] text-[#5E1724]' : 'border-transparent text-slate-400 hover:text-slate-900'}`}
             >
-              Variante
+              Variants
             </button>
           )}
           <button
             onClick={() => setActiveTab('images')}
-            className={`px-6 py-4 text-sm font-black uppercase tracking-wider transition-colors border-b-2 whitespace-nowrap ${activeTab === 'images' ? 'border-[#4A5D23] text-secondary' : 'border-transparent text-slate-400 hover:text-slate-900'}`}
+            className={`px-6 py-4 text-sm font-black uppercase tracking-wider transition-colors border-b-2 whitespace-nowrap ${activeTab === 'images' ? 'border-[#5E1724] text-[#5E1724]' : 'border-transparent text-slate-400 hover:text-slate-900'}`}
           >
             Imagini
           </button>

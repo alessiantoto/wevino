@@ -50,7 +50,7 @@ export default function AdminReturnsPage() {
     title: '',
     message: '',
     onConfirm: () => {},
-    confirmText: 'Confirmă',
+    confirmText: 'Confirm',
     variant: 'blue'
   });
 
@@ -64,7 +64,7 @@ export default function AdminReturnsPage() {
       const data = await getAdminReturns();
       setReturns(data || []);
     } catch (err: any) {
-      toast.error('Eroare la încărcarea retururilor.');
+      toast.error('Error loading returns.');
     } finally {
       setLoading(false);
     }
@@ -72,13 +72,13 @@ export default function AdminReturnsPage() {
 
   async function executeStatusChange(id: string, newStatus: string, orderId: string) {
     setActionInProgress(id);
-    const toastId = toast.loading('Se actualizează statusul...');
+    const toastId = toast.loading('Updating status...');
     const res = await updateReturnStatus(id, newStatus, orderId);
     if (res.success) {
-      toast.success('Statusul returului a fost actualizat!', { id: toastId });
+      toast.success('Return status updated!', { id: toastId });
       await fetchReturns();
     } else {
-      toast.error(res.error || 'Eroare la actualizarea statusului.', { id: toastId });
+      toast.error(res.error || 'Error updating status.', { id: toastId });
     }
     setActionInProgress(null);
   }
@@ -90,27 +90,27 @@ export default function AdminReturnsPage() {
     if (newStatus === 'approved') {
       setPopup({
         isOpen: true,
-        title: 'Aprobă Cererea de Retur',
-        message: `Ești sigur că vrei să aprobi cererea de retur pentru comanda ${displayId} (${ret.customer_name})?`,
-        confirmText: 'Aprobă Cererea',
+        title: 'Approve Return Request',
+        message: `Are you sure you want to approve the return request for order ${displayId} (${ret.customer_name})?`,
+        confirmText: 'Approve Request',
         variant: 'blue',
         onConfirm: () => executeStatusChange(ret.id, 'approved', targetOrderId)
       });
     } else if (newStatus === 'rejected') {
       setPopup({
         isOpen: true,
-        title: 'Respinge Cererea de Retur',
-        message: `Ești sigur că vrei să respingi cererea de retur pentru comanda ${displayId}?`,
-        confirmText: 'Respinge Cererea',
+        title: 'Reject Return Request',
+        message: `Are you sure you want to reject the return request for order ${displayId}?`,
+        confirmText: 'Reject Request',
         variant: 'rose',
         onConfirm: () => executeStatusChange(ret.id, 'rejected', targetOrderId)
       });
     } else if (newStatus === 'returned' || newStatus === 'refunded') {
       setPopup({
         isOpen: true,
-        title: 'Marchează ca Returnată & Rambursată',
-        message: `Această acțiune confirmă primirea coletului și rambursarea banilor către ${ret.customer_name} (IBAN: ${ret.iban}). Comanda ${displayId} va fi marcată ca returnată în baza de date.`,
-        confirmText: 'Confirmă Returnarea',
+        title: 'Mark as Returned & Refunded',
+        message: `This action confirms parcel receipt and refunding ${ret.customer_name} (IBAN: ${ret.iban}). Order ${displayId} will be marked as returned in the database.`,
+        confirmText: 'Confirm Return',
         variant: 'emerald',
         onConfirm: () => executeStatusChange(ret.id, 'returned', targetOrderId)
       });
@@ -120,18 +120,18 @@ export default function AdminReturnsPage() {
   const copyToClipboard = (text: string, id: string) => {
     navigator.clipboard.writeText(text);
     setCopiedId(id);
-    toast.success('IBAN copiat în clipboard!');
+    toast.success('IBAN copied to clipboard!');
     setTimeout(() => setCopiedId(null), 2500);
   };
 
   const getOrderDisplay = (ret: any) => {
     const paymentIntent = ret.orders?.payment_intent_id;
-    if (paymentIntent && paymentIntent.startsWith('PRIMERA-')) return paymentIntent;
+    if (paymentIntent && (paymentIntent.startsWith('WEVINO-') || paymentIntent.startsWith('WV-'))) return paymentIntent;
     
-    const receiptMatch = ret.orders?.receipt_url?.match(/PRIMERA-[A-Za-z0-9-]+/)?.[0];
+    const receiptMatch = ret.orders?.receipt_url?.match(/(WEVINO|WV)-[A-Za-z0-9-]+/)?.[0];
     if (receiptMatch) return receiptMatch;
     
-    return ret.order_id ? `#${ret.order_id.substring(0, 8).toUpperCase()}` : 'Comandă';
+    return ret.order_id ? `#${ret.order_id.substring(0, 8).toUpperCase()}` : 'Order';
   };
 
   // Counts for each tab
@@ -177,14 +177,14 @@ export default function AdminReturnsPage() {
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-              <RotateCcw className="text-secondary" size={24} /> Gestionează Retururi
+              <RotateCcw className="text-secondary" size={24} /> Manage Returns
             </h1>
             <span className="text-xs font-black bg-secondary/10 text-[#009bb3] px-2.5 py-0.5 rounded-full">
               {returns.length}
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl">
-            Cererile de retragere trimise de clienți. Verifică IBAN-ul și datele comenzii înainte de rambursare.
+            Customer withdrawal and return requests. Verify IBAN and order details before issuing a refund.
           </p>
         </div>
 
@@ -194,26 +194,26 @@ export default function AdminReturnsPage() {
           className="w-full sm:w-auto h-9 px-4 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-all flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
         >
           <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-          <span>Actualizează lista</span>
+          <span>Refresh List</span>
         </button>
       </div>
 
       {/* 📊 SUMMARY METRICS PILLS */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
         <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200/80 shadow-2xs">
-          <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider">Total Cereri</span>
+          <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider">Total Requests</span>
           <p className="text-lg sm:text-xl font-black text-slate-900 mt-0.5">{counts.all}</p>
         </div>
         <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-amber-200/80 bg-amber-50/20 shadow-2xs">
-          <span className="text-[10px] font-black uppercase text-amber-700 tracking-wider">În Așteptare</span>
+          <span className="text-[10px] font-black uppercase text-amber-700 tracking-wider">Pending</span>
           <p className="text-lg sm:text-xl font-black text-amber-700 mt-0.5">{counts.pending}</p>
         </div>
         <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-blue-200/80 bg-blue-50/20 shadow-2xs">
-          <span className="text-[10px] font-black uppercase text-blue-700 tracking-wider">Aprobate</span>
+          <span className="text-[10px] font-black uppercase text-blue-700 tracking-wider">Approved</span>
           <p className="text-lg sm:text-xl font-black text-blue-700 mt-0.5">{counts.approved}</p>
         </div>
         <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-emerald-200/80 bg-emerald-50/20 shadow-2xs">
-          <span className="text-[10px] font-black uppercase text-emerald-700 tracking-wider">Finalizate</span>
+          <span className="text-[10px] font-black uppercase text-emerald-700 tracking-wider">Completed</span>
           <p className="text-lg sm:text-xl font-black text-emerald-700 mt-0.5">{counts.returned}</p>
         </div>
       </div>
@@ -225,7 +225,7 @@ export default function AdminReturnsPage() {
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
           <input
             type="text"
-            placeholder="Caută după PRIMERA, nume, email, telefon sau IBAN..."
+            placeholder="Search by order ID, name, email, phone, or IBAN..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium focus:outline-none focus:border-[#4A5D23] focus:bg-white transition-all placeholder:text-slate-400"
@@ -235,7 +235,7 @@ export default function AdminReturnsPage() {
               onClick={() => setSearch('')}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 hover:text-slate-700"
             >
-              Șterge
+              Clear
             </button>
           )}
         </div>
@@ -250,7 +250,7 @@ export default function AdminReturnsPage() {
                 : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200/80'
             }`}
           >
-            <span>Toate</span>
+            <span>All</span>
             <span className="text-[10px] font-black px-1.5 py-0.2 rounded-md bg-white/20">
               {counts.all}
             </span>
@@ -265,7 +265,7 @@ export default function AdminReturnsPage() {
             }`}
           >
             <Clock size={12} />
-            <span>În așteptare</span>
+            <span>Pending</span>
             <span className="text-[10px] font-black px-1.5 py-0.2 rounded-md bg-white/30">
               {counts.pending}
             </span>
@@ -280,7 +280,7 @@ export default function AdminReturnsPage() {
             }`}
           >
             <CheckCircle2 size={12} />
-            <span>Aprobate</span>
+            <span>Approved</span>
             <span className="text-[10px] font-black px-1.5 py-0.2 rounded-md bg-white/20">
               {counts.approved}
             </span>
@@ -295,7 +295,7 @@ export default function AdminReturnsPage() {
             }`}
           >
             <CheckCircle2 size={12} />
-            <span>Finalizate</span>
+            <span>Completed</span>
             <span className="text-[10px] font-black px-1.5 py-0.2 rounded-md bg-white/20">
               {counts.returned}
             </span>
@@ -310,7 +310,7 @@ export default function AdminReturnsPage() {
             }`}
           >
             <XCircle size={12} />
-            <span>Respinse</span>
+            <span>Rejected</span>
             <span className="text-[10px] font-black px-1.5 py-0.2 rounded-md bg-white/20">
               {counts.rejected}
             </span>
@@ -323,18 +323,18 @@ export default function AdminReturnsPage() {
         {loading ? (
           <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3">
             <RefreshCw size={24} className="mx-auto text-slate-400 animate-spin" />
-            <p className="text-xs sm:text-sm font-bold text-slate-600">Se încarcă cererile de retur...</p>
+            <p className="text-xs sm:text-sm font-bold text-slate-600">Loading return requests...</p>
           </div>
         ) : filteredReturns.length === 0 ? (
           <div className="bg-white rounded-2xl border border-slate-200 p-10 sm:p-14 text-center space-y-2">
             <RotateCcw size={32} className="mx-auto text-slate-300" />
-            <h3 className="text-sm sm:text-base font-black text-slate-800">Nicio cerere de retur găsită</h3>
+            <h3 className="text-sm sm:text-base font-black text-slate-800">No return requests found</h3>
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
               {search 
-                ? 'Nu există cereri de retur care să corespundă căutării tale.' 
+                ? 'No return requests match your search.' 
                 : activeFilter !== 'all' 
-                  ? 'Nu există cereri cu statusul selectat.' 
-                  : 'Când clienții completează formularul de retur, cererile vor apărea automat aici.'}
+                  ? 'No requests with the selected status.' 
+                  : 'When customers submit the return form, requests will appear here automatically.'}
             </p>
           </div>
         ) : (
@@ -369,15 +369,15 @@ export default function AdminReturnsPage() {
                     <Link
                       href={`/admin/orders`}
                       className="text-xs font-bold text-slate-500 hover:text-[#009bb3] flex items-center gap-1 bg-slate-100/80 hover:bg-secondary/10 px-2 py-1 rounded-lg border border-slate-200 transition-colors cursor-pointer"
-                      title="Deschide în Panou Comenzi"
+                      title="Open in Orders Panel"
                     >
                       <ExternalLink size={12} />
-                      <span className="hidden sm:inline">Vezi Comandă</span>
+                      <span className="hidden sm:inline">View Order</span>
                     </Link>
 
                     {/* Order Amount */}
                     <span className="text-xs font-black text-slate-800 bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-md">
-                      {ret.orders?.total_amount || 0} RON
+                      €{ret.orders?.total_amount || 0}
                     </span>
                   </div>
 
@@ -385,27 +385,27 @@ export default function AdminReturnsPage() {
                   <div className="flex items-center gap-2 ml-auto sm:ml-0">
                     {ret.status === 'pending' && (
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-200 uppercase tracking-wider">
-                        <Clock size={11} /> În așteptare
+                        <Clock size={11} /> Pending
                       </span>
                     )}
                     {ret.status === 'approved' && (
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-blue-100 text-blue-800 border border-blue-200 uppercase tracking-wider">
-                        <CheckCircle2 size={11} /> Aprobat
+                        <CheckCircle2 size={11} /> Approved
                       </span>
                     )}
                     {(ret.status === 'refunded' || ret.status === 'returned') && (
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-200 uppercase tracking-wider">
-                        <CheckCircle2 size={11} /> Returnată & Rambursată
+                        <CheckCircle2 size={11} /> Returned &amp; Refunded
                       </span>
                     )}
                     {ret.status === 'rejected' && (
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-rose-100 text-rose-800 border border-rose-200 uppercase tracking-wider">
-                        <XCircle size={11} /> Respins
+                        <XCircle size={11} /> Rejected
                       </span>
                     )}
 
                     <span className="text-[11px] font-medium text-slate-400 whitespace-nowrap">
-                      {new Date(ret.created_at).toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                      {new Date(ret.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}
                     </span>
                   </div>
                 </div>
@@ -414,7 +414,7 @@ export default function AdminReturnsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-3.5 bg-slate-50/70 rounded-xl border border-slate-100 text-xs">
                   {/* Client Info */}
                   <div className="space-y-1">
-                    <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider block">Client</span>
+                    <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider block">Customer</span>
                     <p className="font-black text-slate-900 text-sm flex items-center gap-1.5">
                       <User size={13} className="text-slate-400 shrink-0" />
                       <span className="truncate">{ret.customer_name}</span>
@@ -437,7 +437,7 @@ export default function AdminReturnsPage() {
 
                   {/* Bank Details (IBAN) */}
                   <div className="space-y-1.5">
-                    <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider block">Cont Bancar (IBAN)</span>
+                    <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider block">Bank Account (IBAN)</span>
                     <div className="flex items-center gap-1.5 font-mono font-black text-slate-900 bg-white px-2.5 py-1 rounded-lg border border-slate-200/90 text-xs w-fit max-w-full">
                       <CreditCard size={13} className="text-secondary shrink-0" />
                       <span className="tracking-wide break-all">{ret.iban}</span>
@@ -448,11 +448,11 @@ export default function AdminReturnsPage() {
                     >
                       {copiedId === ret.id ? (
                         <span className="text-emerald-600 flex items-center gap-1">
-                          <Check size={12} /> Copiat în clipboard!
+                          <Check size={12} /> Copied to clipboard!
                         </span>
                       ) : (
                         <span className="flex items-center gap-1">
-                          <Copy size={12} /> Copiază IBAN
+                          <Copy size={12} /> Copy IBAN
                         </span>
                       )}
                     </button>
@@ -460,30 +460,30 @@ export default function AdminReturnsPage() {
 
                   {/* Associated Order Status & Meta */}
                   <div className="space-y-1">
-                    <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider block">Context Comandă</span>
+                    <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider block">Order Context</span>
                     <p className="text-slate-700">
-                      Status colet: <span className="font-bold text-slate-900 capitalize">{ret.orders?.status || 'N/A'}</span>
+                      Order status: <span className="font-bold text-slate-900 capitalize">{ret.orders?.status || 'N/A'}</span>
                     </p>
                     <p className="text-slate-500 text-[11px]">
-                      Plasată la: {ret.orders?.created_at ? new Date(ret.orders.created_at).toLocaleDateString('ro-RO') : 'N/A'}
+                      Placed on: {ret.orders?.created_at ? new Date(ret.orders.created_at).toLocaleDateString('en-GB') : 'N/A'}
                     </p>
                   </div>
                 </div>
 
-                {/* 3. RETURN REASON (MOTIV RETUR) */}
+                {/* 3. RETURN REASON */}
                 {ret.reason && (
                   <div className="bg-slate-50/50 rounded-xl border border-slate-200/70 p-3 space-y-1.5">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider flex items-center gap-1">
                         <FileText size={11} className="text-slate-400" />
-                        Motivul Solicitării
+                        Return Reason
                       </span>
                       {ret.reason.length > 80 && (
                         <button
                           onClick={() => setExpandedReasonId(isReasonExpanded ? null : ret.id)}
                           className="text-[11px] font-bold text-[#009bb3] hover:underline flex items-center gap-0.5 cursor-pointer"
                         >
-                          <span>{isReasonExpanded ? 'Mai puțin' : 'Vezi tot'}</span>
+                          <span>{isReasonExpanded ? 'Show less' : 'Show all'}</span>
                           {isReasonExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
                         </button>
                       )}
@@ -504,7 +504,7 @@ export default function AdminReturnsPage() {
                         className="flex-1 sm:flex-initial h-8 sm:h-9 px-3.5 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition-all disabled:opacity-50 flex items-center justify-center gap-1 cursor-pointer"
                       >
                         <XCircle size={13} />
-                        <span>Respinge</span>
+                        <span>Reject</span>
                       </button>
 
                       <button
@@ -513,7 +513,7 @@ export default function AdminReturnsPage() {
                         className="flex-1 sm:flex-initial h-8 sm:h-9 px-4 text-xs font-black text-white bg-blue-600 hover:bg-blue-700 active:scale-95 rounded-xl transition-all shadow-xs shadow-blue-500/20 disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <CheckCircle2 size={13} />
-                        <span>Aprobă Returul</span>
+                        <span>Approve Return</span>
                       </button>
                     </div>
                   )}
@@ -525,7 +525,7 @@ export default function AdminReturnsPage() {
                         disabled={isProcessing}
                         className="h-8 sm:h-9 px-3 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition-all disabled:opacity-50 cursor-pointer"
                       >
-                        Respinge
+                        Reject
                       </button>
 
                       <button
@@ -534,20 +534,20 @@ export default function AdminReturnsPage() {
                         className="flex-1 sm:flex-initial h-8 sm:h-9 px-4 text-xs font-black text-white bg-emerald-600 hover:bg-emerald-700 active:scale-95 rounded-xl transition-all shadow-xs shadow-emerald-500/20 disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <CheckCircle2 size={13} />
-                        <span>Marchează Returnată & Rambursată</span>
+                        <span>Mark Returned &amp; Refunded</span>
                       </button>
                     </div>
                   )}
 
                   {(ret.status === 'returned' || ret.status === 'refunded') && (
                     <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
-                      <CheckCircle2 size={13} /> Retur Finalizat & Rambursat
+                      <CheckCircle2 size={13} /> Return Completed &amp; Refunded
                     </span>
                   )}
 
                   {ret.status === 'rejected' && (
                     <span className="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
-                      <XCircle size={13} /> Cerere Respinsă
+                      <XCircle size={13} /> Request Rejected
                     </span>
                   )}
                 </div>
@@ -592,7 +592,7 @@ export default function AdminReturnsPage() {
                   onClick={() => setPopup(p => ({ ...p, isOpen: false }))}
                   className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
                 >
-                  Anulează
+                  Cancel
                 </button>
                 <button 
                   onClick={() => {

@@ -160,12 +160,9 @@ export async function getTopKeywords() {
       auth: auth
     });
     const sites = [
-      "sc-domain:Primera Top.ro",
-      "https://Primera Top.ro",
-      "https://www.Primera Top.ro",
-      "sc-domain:Primera Top.ro",
-      "https://Primera Top.ro",
-      "https://www.Primera Top.ro"
+      "sc-domain:wevino.be",
+      "https://wevino.be",
+      "https://www.wevino.be"
     ];
     
     for (const site of sites) {
@@ -182,7 +179,7 @@ export async function getTopKeywords() {
         
         if (response.data.rows && response.data.rows.length > 0) {
           return response.data.rows.map((row: any) => ({
-            query: row.keys?.[0] || 'necunoscut',
+            query: row.keys?.[0] || 'unknown',
             clicks: row.clicks || 0,
             impressions: row.impressions || 0,
             ctr: parseFloat(((row.ctr || 0) * 100).toFixed(1)),

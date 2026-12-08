@@ -1,19 +1,74 @@
 /* eslint-disable @next/next/no-img-element */
 import * as React from 'react';
 import { BaseEmailLayout } from './BaseEmailLayout';
+import { type EmailLocale, resolveEmailLocale, templateText } from '@/lib/email-i18n';
+
+interface AbandonedCartCopy {
+  heading: string;
+  bodyWithCoupon: string;
+  bodyDefault: string;
+  cta: string;
+  cart_contents: string;
+  total: string;
+  quantity: string;
+  coupon_label: string;
+  unsubscribe: string;
+}
+
+const COPY: Record<EmailLocale, AbandonedCartCopy> = {
+  fr: {
+    heading: "Votre sélection vous attend en cave",
+    bodyWithCoupon: "Votre sélection de vins WeVino est toujours réservée. Finalisez votre commande aujourd'hui avec le code {{code}} pour bénéficier de {{value}} % de remise !",
+    bodyDefault: "Vos cuvées sélectionnées chez WeVino vous attendent dans votre panier. Nos allocations étant limitées, confirmez votre commande dès maintenant !",
+    cta: "FINALISER MA COMMANDE",
+    cart_contents: "RÉSUMÉ DE VOTRE PANIER",
+    total: "TOTAL",
+    quantity: "Quantité :",
+    coupon_label: "Code promotionnel :",
+    unsubscribe: "Se désinscrire des e-mails marketing",
+  },
+  nl: {
+    heading: "Uw selectie wacht op u in de kelder",
+    bodyWithCoupon: "Uw geselecteerde WeVino-wijnen zijn nog voor u gereserveerd. Rond uw bestelling vandaag af met code {{code}} en geniet van {{value}}% korting!",
+    bodyDefault: "Uw geselecteerde WeVino-cuvées wachten in uw winkelmand. Onze toewijzingen zijn beperkt, bevestig uw bestelling dus nu!",
+    cta: "BESTELLING AFRONDEN",
+    cart_contents: "OVERZICHT VAN UW WINKELMAND",
+    total: "TOTAAL",
+    quantity: "Aantal:",
+    coupon_label: "Kortingscode:",
+    unsubscribe: "Uitschrijven voor marketing-e-mails",
+  },
+  en: {
+    heading: "Did you leave a bottle behind?",
+    bodyWithCoupon: "Your selected WeVino wines are still reserved. Complete your order today with code {{code}} to enjoy {{value}}% off!",
+    bodyDefault: "Your selected WeVino cuvées are waiting in your cart. Allocations are limited, so confirm your order now!",
+    cta: "COMPLETE MY ORDER",
+    cart_contents: "YOUR CELLAR BAG",
+    total: "TOTAL",
+    quantity: "Quantity:",
+    coupon_label: "Promo code:",
+    unsubscribe: "Unsubscribe from marketing emails",
+  },
+  de: {
+    heading: "Ihre Auswahl wartet im Keller auf Sie",
+    bodyWithCoupon: "Ihre ausgewählten WeVino-Weine sind weiterhin für Sie reserviert. Schließen Sie Ihre Bestellung heute mit dem Code {{code}} ab und sichern Sie sich {{value}} % Rabatt!",
+    bodyDefault: "Ihre ausgewählten WeVino-Cuvées warten in Ihrem Warenkorb. Unsere Kontingente sind begrenzt – bestätigen Sie Ihre Bestellung jetzt!",
+    cta: "BESTELLUNG ABSCHLIESSEN",
+    cart_contents: "IHR WARENKORB IM ÜBERBLICK",
+    total: "GESAMT",
+    quantity: "Menge:",
+    coupon_label: "Gutscheincode:",
+    unsubscribe: "Marketing-E-Mails abbestellen",
+  },
+};
 
 interface AbandonedCartEmailProps {
   customerName: string;
   items: any[];
-  locale: 'ro' | 'en';
+  locale?: 'fr' | 'nl' | 'en' | 'de' | (string & {});
   cartUrl: string;
   templateData?: {
-    heading_ro: string;
-    heading_en: string;
-    body_ro: string;
-    body_en: string;
-    cta_ro: string;
-    cta_en: string;
+    [key: string]: any;
   };
   baseUrl?: string;
   userEmail?: string;
@@ -22,7 +77,7 @@ interface AbandonedCartEmailProps {
   currency?: string;
 }
 
-const DEFAULT_FALLBACK_IMAGE = "https://media.primeratop.ro/products/main/ulei_500.jpg";
+const DEFAULT_FALLBACK_IMAGE = "https://www.wevino.be/images/wevino-logo.jpg";
 
 function safeImageUrl(img: string | undefined, baseUrl: string): string {
   if (!img || typeof img !== 'string') return DEFAULT_FALLBACK_IMAGE;
@@ -34,19 +89,19 @@ function safeImageUrl(img: string | undefined, baseUrl: string): string {
     return trimmed;
   }
   if (trimmed.startsWith('/')) {
-    return `${baseUrl || 'https://primeratop.ro'}${trimmed}`;
+    return `${baseUrl || 'https://www.wevino.be'}${trimmed}`;
   }
   return DEFAULT_FALLBACK_IMAGE;
 }
 
-function getNumericPrice(price: any, currency = 'RON'): number {
+function getNumericPrice(price: any, currency = 'EUR'): number {
   if (typeof price === 'number') return isNaN(price) ? 0 : price;
   if (typeof price === 'string') {
     const parsed = parseFloat(price.replace(/[^0-9.]/g, ''));
     return isNaN(parsed) ? 0 : parsed;
   }
   if (price && typeof price === 'object') {
-    const val = price[currency] ?? price['RON'] ?? price['EUR'] ?? Object.values(price)[0];
+    const val = price[currency] ?? price['EUR'] ?? Object.values(price)[0];
     const parsed = typeof val === 'number' ? val : parseFloat(String(val).replace(/[^0-9.]/g, ''));
     return isNaN(parsed) ? 0 : parsed;
   }
@@ -56,33 +111,28 @@ function getNumericPrice(price: any, currency = 'RON'): number {
 export const AbandonedCartEmail: React.FC<Readonly<AbandonedCartEmailProps>> = ({
   customerName,
   items,
-  locale = 'ro',
+  locale = 'fr',
   cartUrl,
   templateData,
-  baseUrl = "https://primeratop.ro",
+  baseUrl = "https://www.wevino.be",
   userEmail,
   couponCode,
   couponValue,
-  currency = "RON"
+  currency = "EUR"
 }) => {
-  const isEn = locale === 'en';
-  
-  const headingText = isEn ? templateData?.heading_en : templateData?.heading_ro;
-  let bodyText = isEn ? templateData?.body_en : templateData?.body_ro;
-  const ctaText = isEn ? templateData?.cta_en : templateData?.cta_ro;
+  const resolvedLocale: EmailLocale = resolveEmailLocale(locale);
+  const c = COPY[resolvedLocale];
 
-  const safeHeading = headingText || (isEn ? "Did you leave something behind?" : "Ai uitat ceva în coș?");
-  
+  const headingText = templateText(templateData, 'heading', resolvedLocale);
+  let bodyText = templateText(templateData, 'body', resolvedLocale);
+  const ctaText = templateText(templateData, 'cta', resolvedLocale);
+
+  const safeHeading = headingText || c.heading;
+
   if (!bodyText) {
-    if (couponCode && couponValue) {
-      bodyText = isEn 
-        ? `Your selected Primera Top olive oils are still reserved. Complete your order today and use code ${couponCode} to enjoy ${couponValue}% discount!`
-        : `Selecția ta de uleiuri de măsline Primera Top este încă rezervată. Finalizează comanda astăzi și folosește codul ${couponCode} pentru a primi ${couponValue}% reducere!`;
-    } else {
-      bodyText = isEn
-        ? "Your selected Primera Top extra virgin olive oils are waiting for you in your cart. Stocks are limited, so secure yours before they run out!"
-        : "Produsele tale Primera Top te așteaptă în coș. Stocurile pentru recoltele de calitate superioară sunt limitate, așa că finalizează acum comanda!";
-    }
+    bodyText = couponCode && couponValue
+      ? c.bodyWithCoupon.replace('{{code}}', couponCode).replace('{{value}}', String(couponValue))
+      : c.bodyDefault;
   }
 
   let safeBody = bodyText;
@@ -97,21 +147,9 @@ export const AbandonedCartEmail: React.FC<Readonly<AbandonedCartEmailProps>> = (
     safeBody = safeBody.replace(/\{\{value\}\}/gi, String(couponValue)).replace(/\{\{discount\}\}/gi, String(couponValue));
   }
   
-  const safeCta = ctaText || (isEn ? "COMPLETE YOUR ORDER" : "FINALIZEAZĂ COMANDA");
+  const safeCta = ctaText || c.cta;
 
-  const staticTranslations = isEn ? {
-    cart_contents: "YOUR CART SUMMARY",
-    total: "TOTAL",
-    quantity: "Quantity:",
-    coupon_label: "Coupon Code:",
-    unsubscribe: "Unsubscribe from marketing emails",
-  } : {
-    cart_contents: "REZUMATUL COȘULUI TĂU",
-    total: "TOTAL",
-    quantity: "Cantitate:",
-    coupon_label: "Cod de Reducere:",
-    unsubscribe: "Dezabonare de la e-mailuri de marketing",
-  };
+  const staticTranslations = c;
 
   const validItems = (Array.isArray(items) ? items : []).filter(
     (item) => item && !item._recoveryMeta && (item.name || item.id || item.slug)
@@ -137,11 +175,11 @@ export const AbandonedCartEmail: React.FC<Readonly<AbandonedCartEmailProps>> = (
           marginBottom: '14px', 
           textTransform: 'uppercase', 
           lineHeight: '1.2',
-          color: '#16200D' 
+          color: '#190D10' 
         }}>
           {safeHeading}
         </h1>
-        <p style={{ color: '#556345', fontSize: '14px', maxWidth: '480px', margin: '0 auto', lineHeight: '1.6' }}>
+        <p style={{ color: '#5E1724', fontSize: '14px', maxWidth: '480px', margin: '0 auto', lineHeight: '1.6' }}>
           {safeBody}
         </p>
         
@@ -154,10 +192,10 @@ export const AbandonedCartEmail: React.FC<Readonly<AbandonedCartEmailProps>> = (
             maxWidth: '300px', 
             margin: '24px auto 0 auto' 
           }}>
-            <span style={{ fontSize: '12px', color: '#656E56', display: 'block', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '1px' }}>
+            <span style={{ fontSize: '12px', color: '#6B5E60', display: 'block', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '1px' }}>
               {staticTranslations.coupon_label}
             </span>
-            <strong style={{ fontSize: '20px', color: '#4A5D23', letterSpacing: '2px' }}>
+            <strong style={{ fontSize: '20px', color: '#5E1724', letterSpacing: '2px' }}>
               {couponCode}
             </strong>
           </div>
@@ -168,7 +206,7 @@ export const AbandonedCartEmail: React.FC<Readonly<AbandonedCartEmailProps>> = (
             href={finalCartUrl} 
             style={{
               display: 'inline-block',
-              backgroundColor: '#4A5D23',
+              backgroundColor: '#5E1724',
               color: '#FFFFFF',
               padding: '15px 36px',
               borderRadius: '8px',
@@ -201,7 +239,7 @@ export const AbandonedCartEmail: React.FC<Readonly<AbandonedCartEmailProps>> = (
               letterSpacing: '1.5px', 
               textTransform: 'uppercase', 
               textAlign: 'center',
-              color: '#16200D',
+              color: '#190D10',
               margin: '0 0 20px 0'
             }}>
               {staticTranslations.cart_contents}
@@ -210,12 +248,12 @@ export const AbandonedCartEmail: React.FC<Readonly<AbandonedCartEmailProps>> = (
             {validItems.map((item, index) => {
               const itemImgUrl = safeImageUrl(item.image, baseUrl);
               const rawName = item.name;
-              let itemName = 'Ulei Extravirgin Primera Top';
+              let itemName = 'WeVino Selection';
               if (typeof rawName === 'string') {
                 itemName = rawName;
               } else if (rawName && typeof rawName === 'object') {
-                const resolved = rawName[locale] || rawName['ro'] || rawName['en'] || Object.values(rawName)[0];
-                itemName = typeof resolved === 'string' ? resolved : 'Ulei Extravirgin Primera Top';
+                const resolved = rawName[resolvedLocale] || rawName['fr'] || rawName['en'] || Object.values(rawName)[0];
+                itemName = typeof resolved === 'string' ? resolved : 'WeVino Selection';
               }
 
               const itemPriceNum = getNumericPrice(item.price, currency);
@@ -228,7 +266,7 @@ export const AbandonedCartEmail: React.FC<Readonly<AbandonedCartEmailProps>> = (
               if (typeof rawVariant === 'string') {
                 variantLabel = rawVariant;
               } else if (rawVariant && typeof rawVariant === 'object') {
-                const resolvedV = rawVariant[locale] || rawVariant['ro'] || rawVariant['en'] || Object.values(rawVariant)[0];
+                const resolvedV = rawVariant[resolvedLocale] || rawVariant['fr'] || rawVariant['en'] || Object.values(rawVariant)[0];
                 variantLabel = typeof resolvedV === 'string' ? resolvedV : null;
               }
 
@@ -257,18 +295,18 @@ export const AbandonedCartEmail: React.FC<Readonly<AbandonedCartEmailProps>> = (
                     </div>
                   </div>
                   <div style={{ display: 'table-cell', paddingLeft: '16px', verticalAlign: 'middle' }}>
-                    <p style={{ fontWeight: '800', margin: '0 0 2px 0', fontSize: '14px', color: '#16200D' }}>
+                    <p style={{ fontWeight: '800', margin: '0 0 2px 0', fontSize: '14px', color: '#190D10' }}>
                       {itemName}
                     </p>
                     {variantLabel && (
-                      <p style={{ color: '#8A917B', fontSize: '11px', margin: '0 0 2px 0' }}>
+                      <p style={{ color: '#8E7F82', fontSize: '11px', margin: '0 0 2px 0' }}>
                         {variantLabel}
                       </p>
                     )}
-                    <p style={{ color: '#778266', fontSize: '12px', margin: '0 0 2px 0' }}>
+                    <p style={{ color: '#6B5E60', fontSize: '12px', margin: '0 0 2px 0' }}>
                       {staticTranslations.quantity} x{item.quantity || 1}
                     </p>
-                    <p style={{ fontWeight: '800', margin: '0', fontSize: '14px', color: '#4A5D23' }}>
+                    <p style={{ fontWeight: '800', margin: '0', fontSize: '14px', color: '#5E1724' }}>
                       {itemPriceNum.toFixed(2)} {currency}
                     </p>
                   </div>
@@ -277,26 +315,14 @@ export const AbandonedCartEmail: React.FC<Readonly<AbandonedCartEmailProps>> = (
             })}
 
             <div style={{ textAlign: 'right', paddingTop: '14px', borderTop: '1px solid #DED7C6' }}>
-              <span style={{ fontWeight: '800', fontSize: '13px', color: '#656E56', textTransform: 'uppercase', marginRight: '10px' }}>
+              <span style={{ fontWeight: '800', fontSize: '13px', color: '#6B5E60', textTransform: 'uppercase', marginRight: '10px' }}>
                 {staticTranslations.total}:
               </span>
-              <span style={{ fontWeight: '900', fontSize: '20px', color: '#16200D' }}>
+              <span style={{ fontWeight: '900', fontSize: '20px', color: '#190D10' }}>
                 {cartTotal} {currency}
               </span>
             </div>
           </div>
-        </div>
-      )}
-      
-      {/* Unsubscribe link */}
-      {userEmail && (
-        <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-          <a 
-            href={`${baseUrl}/${locale}/dezabonare?email=${encodeURIComponent(userEmail)}`} 
-            style={{ color: '#8A917B', fontSize: '11px', textDecoration: 'underline' }}
-          >
-            {staticTranslations.unsubscribe}
-          </a>
         </div>
       )}
     </BaseEmailLayout>

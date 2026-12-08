@@ -3,7 +3,7 @@ import { supabaseAdmin } from './supabase-admin';
 /**
  * Fetches the next sequential order number from the database and formats it.
  * Format: {PREFIX}-0003-DDMMYY
- * Prefix is configurable via store_settings key 'order_prefix' (default: PRIMERA)
+ * Prefix is configurable via store_settings key 'order_prefix' (default: WEVINO)
  * Stores and increments the last order sequence number in `store_settings` (key: 'order_counter').
  */
 export async function getOrderPrefix(): Promise<string> {
@@ -13,9 +13,9 @@ export async function getOrderPrefix(): Promise<string> {
       .select('value')
       .eq('key', 'order_prefix')
       .maybeSingle();
-    return (data?.value as string)?.trim().toUpperCase() || 'PRIMERA';
+    return (data?.value as string)?.trim().toUpperCase() || 'WEVINO';
   } catch {
-    return 'PRIMERA';
+    return 'WEVINO';
   }
 }
 

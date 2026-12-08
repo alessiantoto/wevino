@@ -60,7 +60,7 @@ export function VideoCarousel() {
                 viewport={{ once: true }}
                 className="text-3xl md:text-5xl font-black text-[#3A4D13] uppercase tracking-tight"
               >
-                {locale === 'ro' ? 'Inspirație Culinară' : 'Culinary Inspiration'}
+                {({ fr: 'Accords & Dégustation', nl: 'Wijn & Gastronomie', en: 'Culinary Inspiration', de: 'Wein & Kulinarik' } as Record<string, string>)[locale] || 'Culinary Inspiration'}
               </motion.h2>
               <motion.div 
                 initial={{ opacity: 0 }}
@@ -71,7 +71,7 @@ export function VideoCarousel() {
               >
                 <Droplet className="w-5 h-5 text-[#C9A875]" />
                 <p className="text-xs md:text-sm font-bold text-[#4A5D23] uppercase tracking-widest">
-                  {locale === 'ro' ? 'Idei de preparate & Video-uri' : 'Recipes & Video Pairings'}
+                  {({ fr: 'Idées d\'accords & Vidéos', nl: 'Gerechtideeën & Video\'s', en: 'Recipes & Video Pairings', de: 'Rezepte & Video-Empfehlungen' } as Record<string, string>)[locale] || 'Recipes & Video Pairings'}
                 </p>
               </motion.div>
             </div>

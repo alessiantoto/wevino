@@ -92,7 +92,7 @@ export default function AdminVideosPage() {
       setVideos(data || []);
     } catch (e) {
       console.error('Error loading videos:', e);
-      toast.error('Eroare la încărcarea videoclipurilor.');
+      toast.error('Error loading videos.');
     } finally {
       setLoading(false);
     }
@@ -117,10 +117,10 @@ export default function AdminVideosPage() {
 
     try {
       await reorderAdminVideos(updates);
-      toast.success('Noua ordine a fost salvată!');
+      toast.success('New video order saved!');
     } catch (e) {
       console.error('Failed to reorder', e);
-      toast.error('Eroare la reordonare.');
+      toast.error('Error reordering videos.');
       loadVideos(); // revert
     }
   };
@@ -142,10 +142,10 @@ export default function AdminVideosPage() {
 
     try {
       await reorderAdminVideos(updates);
-      toast.success('Ordinea a fost actualizată!');
+      toast.success('Order updated!');
     } catch (e) {
       console.error('Failed to move item', e);
-      toast.error('Eroare la salvarea noii ordini.');
+      toast.error('Error saving new order.');
       loadVideos();
     }
   };
@@ -153,17 +153,17 @@ export default function AdminVideosPage() {
   const handleUploadAndAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim() || !newFile) {
-      toast.error('Completează titlul și alege un fișier video.');
+      toast.error('Please enter a title and select a video file.');
       return;
     }
 
     setIsUploading(true);
-    setUploadProgress('Se generează link securizat de încărcare...');
+    setUploadProgress('Generating secure upload link...');
 
     try {
       const { signedUrl, publicUrl } = await getSignedVideoUploadUrl(newFile.name, newFile.type);
       
-      setUploadProgress('Se încarcă videoclipul în storage...');
+      setUploadProgress('Uploading video to storage...');
       const uploadRes = await fetch(signedUrl, {
         method: 'PUT',
         body: newFile,
@@ -172,9 +172,9 @@ export default function AdminVideosPage() {
         }
       });
 
-      if (!uploadRes.ok) throw new Error("Upload-ul direct a eșuat. Verifică mărimea fișierului.");
+      if (!uploadRes.ok) throw new Error("Direct upload failed. Please check file size.");
 
-      setUploadProgress('Se salvează în baza de date...');
+      setUploadProgress('Saving to database...');
       await addAdminVideo({
         name: newName.trim(),
         video_url: publicUrl,
@@ -187,10 +187,10 @@ export default function AdminVideosPage() {
       if (fileInputRef.current) fileInputRef.current.value = '';
       setShowMobileAddForm(false);
       await loadVideos();
-      toast.success('Videoclipul a fost adăugat cu succes!');
+      toast.success('Video added successfully!');
     } catch (error) {
       console.error('Upload failed:', error);
-      toast.error(error instanceof Error ? error.message : 'A apărut o eroare la încărcare.');
+      toast.error(error instanceof Error ? error.message : 'An error occurred while uploading.');
     } finally {
       setIsUploading(false);
       setUploadProgress('');
@@ -209,7 +209,7 @@ export default function AdminVideosPage() {
 
   const handleSaveEdit = async (id: number) => {
     if (!editName.trim()) {
-      toast.error('Titlul nu poate fi gol.');
+      toast.error('Title cannot be empty.');
       return;
     }
 
@@ -225,10 +225,10 @@ export default function AdminVideosPage() {
       } : v));
       
       setEditingId(null);
-      toast.success('Titlul a fost actualizat!');
+      toast.success('Title updated!');
     } catch (e) {
       console.error('Error updating video:', e);
-      toast.error('Eroare la salvare.');
+      toast.error('Error saving.');
     } finally {
       setIsSavingEdit(false);
     }
@@ -239,10 +239,10 @@ export default function AdminVideosPage() {
     try {
       await deleteAdminVideo(vid.id, vid.video_url);
       setVideos(videos.filter(v => v.id !== vid.id));
-      toast.success('Videoclipul a fost șters definitiv din baza de date și storage.');
+      toast.success('Video permanently deleted from database and storage.');
     } catch (e) {
       console.error('Error deleting video:', e);
-      toast.error('Eroare la ștergere.');
+      toast.error('Error deleting video.');
     }
   };
 
@@ -252,10 +252,10 @@ export default function AdminVideosPage() {
       // Optimistic update
       setVideos(videos.map(v => v.id === vid.id ? { ...v, is_active: newStatus } : v));
       await updateAdminVideo(vid.id, { is_active: newStatus });
-      toast.success(newStatus ? `Videoclipul "${vid.name}" este acum Activ pe site.` : `Videoclipul "${vid.name}" a fost dezactivat.`);
+      toast.success(newStatus ? `Video "${vid.name}" is now active on site.` : `Video "${vid.name}" has been disabled.`);
     } catch (e) {
       console.error('Error toggling active status:', e);
-      toast.error('Eroare la schimbarea statusului.');
+      toast.error('Error updating status.');
       loadVideos();
     }
   };
@@ -273,20 +273,20 @@ export default function AdminVideosPage() {
         }
       });
 
-      if (!uploadRes.ok) throw new Error("Upload-ul noului videoclip a eșuat.");
+      if (!uploadRes.ok) throw new Error("Failed to upload replacement video.");
 
       await updateAdminVideo(vid.id, { video_url: publicUrl });
       
-      // Curățăm vechiul fișier din storage
+      // Clean up old file from storage
       if (vid.video_url) {
         await deleteVideoFromStorage(vid.video_url);
       }
       
       setVideos(videos.map(v => v.id === vid.id ? { ...v, video_url: publicUrl } : v));
-      toast.success(`Videoclipul pentru "${vid.name}" a fost înlocuit!`);
+      toast.success(`Video for "${vid.name}" has been replaced!`);
     } catch (e) {
       console.error('Error replacing video:', e);
-      toast.error(e instanceof Error ? e.message : 'A apărut o eroare la înlocuirea clipului.');
+      toast.error(e instanceof Error ? e.message : 'An error occurred while replacing the video.');
     } finally {
       setReplacingVideoId(null);
     }
@@ -305,32 +305,30 @@ export default function AdminVideosPage() {
             <Film size={22} className="sm:w-6 sm:h-6" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Management Video & Rețete</h1>
-            <p className="text-xs sm:text-sm text-slate-500 font-medium">Clipurile video verticale afișate în secțiunea din prima pagină</p>
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Video & Tasting Clips</h1>
+            <p className="text-xs sm:text-sm text-slate-500 font-medium">Vertical video clips displayed in the homepage section</p>
           </div>
         </div>
 
-        {/* Action button on mobile to toggle Add Form */}
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setShowMobileAddForm(!showMobileAddForm)}
-            className="lg:hidden flex-1 sm:flex-none flex items-center justify-center gap-2 bg-secondary hover:bg-[#3B4A1C] active:scale-98 text-slate-950 px-4 py-2.5 rounded-xl font-black text-xs transition-all shadow-sm shadow-[#4A5D23]/20 cursor-pointer"
+            className="lg:hidden flex-1 sm:flex-none flex items-center justify-center gap-2 bg-secondary hover:bg-[#3B4A1C] active:scale-98 text-white px-4 py-2.5 rounded-xl font-black text-xs transition-all shadow-sm shadow-[#4A5D23]/20 cursor-pointer"
           >
             {showMobileAddForm ? <X size={15} /> : <Plus size={15} />}
-            <span>{showMobileAddForm ? 'Închide Formularul' : 'Adaugă Video'}</span>
+            <span>{showMobileAddForm ? 'Close Form' : 'Add Video'}</span>
           </button>
         </div>
       </div>
 
-      {/* 📊 KPI STATS PILLS */}
       <div className="grid grid-cols-3 gap-2 sm:gap-4">
         <div className="bg-white border border-slate-200/80 rounded-2xl p-3 sm:p-4 flex items-center gap-3 shadow-2xs">
           <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700 shrink-0">
             <Video size={18} />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-slate-400 truncate">Total Clipuri</p>
+            <p className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-slate-400 truncate">Total Clips</p>
             <p className="text-sm sm:text-xl font-black text-slate-900">{videos.length}</p>
           </div>
         </div>
@@ -340,7 +338,7 @@ export default function AdminVideosPage() {
             <Check size={18} />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-slate-400 truncate">Active pe Site</p>
+            <p className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-slate-400 truncate">Active on Site</p>
             <p className="text-sm sm:text-xl font-black text-emerald-700">{activeCount}</p>
           </div>
         </div>
@@ -350,16 +348,13 @@ export default function AdminVideosPage() {
             <Eye size={18} />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-slate-400 truncate">Dezactivate</p>
+            <p className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-slate-400 truncate">Disabled</p>
             <p className="text-sm sm:text-xl font-black text-amber-700">{inactiveCount}</p>
           </div>
         </div>
       </div>
 
-      {/* 🚀 MAIN CONTENT: FORM + LIST */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        
-        {/* ➕ ADD NEW VIDEO FORM CARD */}
         <div className={`lg:col-span-4 ${showMobileAddForm ? 'block' : 'hidden lg:block'}`}>
           <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-sm sticky top-6 space-y-4 sm:space-y-5">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -367,7 +362,7 @@ export default function AdminVideosPage() {
                 <div className="w-8 h-8 rounded-xl bg-secondary/10 text-[#008ba3] flex items-center justify-center">
                   <Plus size={16} />
                 </div>
-                <h2 className="font-heading font-black text-base sm:text-lg text-slate-900">Adaugă Videoclip Nou</h2>
+                <h2 className="font-heading font-black text-base sm:text-lg text-slate-900">Add New Video</h2>
               </div>
               <button
                 type="button"
@@ -379,27 +374,25 @@ export default function AdminVideosPage() {
             </div>
 
             <form onSubmit={handleUploadAndAdd} className="space-y-4">
-              {/* Video Title Input */}
               <div className="space-y-1.5">
                 <label className="text-[11px] sm:text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
                   <Film size={13} className="text-[#008ba3]" />
-                  <span>Titlu Video / Rețetă *</span>
+                  <span>Video Title / Caption *</span>
                 </label>
                 <input 
                   type="text" 
                   value={newName} 
                   onChange={e => setNewName(e.target.value)}
-                  placeholder="ex: Salată Mediteraneană cu Farga"
+                  placeholder="e.g. Bordeaux Grand Cru Cellar Tasting"
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-base sm:text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#4A5D23] focus:ring-1 focus:ring-[#4A5D23]/20"
                   required
                 />
               </div>
 
-              {/* Modern Video Dropzone */}
               <div className="space-y-1.5">
                 <label className="text-[11px] sm:text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
                   <Video size={13} className="text-[#008ba3]" />
-                  <span>Fișier Video Vertical (9:16) *</span>
+                  <span>Vertical Video File (9:16) *</span>
                 </label>
 
                 {!newFile ? (
@@ -411,11 +404,11 @@ export default function AdminVideosPage() {
                       <Upload size={20} />
                     </div>
                     <div>
-                      <p className="text-xs sm:text-sm font-black text-slate-800">Apasă pentru a alege videoclipul</p>
-                      <p className="text-[11px] text-slate-400 mt-0.5">MP4, WebM sau QuickTime (.MOV)</p>
+                      <p className="text-xs sm:text-sm font-black text-slate-800">Click to select video file</p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">MP4, WebM or QuickTime (.MOV)</p>
                     </div>
                     <span className="inline-flex items-center text-[10px] font-bold text-[#008ba3] bg-secondary/10 px-2 py-0.5 rounded-full mt-1">
-                      Format vertical recomandat
+                      Vertical 9:16 format recommended
                     </span>
                   </div>
                 ) : (
@@ -448,7 +441,7 @@ export default function AdminVideosPage() {
                         }}
                         className="text-[11px] font-bold text-red-500 hover:text-red-700 mt-1 cursor-pointer"
                       >
-                        Schimbă fișierul
+                        Change file
                       </button>
                     </div>
                   </div>
@@ -476,12 +469,12 @@ export default function AdminVideosPage() {
                 {isUploading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>{uploadProgress || 'Se încarcă videoclipul...'}</span>
+                    <span>{uploadProgress || 'Uploading video...'}</span>
                   </>
                 ) : (
                   <>
                     <Plus className="w-4 h-4" />
-                    <span>Adaugă Videoclip</span>
+                    <span>Add Video</span>
                   </>
                 )}
               </button>
@@ -489,31 +482,27 @@ export default function AdminVideosPage() {
           </div>
         </div>
 
-        {/* 🎬 VIDEOS LIST CARD */}
         <div className="lg:col-span-8">
           <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
-            
-            {/* List Header */}
             <div className="p-4 sm:p-5 bg-slate-50/80 border-b border-slate-200/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div>
                 <h2 className="font-heading font-black text-sm sm:text-base text-slate-900">
-                  Videoclipuri Afișate pe Site ({videos.length})
+                  Videos Displayed on Storefront ({videos.length})
                 </h2>
                 <p className="text-[11px] sm:text-xs text-slate-500 font-medium mt-0.5">
-                  Ordinea de aici este ordinea exactă din secțiunea de pe prima pagină.
+                  The display order here matches the order shown on the storefront homepage.
                 </p>
               </div>
               <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 bg-white border border-slate-200 px-2.5 py-1 rounded-lg self-start sm:self-auto shrink-0 shadow-2xs">
                 <GripVertical size={13} className="text-[#008ba3]" />
-                <span>Trage sau folosește săgețile ↑ ↓</span>
+                <span>Drag or use arrows ↑ ↓</span>
               </div>
             </div>
 
-            {/* Loading Skeleton / Empty State */}
             {loading ? (
               <div className="p-12 flex flex-col items-center justify-center text-center gap-3">
                 <Loader2 className="w-8 h-8 animate-spin text-secondary" />
-                <p className="text-xs font-bold text-slate-400">Se încarcă lista de videoclipuri...</p>
+                <p className="text-xs font-bold text-slate-400">Loading video list...</p>
               </div>
             ) : videos.length === 0 ? (
               <div className="p-12 text-center flex flex-col items-center justify-center gap-3">
@@ -521,9 +510,9 @@ export default function AdminVideosPage() {
                   <Film size={26} />
                 </div>
                 <div>
-                  <h3 className="font-heading font-black text-sm text-slate-800">Niciun videoclip adăugat încă</h3>
+                  <h3 className="font-heading font-black text-sm text-slate-800">No videos added yet</h3>
                   <p className="text-xs text-slate-400 mt-1 max-w-sm">
-                    Momentan pe site se afișează automat cele 9 rețete gourmet de preview. Când încarci un videoclip nou aici, acesta va apărea direct pe prima pagină.
+                    Default preview clips are shown automatically until you upload custom tasting videos here.
                   </p>
                 </div>
               </div>
@@ -563,19 +552,18 @@ export default function AdminVideosPage() {
                                       <div 
                                         {...provided.dragHandleProps} 
                                         className="p-1 text-slate-400 hover:text-slate-900 active:text-[#008ba3] cursor-grab active:cursor-grabbing rounded-lg hover:bg-slate-100 transition-colors"
-                                        title="Trage pentru reordonare"
+                                        title="Drag to reorder"
                                       >
                                         <GripVertical size={16} />
                                       </div>
                                       
-                                      {/* Tactile Up/Down Buttons */}
                                       <div className="flex flex-col gap-0.5">
                                         <button
                                           type="button"
                                           onClick={() => handleMove(index, 'up')}
                                           disabled={index === 0}
                                           className="p-1 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded disabled:opacity-20 cursor-pointer disabled:cursor-not-allowed transition-colors"
-                                          title="Mută mai sus"
+                                          title="Move up"
                                         >
                                           <ArrowUp size={13} />
                                         </button>
@@ -584,7 +572,7 @@ export default function AdminVideosPage() {
                                           onClick={() => handleMove(index, 'down')}
                                           disabled={index === videos.length - 1}
                                           className="p-1 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded disabled:opacity-20 cursor-pointer disabled:cursor-not-allowed transition-colors"
-                                          title="Mută mai jos"
+                                          title="Move down"
                                         >
                                           <ArrowDown size={13} />
                                         </button>
@@ -595,11 +583,10 @@ export default function AdminVideosPage() {
                                       </span>
                                     </div>
 
-                                    {/* Video Thumbnail (Clickable for preview) */}
                                     <div 
                                       onClick={() => setPreviewVideo(vid)}
                                       className="w-16 sm:w-20 aspect-[9/16] bg-slate-950 rounded-xl overflow-hidden relative shrink-0 shadow-2xs group/thumb cursor-pointer border border-slate-200"
-                                      title="Apasă pentru a previzualiza videoclipul"
+                                      title="Click to preview video"
                                     >
                                       <video
                                         src={vid.video_url}
@@ -622,12 +609,12 @@ export default function AdminVideosPage() {
                                       {isEditingThis ? (
                                         <div className="space-y-2 py-1">
                                           <div className="space-y-1">
-                                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Titlu Video</label>
+                                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Video Title</label>
                                             <input 
                                               type="text" 
                                               value={editName} 
                                               onChange={e => setEditName(e.target.value)}
-                                              placeholder="Titlu Videoclip"
+                                              placeholder="Video Title"
                                               className="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#4A5D23]"
                                               autoFocus
                                             />
@@ -640,14 +627,14 @@ export default function AdminVideosPage() {
                                               className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-black transition-colors flex items-center gap-1 cursor-pointer"
                                             >
                                               {isSavingEdit ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} className="text-secondary" />}
-                                              <span>Salvează</span>
+                                              <span>Save</span>
                                             </button>
                                             <button
                                               type="button"
                                               onClick={cancelEdit}
                                               className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-colors cursor-pointer"
                                             >
-                                              Anulează
+                                              Cancel
                                             </button>
                                           </div>
                                         </div>
@@ -658,7 +645,6 @@ export default function AdminVideosPage() {
                                               {vid.name}
                                             </h3>
                                             
-                                            {/* Status badge */}
                                             <span 
                                               className={`inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
                                                 vid.is_active 
@@ -667,7 +653,7 @@ export default function AdminVideosPage() {
                                               }`}
                                             >
                                               <span className={`w-1.5 h-1.5 rounded-full ${vid.is_active ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-                                              {vid.is_active ? 'Activ' : 'Inactiv'}
+                                              {vid.is_active ? 'Active' : 'Inactive'}
                                             </span>
                                           </div>
 
@@ -678,7 +664,7 @@ export default function AdminVideosPage() {
                                               className="text-[#008ba3] hover:underline font-bold inline-flex items-center gap-1 cursor-pointer"
                                             >
                                               <Eye size={12} />
-                                              <span>Previzualizează</span>
+                                              <span>Preview</span>
                                             </button>
                                           </div>
                                         </div>
@@ -687,11 +673,8 @@ export default function AdminVideosPage() {
 
                                   </div>
 
-                                  {/* RIGHT: Full Action Bar */}
                                   {!isEditingThis && (
                                     <div className="flex items-center justify-between sm:justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
-                                      
-                                      {/* Toggle Active Switch Button */}
                                       <button
                                         type="button"
                                         onClick={() => toggleActive(vid)}
@@ -700,38 +683,36 @@ export default function AdminVideosPage() {
                                             ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200' 
                                             : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200'
                                         }`}
-                                        title={vid.is_active ? 'Apasă pentru a ascunde de pe site' : 'Apasă pentru a afișa pe site'}
+                                        title={vid.is_active ? 'Click to hide on site' : 'Click to show on site'}
                                       >
-                                        {vid.is_active ? 'Dezactivează' : 'Activează'}
+                                        {vid.is_active ? 'Disable' : 'Enable'}
                                       </button>
 
-                                      {/* Edit Title Button */}
                                       <button
                                         type="button"
                                         onClick={() => startEdit(vid)}
                                         className="p-2 sm:px-3 sm:py-1.5 text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
-                                        title="Editează Titlu"
+                                        title="Edit Title"
                                       >
                                         <Edit2 size={14} />
-                                        <span className="hidden sm:inline">Editează</span>
+                                        <span className="hidden sm:inline">Edit</span>
                                       </button>
 
-                                      {/* Replace Video Button */}
                                       <label 
                                         className={`p-2 sm:px-3 sm:py-1.5 text-[#008ba3] bg-secondary/10 hover:bg-secondary/20 border border-[#4A5D23]/20 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center gap-1 ${
                                           isBeingReplaced ? 'pointer-events-none opacity-50' : ''
                                         }`}
-                                        title="Înlocuiește fișierul video"
+                                        title="Replace video file"
                                       >
                                         {isBeingReplaced ? (
                                           <>
                                             <Loader2 size={14} className="animate-spin" />
-                                            <span className="hidden sm:inline">Se înlocuiește...</span>
+                                            <span className="hidden sm:inline">Replacing...</span>
                                           </>
                                         ) : (
                                           <>
                                             <RefreshCw size={14} />
-                                            <span className="hidden sm:inline">Schimbă Video</span>
+                                            <span className="hidden sm:inline">Replace Video</span>
                                             <input 
                                               type="file" 
                                               accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
@@ -746,12 +727,11 @@ export default function AdminVideosPage() {
                                         )}
                                       </label>
 
-                                      {/* Delete Button */}
                                       <button
                                         type="button"
                                         onClick={() => setVideoToDelete(vid)}
                                         className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors cursor-pointer"
-                                        title="Șterge definitiv"
+                                        title="Delete permanently"
                                       >
                                         <Trash2 size={15} />
                                       </button>
@@ -818,21 +798,20 @@ export default function AdminVideosPage() {
             <div className="p-3.5 bg-slate-950 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
               <span className={`inline-flex items-center gap-1 font-bold ${previewVideo.is_active ? 'text-emerald-400' : 'text-slate-400'}`}>
                 <span className={`w-1.5 h-1.5 rounded-full ${previewVideo.is_active ? 'bg-emerald-400' : 'bg-slate-500'}`} />
-                {previewVideo.is_active ? 'Activ pe prima pagină' : 'Inactiv pe prima pagină'}
+                {previewVideo.is_active ? 'Active on homepage' : 'Inactive on homepage'}
               </span>
               <button
                 type="button"
                 onClick={() => setPreviewVideo(null)}
                 className="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg font-bold transition-colors cursor-pointer"
               >
-                Închide
+                Close
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* ⚠️ DELETE CONFIRMATION MODAL */}
       {videoToDelete && (
         <div 
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4 animate-in fade-in duration-200"
@@ -847,9 +826,9 @@ export default function AdminVideosPage() {
             </div>
 
             <div>
-              <h3 className="font-heading font-black text-lg text-slate-900">Șterge Videoclip</h3>
+              <h3 className="font-heading font-black text-lg text-slate-900">Delete Video</h3>
               <p className="text-xs sm:text-sm text-slate-500 mt-1 leading-relaxed">
-                Ești sigur că vrei să ștergi definitiv videoclipul <span className="font-black text-slate-900">"{videoToDelete.name}"</span>? Fișierul video va fi eliminat din storage și nu va rămâne fantomă.
+                Are you sure you want to permanently delete <span className="font-black text-slate-900">&quot;{videoToDelete.name}&quot;</span>? The video file will also be removed from storage.
               </p>
             </div>
 
@@ -859,7 +838,7 @@ export default function AdminVideosPage() {
                 onClick={() => setVideoToDelete(null)}
                 className="px-4 py-2.5 font-bold text-xs sm:text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
               >
-                Anulează
+                Cancel
               </button>
               <button
                 type="button"
@@ -867,7 +846,7 @@ export default function AdminVideosPage() {
                 className="px-4 py-2.5 font-black text-xs sm:text-sm text-white bg-red-600 hover:bg-red-700 active:scale-95 rounded-xl transition-all flex items-center gap-1.5 shadow-sm shadow-red-500/20 cursor-pointer"
               >
                 <Trash2 size={15} />
-                <span>Șterge Definitiv</span>
+                <span>Delete Permanently</span>
               </button>
             </div>
           </div>

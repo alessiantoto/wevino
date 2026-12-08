@@ -11,7 +11,7 @@ export async function submitAffiliateApplication(data: {
   socials: string[];
   message: string;
   preferredCode?: string;
-  preferredLocale?: 'ro' | 'en';
+  preferredLocale?: 'fr' | 'nl' | 'en' | 'de';
   honeypot?: string;
   formLoadedAt?: number;
 }) {
@@ -38,7 +38,7 @@ export async function submitAffiliateApplication(data: {
     if (!allowed) {
       return { 
         success: false, 
-        error: 'Ai trimis prea multe solicitări într-un timp scurt. Te rugăm să aștepți câteva minute.' 
+        error: 'You have submitted too many requests in a short time. Please wait a few minutes.' 
       };
     }
 
@@ -49,11 +49,11 @@ export async function submitAffiliateApplication(data: {
     const cleanPreferredCode = (data.preferredCode || '').trim().toUpperCase().slice(0, 50);
 
     if (!cleanName || !cleanEmail) {
-      return { success: false, error: 'Numele și adresa de email sunt obligatorii.' };
+      return { success: false, error: 'Name and email address are required.' };
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      return { success: false, error: 'Adresa de email introdusă nu este validă.' };
+      return { success: false, error: 'The email address entered is not valid.' };
     }
 
     // Trim, filter empty, limit to max 5 socials, each max 200 chars
@@ -63,7 +63,7 @@ export async function submitAffiliateApplication(data: {
       .slice(0, 5);
 
     if (socialLinks.length === 0) {
-      return { success: false, error: 'Te rugăm să introduci cel puțin un cont de social media.' };
+      return { success: false, error: 'Please provide at least one social media profile.' };
     }
     
     // Check if affiliate already applied
@@ -74,14 +74,15 @@ export async function submitAffiliateApplication(data: {
       .maybeSingle();
 
     if (existing) {
-      return { success: false, error: 'Există deja o aplicație sau un cont de afiliat cu acest email.' };
+      return { success: false, error: 'An affiliate application or account with this email already exists.' };
     }
 
     // Prepare JSON for social links and message
+    const resolvedLocale = data.preferredLocale || 'fr';
     const socialLinksJson = {
       links: socialLinks,
       motivation: cleanMessage,
-      locale: data.preferredLocale || 'ro'
+      locale: resolvedLocale
     };
 
     // Insert into DB
@@ -107,8 +108,8 @@ export async function submitAffiliateApplication(data: {
       await sendContactMessage({
         name: cleanName,
         email: cleanEmail,
-        subject: "Nouă cerere de afiliere",
-        message: `O nouă cerere de afiliere a fost trimisă.\n\nCod Dorit: ${cleanPreferredCode || 'Niciunul'}\nLimba preferată: ${data.preferredLocale === 'en' ? 'Engleză' : 'Română'}\nSocial Media: ${socialLinks.join(', ')}\n\nMesaj / Despre public:\n${cleanMessage}\n\n*Poți vedea și aproba această cerere direct din secțiunea Program Afiliați din panoul de admin.*`
+        subject: "New Affiliate Application",
+        message: `A new affiliate application has been submitted.\n\nPreferred Code: ${cleanPreferredCode || 'None'}\nPreferred Language: ${resolvedLocale.toUpperCase()}\nSocial Media: ${socialLinks.join(', ')}\n\nMessage / About audience:\n${cleanMessage}\n\n*You can review and approve this application directly from the Affiliates section in the Admin Panel.*`
       });
     } catch (emailErr) {
       console.warn("Could not send admin contact alert for affiliate application:", emailErr);
@@ -117,6 +118,6 @@ export async function submitAffiliateApplication(data: {
     return { success: true };
   } catch (err: any) {
     console.error('Affiliate submission failed:', err);
-    return { success: false, error: 'A apărut o eroare la trimiterea cererii.' };
+    return { success: false, error: 'An error occurred while submitting your application.' };
   }
 }

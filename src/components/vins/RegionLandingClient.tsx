@@ -484,8 +484,14 @@ export function RegionLandingClient({
                   <div className="flex items-center justify-between gap-2 text-[10.5px] font-bold uppercase tracking-wider text-[#785719] group-hover:text-[#DFC078]">
                     <span>
                       {item.totalCuvees}{" "}
-                      {item.totalCuvees === 1 ? "cuvée" : "cuvées"} ·{" "}
-                      {item.totalBottles} {copy.btlsShort}
+                      {lang === "de"
+                        ? item.totalCuvees === 1
+                          ? "Cuvée"
+                          : "Cuvées"
+                        : item.totalCuvees === 1
+                        ? "cuvée"
+                        : "cuvées"}{" "}
+                      · {item.totalBottles} {copy.btlsShort}
                     </span>
                   </div>
                   <h3 className="font-editorial text-xl font-bold text-[#190D10] group-hover:text-white leading-tight transition-colors">

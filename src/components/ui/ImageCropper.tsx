@@ -58,7 +58,7 @@ export default function ImageCropper({ imageSrc, onCropComplete, onCancel, aspec
             onClick={() => setCurrentAspect(1)} 
             className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${currentAspect === 1 ? 'bg-[#4A5D23] text-black shadow-sm' : 'text-white hover:bg-white/20'}`}
           >
-            1:1 Pătrat
+            1:1 Square
           </button>
           <button 
             onClick={() => setCurrentAspect(4/5)} 

@@ -1,12 +1,13 @@
 "use client";
 
 import { Link } from "@/i18n/routing";
+import { useLocale } from "next-intl";
 import { motion } from "framer-motion";
 import { ArrowLeft, Home, Wine } from "lucide-react";
-import { useWeVinoStore } from "@/store/useWeVinoStore";
+import type { WeVinoLang } from "@/store/useWeVinoStore";
 
 export default function NotFound() {
-  const lang = useWeVinoStore((s) => s.lang);
+  const lang = useLocale() as WeVinoLang;
 
   const copy = {
     fr: {
@@ -24,7 +25,7 @@ export default function NotFound() {
       titleStart: "Deze fles ligt niet meer",
       titleHighlight: "in de kelder.",
       subtitle:
-        "De opgevraagde pagina werd verplaatst of dit jaargang is uitverkocht. Ontdek meer dan 95 topwijnen op actuele voorraad.",
+        "De opgevraagde pagina werd verplaatst of deze jaargang is uitverkocht. Ontdek meer dan 95 topwijnen op actuele voorraad.",
       ctaShop: "Wijnkaart",
       ctaHome: "Startpagina",
       ctaBack: "Terug",

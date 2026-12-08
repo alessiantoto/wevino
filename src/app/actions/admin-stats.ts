@@ -5,7 +5,7 @@ import { isAdminAuthorized } from "./admin-auth";
 
 export async function fetchAdminBusinessStats() {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error("Acces neautorizat.");
+  if (!isAuthorized) throw new Error("Unauthorized.");
 
   try {
     // 1. FETCH ALL SUCCESSFUL ORDERS
@@ -89,12 +89,12 @@ export async function fetchAdminBusinessStats() {
           const nameLower = (item.name || "").toLowerCase();
           const variantLower = (item.selectedVariant?.name || item.variant || "").toLowerCase();
           
-          if (nameLower.includes("chalk") || nameLower.includes("cretă") || nameLower.includes("creta")) {
-            if (variantLower.includes("lemon") || variantLower.includes("lămâie") || variantLower.includes("lamaie") || nameLower.includes("lemon") || nameLower.includes("lămâie")) {
+          if (nameLower.includes("chalk")) {
+            if (variantLower.includes("lemon") || nameLower.includes("lemon")) {
               scentSales.lemon += item.quantity || 1;
-            } else if (variantLower.includes("orange") || variantLower.includes("portocal") || nameLower.includes("orange") || nameLower.includes("portocal")) {
+            } else if (variantLower.includes("orange") || nameLower.includes("orange")) {
               scentSales.orange += item.quantity || 1;
-            } else if (variantLower.includes("mint") || variantLower.includes("mentă") || variantLower.includes("menta") || nameLower.includes("mint") || nameLower.includes("mentă")) {
+            } else if (variantLower.includes("mint") || nameLower.includes("mint")) {
               scentSales.mint += item.quantity || 1;
             } else {
               scentSales.unscented += item.quantity || 1;
@@ -105,10 +105,10 @@ export async function fetchAdminBusinessStats() {
     });
 
     const scentPerformance = [
-      { name: "Lemon / Lămâie", count: scentSales.lemon },
-      { name: "Orange / Portocale", count: scentSales.orange },
-      { name: "Mint / Mentă", count: scentSales.mint },
-      { name: "Unscented / Fără parfum", count: scentSales.unscented }
+      { name: "Lemon", count: scentSales.lemon },
+      { name: "Orange", count: scentSales.orange },
+      { name: "Mint", count: scentSales.mint },
+      { name: "Unscented", count: scentSales.unscented }
     ].sort((a, b) => b.count - a.count);
 
     // 7. AGGREGATE BEST SELLERS

@@ -5,12 +5,12 @@ const COOKIE_META: Record<string, { title: string; description: string }> = {
   fr: {
     title: "Politique Cookies | WEVINO",
     description:
-      "Informations sur les cookies techniques et préférences de confidentialité sur wevino.be (langue FR/NL/EN, affichage HTVA/TVAC 21%, vérification +18 ans).",
+      "Informations sur les cookies techniques et préférences de confidentialité sur wevino.be (langue FR/NL/EN/DE, affichage HTVA/TVAC 21%, vérification +18 ans).",
   },
   nl: {
     title: "Cookiebeleid | WEVINO",
     description:
-      "Informatie over technische cookies en privacyvoorkeuren op wevino.be (taal FR/NL/EN, btw-weergave excl./incl. 21%, +18 jaar verificatie).",
+      "Informatie over technische cookies en privacyvoorkeuren op wevino.be (taal FR/NL/EN/DE, btw-weergave excl./incl. 21%, +18 jaar verificatie).",
   },
   en: {
     title: "Cookie Policy | WEVINO",

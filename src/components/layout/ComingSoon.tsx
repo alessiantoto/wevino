@@ -4,8 +4,8 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Mail, ArrowRight, Zap, Bell, Check, Sparkles, Globe } from "lucide-react";
 import { subscribeToNewsletter } from "@/app/actions/newsletter";
-import { useTranslations } from "next-intl";
-import Image from "next/image";
+import { useTranslations, useLocale } from "next-intl";
+import { WeVinoLogo } from "@/components/layout/WeVinoLogo";
 
 interface TimeLeft {
   hours: number;
@@ -15,6 +15,7 @@ interface TimeLeft {
 
 export function ComingSoon() {
   const t = useTranslations("Promo"); // Reusing translations or providing fallbacks
+  const locale = useLocale();
   const [timeLeft, setTimeLeft] = useState<TimeLeft>({ hours: 0, minutes: 0, seconds: 0 });
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -48,7 +49,9 @@ export function ComingSoon() {
     if (!email) return;
     setStatus("submitting");
     try {
-      const res = await subscribeToNewsletter(name || "Primera Top Drop", email, "ro", "coming-soon");
+      const resolvedLocale: "fr" | "nl" | "en" | "de" =
+        locale === "nl" || locale === "en" || locale === "de" ? locale : "fr";
+      const res = await subscribeToNewsletter(name || "WeVino Cellar", email, resolvedLocale, "coming-soon");
       if (res.success) setStatus("success");
       else setStatus("error");
     } catch {
@@ -63,20 +66,7 @@ export function ComingSoon() {
         <div className="absolute -top-[10%] -left-[10%] w-[60%] h-[60%] bg-primary/20 rounded-full blur-[150px] animate-pulse" />
         <div className="absolute -bottom-[10%] -right-[10%] w-[50%] h-[50%] bg-zinc-800/20 rounded-full blur-[120px]" />
 
-        {/* Subtle Gear Watermark - Optimized LCP */}
-        <div className="absolute inset-0 z-0 opacity-10 grayscale brightness-50">
-          <Image
-            src="/images/products/apolo_cutii_jeleuri.webp"
-            alt="Primera Top"
-            fill
-            priority
-            loading="eager"
-            className="object-contain object-center scale-150 rotate-12"
-            {...({ fetchPriority: "high" } as any)}
-          />
-        </div>
-
-        {/* Removed broken external noise.svg to fix 403 Forbidden console error */}
+        {/* Subtle Background Glow */}
         <div className="absolute inset-0 bg-black/40 pointer-events-none" />
       </div>
 
@@ -86,14 +76,7 @@ export function ComingSoon() {
         animate={{ opacity: 1, y: 0 }}
         className="relative z-10 flex flex-col items-center"
       >
-        <Image
-          src="/images/logos/logo_primera_mass.webp"
-          alt="Primera Top"
-          width={160}
-          height={40}
-          className="h-6 md:h-8 w-auto object-contain opacity-40 mb-3"
-          priority
-        />
+        <WeVinoLogo variant="dark" size="lg" className="mb-3" />
         <div className="h-[1px] w-8 bg-primary/40" />
       </motion.div>
 
@@ -107,7 +90,7 @@ export function ComingSoon() {
           <span className="relative flex h-2 w-2">
             <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
           </span>
-          <span className="text-[8px] font-black uppercase tracking-[0.4em] text-primary">Live Drop Access</span>
+          <span className="text-[8px] font-black uppercase tracking-[0.4em] text-primary">Private Cellar Access</span>
         </motion.div>
 
         <motion.h1
@@ -116,8 +99,8 @@ export function ComingSoon() {
           transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
           className="text-[14vw] md:text-[7rem] lg:text-[8rem] font-black uppercase tracking-tighter leading-[0.85] italic mb-4 select-none"
         >
-          ELITE<br />
-          <span className="text-transparent bg-clip-text bg-gradient-to-b from-primary to-orange-700">LEVEL</span>
+          GRANDS<br />
+          <span className="text-transparent bg-clip-text bg-gradient-to-b from-primary to-rose-900">CRUS</span>
         </motion.h1>
 
         <motion.p
@@ -126,7 +109,7 @@ export function ComingSoon() {
           transition={{ delay: 0.4 }}
           className="text-zinc-500 text-[9px] md:text-[11px] font-black uppercase tracking-[0.4em] max-w-sm md:max-w-none px-4"
         >
-          THE NEW STANDARD IN HEALTH & WELLNESS DROPS WEDNESDAY.
+          LA NOUVELLE CARTE WE VINO · LIEDEKERKE BELGIQUE.
         </motion.p>
       </div>
 
@@ -226,13 +209,13 @@ export function ComingSoon() {
         className="relative z-10 flex justify-center gap-8 md:gap-12 opacity-30 grayscale pb-2"
       >
         <div className="flex flex-col items-center">
-          <span className="text-[10px] font-black tracking-widest uppercase">WORLDWIDE SHIPPING AVAILABLE</span>
+          <span className="text-[10px] font-black tracking-widest uppercase">BELGIUM &amp; EU SHIPPING AVAILABLE</span>
         </div>
       </motion.div>
 
       {/* Massive Background Typography */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[45vw] font-black text-white/[0.01] select-none pointer-events-none uppercase italic tracking-tighter leading-none z-0">
-        PRIMERA TOP
+        WEVINO
       </div>
     </div>
   );

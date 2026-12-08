@@ -33,34 +33,27 @@ export interface CreatePacketParams {
 }
 
 /**
- * Resolves the appropriate Packeta sender (eshop indication) based on carrier and destination country:
- * - 'Primera Top - FAN Courier' for FAN Courier & FANbox
- * - 'Primera Top - Cargus' for Cargus
- * - 'Primera Top - Sameday' for Sameday HD & Sameday Easybox
- * - 'Primera Top' for International shipments
+ * Resolves the appropriate Packeta sender (eshop indication) based on carrier and destination country.
  */
 export function resolvePacketaEshop(carrierOrAddressId?: string | number, countryCode?: string): string {
-  const country = String(countryCode || 'RO').trim().toUpperCase();
-  const isRo = country === 'RO' || country === 'ROMANIA' || country === 'ROMÂNIA';
+  const country = String(countryCode || 'BE').trim().toUpperCase();
+  const isLocalRo = country === 'RO';
 
-  if (!isRo) {
-    return (process.env.PACKETA_ESHOP_INTL || 'Primera Top').trim();
+  if (!isLocalRo) {
+    return (process.env.PACKETA_ESHOP_INTL || 'WeVino').trim();
   }
 
   const cId = String(carrierOrAddressId || '').toLowerCase().trim();
   
-  // FAN Courier (HD #762, Box #32428)
   if (['762', '32428', 'fan', 'fancourier', 'fan_courier', 'fanbox', 'fan_box', 'fan_locker'].includes(cId)) {
-    return (process.env.PACKETA_ESHOP_FAN || 'Primera Top - FAN Courier').trim();
+    return (process.env.PACKETA_ESHOP_FAN || 'WeVino - FAN Courier').trim();
   }
 
-  // Cargus (HD #590)
   if (['590', 'cargus'].includes(cId)) {
-    return (process.env.PACKETA_ESHOP_CARGUS || 'Primera Top - Cargus').trim();
+    return (process.env.PACKETA_ESHOP_CARGUS || 'WeVino - Cargus').trim();
   }
 
-  // Default for Romania: Sameday (HD #7397, Easybox #7455)
-  return (process.env.PACKETA_ESHOP_SAMEDAY || process.env.PACKETA_ESHOP_NAME || 'Primera Top - Sameday').trim();
+  return (process.env.PACKETA_ESHOP_SAMEDAY || process.env.PACKETA_ESHOP_NAME || 'WeVino - Courier').trim();
 }
 
 /**
@@ -107,17 +100,16 @@ export async function createPacketaParcel(params: CreatePacketParams) {
 
   let finalValue = Math.max(1, Math.round((Number(params.value) || 1) * 100) / 100);
   let finalCod = params.cod && Number(params.cod) > 0 ? Math.round(Number(params.cod) * 100) / 100 : 0;
-  let finalCurrency = (params.currency || "RON").toUpperCase();
+  let finalCurrency = (params.currency || "EUR").toUpperCase();
 
-  // ALWAYS convert to RON for Packeta parcels
-  // This avoids "Invalid currency" errors (USD/GBP) and ensures consistency for insurance & COD
-  if (finalCurrency !== "RON") {
+  // Normalize currency if non-EUR/non-RON is passed for Packeta parcels
+  if (finalCurrency !== "RON" && finalCurrency !== "EUR") {
     const rate = FALLBACK_RATES[finalCurrency] || FALLBACK_RATES['EUR'] || 0.21105;
-    const toRonRate = 1 / rate;
-    finalValue = Math.max(1, Math.round(finalValue * toRonRate * 100) / 100);
-    finalCod = finalCod > 0 ? Math.round(finalCod * toRonRate * 100) / 100 : 0;
-    finalCurrency = "RON";
-    console.log(`💱 [PACKETA] Auto-converting ${params.currency} to RON: Val ${params.value} -> ${finalValue.toFixed(2)}, COD ${params.cod} -> ${finalCod.toFixed(2)}`);
+    const eurRate = FALLBACK_RATES['EUR'] || 0.21105;
+    const toEurRate = eurRate / rate;
+    finalValue = Math.max(1, Math.round(finalValue * toEurRate * 100) / 100);
+    finalCod = finalCod > 0 ? Math.round(finalCod * toEurRate * 100) / 100 : 0;
+    finalCurrency = "EUR";
   }
 
   // STRICTOR PHONE CHECK: Romanian couriers (Sameday/Fan/Cargus) REQUIRE a phone number.
@@ -424,12 +416,12 @@ export async function getPacketCourierLabelPdf(packetId: string, courierNumber: 
 
   if (responseText.includes('<status>fault</status>')) {
     const faultMatch = responseText.match(/<string>([\s\S]*?)<\/string>/) || responseText.match(/<faultString>([\s\S]*?)<\/faultString>/);
-    throw new Error(faultMatch ? faultMatch[1] : "Eroare la obținerea etichetei de curier");
+    throw new Error(faultMatch ? faultMatch[1] : "Error fetching carrier label");
   }
 
   const resultMatch = responseText.match(/<result>([\s\S]*?)<\/result>/) || responseText.match(/<pdf>([\s\S]*?)<\/pdf>/);
   if (!resultMatch) {
-    throw new Error("Răspunsul Packeta nu conține PDF-ul");
+    throw new Error("Packeta response did not contain PDF payload");
   }
 
   const base64Pdf = resultMatch[1].trim();
@@ -490,12 +482,12 @@ export async function getPacketaAwbPdf(packetIdOrBarcode: string, courierNumber?
 
     if (responseText.includes('<status>fault</status>')) {
       const faultMatch = responseText.match(/<string>([\s\S]*?)<\/string>/) || responseText.match(/<faultString>([\s\S]*?)<\/faultString>/);
-      throw new Error(faultMatch ? faultMatch[1] : "Eroare la obținerea PDF-ului Packeta");
+      throw new Error(faultMatch ? faultMatch[1] : "Error fetching Packeta PDF");
     }
 
     const resultMatch = responseText.match(/<result>([\s\S]*?)<\/result>/) || responseText.match(/<pdf>([\s\S]*?)<\/pdf>/);
     if (!resultMatch) {
-      throw new Error("Răspunsul Packeta nu conține PDF-ul");
+      throw new Error("Packeta response did not contain PDF payload");
     }
 
     const base64Pdf = resultMatch[1].trim();

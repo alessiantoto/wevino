@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { format, addMonths, subMonths, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, isWithinInterval, isAfter, isBefore, startOfWeek, endOfWeek } from 'date-fns';
-import { ro } from 'date-fns/locale';
+import { enGB } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from 'lucide-react';
 
 interface ModernDateRangePickerProps {
@@ -47,7 +47,7 @@ export const ModernDateRangePicker: React.FC<ModernDateRangePickerProps> = ({ st
           <ChevronLeft size={16} />
         </button>
         <div className="font-black text-slate-900 text-sm capitalize">
-          {format(currentMonth, 'MMMM yyyy', { locale: ro })}
+          {format(currentMonth, 'MMMM yyyy', { locale: enGB })}
         </div>
         <button 
           onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
@@ -59,7 +59,7 @@ export const ModernDateRangePicker: React.FC<ModernDateRangePickerProps> = ({ st
 
       {/* DAYS GRID */}
       <div className="grid grid-cols-7 gap-1 mb-2">
-        {['Lu', 'Ma', 'Mi', 'Jo', 'Vi', 'Sâ', 'Du'].map(d => (
+        {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(d => (
           <div key={d} className="text-[10px] font-bold text-slate-400 text-center uppercase tracking-wider py-1">
             {d}
           </div>

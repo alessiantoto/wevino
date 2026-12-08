@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { Link, usePathname } from "@/i18n/routing";
+import { useLocale } from "next-intl";
 import { WeVinoLogo } from "@/components/layout/WeVinoLogo";
-import { useWeVinoStore } from "@/store/useWeVinoStore";
+import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
 import { WEVINO_COPY } from "@/lib/i18n-wevino";
 
 export function AgeGateModal() {
-  const { ageVerified, setAgeVerified, lang } = useWeVinoStore();
+  const { ageVerified, setAgeVerified } = useWeVinoStore();
+  const lang = useLocale() as WeVinoLang;
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
   const [denied, setDenied] = useState(false);

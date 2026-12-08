@@ -8,7 +8,7 @@ export type ConsentSettings = {
   marketing: boolean;
 };
 
-const STORAGE_KEY = "primera_consent";
+const STORAGE_KEY = "wevino_consent";
 
 const defaultConsent: ConsentSettings = {
   essential: true,

@@ -1,20 +1,141 @@
 import { setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
 
-import { PrimeraHero } from "./components/PrimeraHero";
-import { PrimeraMarquee } from "./components/PrimeraMarquee";
-import { PrimeraCollections } from "./components/PrimeraCollections";
+import { WeVinoHero } from "./components/WeVinoHero";
+import { WeVinoMarquee } from "./components/WeVinoMarquee";
+import { WeVinoCollections } from "./components/WeVinoCollections";
 import { WineTerroirGrid } from "./components/WineTerroirGrid";
-import { PrimeraBentoStory } from "./components/PrimeraBentoStory";
+import { WeVinoBentoStory } from "./components/WeVinoBentoStory";
 import { HomeHorecaBanner } from "./components/HomeHorecaBanner";
 import { HomeJournalPreview } from "./components/HomeJournalPreview";
-import { PrimeraFaq } from "./components/PrimeraFaq";
+import { WeVinoFaq } from "./components/WeVinoFaq";
 import {
   generateFAQSchema,
   generateWebSiteSchema,
   generateWineStoreSchema,
 } from "@/lib/schema";
 import { buildLocaleAlternates, buildLocaleUrl, getOgLocale } from "@/lib/seo-alternates";
+import {
+  getWeVinoBlogPostsServer,
+  getWeVinoWinesServer,
+  summarizeWeVinoBlogPosts,
+} from "@/lib/wevino-catalog";
+import { getShippingConfig } from "@/app/actions/shipping";
+
+function buildHomeFaqsByLocale(rates: {
+  BE: number;
+  NL: number;
+  LU: number;
+  DE: number;
+  FR: number;
+}): Record<string, Array<{ question: string; answer: string }>> {
+  return {
+    fr: [
+      {
+        question: "Comment passer commande sur WeVino ?",
+        answer:
+          "Ajoutez vos bouteilles à votre panier puis finalisez votre commande en 3 étapes simples (livraison DPD ou retrait gratuit à Liedekerke), ou contactez l'équipe WeVino via notre formulaire de contact pour un conseil personnalisé.",
+      },
+      {
+        question: "Quels sont les délais et tarifs de livraison DPD ?",
+        answer: `Les expéditions partent généralement sous 2 jours via DPD en emballage sécurisé : Belgique €${rates.BE}, Pays-Bas €${rates.NL}, Luxembourg €${rates.LU}, Allemagne €${rates.DE}, France €${rates.FR} TVAC (≤20 kg).`,
+      },
+      {
+        question: "Puis-je retirer ma commande gratuitement à Liedekerke ?",
+        answer:
+          "Oui. Le retrait est 100% gratuit sur rendez-vous à Liedekerke. Règlement possible par virement anticipé ou sur place.",
+      },
+      {
+        question: "Les prix sont-ils affichés HTVA ou TVAC ?",
+        answer:
+          "Les deux : utilisez le sélecteur TVAC / HTVA dans la barre supérieure pour basculer instantanément entre prix TTC (TVA 21% incluse) et HTVA pour les professionnels.",
+      },
+      {
+        question: "Comment garantissez-vous la conservation des vins ?",
+        answer:
+          "Fondé en 2007, WeVino conserve chaque caisse en cave climatisée entre 12 et 14 °C. Toutes les quantités affichées reflètent notre stock réel.",
+      },
+    ],
+    nl: [
+      {
+        question: "Hoe plaats ik een bestelling bij WeVino?",
+        answer:
+          "Voeg uw wijnen toe aan uw winkelmand en rond uw bestelling af in 3 duidelijke stappen (DPD-verzending of gratis afhaling in Liedekerke), of neem contact op met het WeVino-team via ons contactformulier.",
+      },
+      {
+        question: "Wat zijn de DPD-tarieven en hoe werkt de limiet van 20 kg?",
+        answer: `De vaste tarieven gelden per verzekerd pakket tot 20 kg: België €${rates.BE}, Nederland €${rates.NL}, Luxemburg €${rates.LU}, Duitsland €${rates.DE}, Frankrijk €${rates.FR} incl. 21% btw.`,
+      },
+      {
+        question: "Kan ik mijn wijn gratis afhalen in Liedekerke?",
+        answer:
+          "Ja. Afhaling op afspraak in Liedekerke is 100% gratis. Betaling vooraf of ter plaatse (Bancontact / Payconiq / contant).",
+      },
+      {
+        question: "Biedt WeVino prijzen excl. btw en B2B-facturatie?",
+        answer:
+          "Ja. Gebruik de schakelaar bovenaan op Excl. btw / Incl. btw voor onmiddellijke omschakeling tussen consumenten- en nettoprijzen.",
+      },
+      {
+        question: "Hoe worden de wijnen bewaard?",
+        answer:
+          "Opgericht in 2007 bewaart WeVino elke fles in een geconditioneerde kelder tussen 12 en 14 °C met uitsluitend actuele voorraad.",
+      },
+    ],
+    en: [
+      {
+        question: "How do I place an order on WeVino?",
+        answer:
+          "Add your bottles to the cart and complete our 3-step checkout (DPD shipping or free pickup in Liedekerke), or contact the WeVino team via our contact form for personal cellar advice.",
+      },
+      {
+        question: "What are the DPD delivery times and shipping rates?",
+        answer: `Parcels ship in protective wine packaging up to 20 kg: Belgium €${rates.BE}, Netherlands €${rates.NL}, Luxembourg €${rates.LU}, Germany €${rates.DE}, France €${rates.FR} incl. 21% VAT.`,
+      },
+      {
+        question: "Can I pick up my order for free in Liedekerke?",
+        answer:
+          "Yes. Collection by appointment in Liedekerke is 100% free. Payment is possible in advance by bank transfer or upon pickup.",
+      },
+      {
+        question: "Do you offer Excl. VAT pricing and B2B invoicing?",
+        answer:
+          "Yes. Use the Incl. VAT / Excl. VAT toggle in the top bar to switch instantly between retail prices and net trade prices.",
+      },
+      {
+        question: "How are the wines stored?",
+        answer:
+          "Established in 2007, WeVino stores every bottle in a temperature-controlled cellar at 12–14 °C with live physical stock.",
+      },
+    ],
+    de: [
+      {
+        question: "Wie bestelle ich bei WeVino?",
+        answer:
+          "Legen Sie Ihre Flaschen in den Warenkorb und schließen Sie die Bestellung in 3 klaren Schritten ab (DPD-Versand oder kostenlose Abholung in Liedekerke), oder kontaktieren Sie das WeVino-Team über unser Kontaktformular.",
+      },
+      {
+        question: "Wie hoch sind DPD-Lieferzeiten und Versandkosten?",
+        answer: `Der Versand erfolgt versichert per DPD bis 20 kg: Belgien €${rates.BE}, Niederlande €${rates.NL}, Luxemburg €${rates.LU}, Deutschland €${rates.DE}, Frankreich €${rates.FR} inkl. 21% MwSt.`,
+      },
+      {
+        question: "Kann ich meine Bestellung kostenlos in Liedekerke abholen?",
+        answer:
+          "Ja. Die Abholung ist nach Vereinbarung in Liedekerke zu 100% kostenlos (Vorabüberweisung oder vor Ort).",
+      },
+      {
+        question: "Bieten Sie Preise exkl. MwSt. und B2B-Rechnungen an?",
+        answer:
+          "Ja. Nutzen Sie den Umschalter Exkl. MwSt. / MwSt. inkl. in der oberen Leiste für sofortige Nettopreise.",
+      },
+      {
+        question: "Wie werden die Weine gelagert?",
+        answer:
+          "Seit 2007 lagert WeVino alle Flaschen im klimatisierten Keller bei 12 bis 14 °C. Sämtliche Mengen sind Echtbestände.",
+      },
+    ],
+  };
+}
 
 const HOME_FAQS_BY_LOCALE: Record<
   string,
@@ -24,7 +145,7 @@ const HOME_FAQS_BY_LOCALE: Record<
     {
       question: "Comment passer commande sur WeVino ?",
       answer:
-        "Ajoutez vos bouteilles à votre panier puis finalisez votre commande en 3 étapes simples (livraison DPD ou retrait gratuit à Liedekerke), ou contactez directement Jurgen via WhatsApp pour un conseil personnalisé.",
+        "Ajoutez vos bouteilles à votre panier puis finalisez votre commande en 3 étapes simples (livraison DPD ou retrait gratuit à Liedekerke), ou contactez l'équipe WeVino via notre formulaire de contact pour un conseil personnalisé.",
     },
     {
       question: "Quels sont les délais et tarifs de livraison DPD ?",
@@ -47,11 +168,65 @@ const HOME_FAQS_BY_LOCALE: Record<
         "Fondé en 2007, WeVino conserve chaque caisse en cave climatisée. Toutes les quantités affichées reflètent notre stock réel disponible.",
     },
   ],
+  nl: [
+    {
+      question: "Hoe bestel ik bij WeVino?",
+      answer:
+        "Voeg uw flessen toe aan uw winkelmandje en rond uw bestelling in 3 eenvoudige stappen af (DPD-verzending of gratis afhaling in Liedekerke), of neem contact op met het WeVino-team via ons contactformulier voor persoonlijk advies.",
+    },
+    {
+      question: "Wat zijn de levertermijnen en verzendtarieven via DPD?",
+      answer:
+        "Verzending gebeurt doorgaans binnen 2 werkdagen via DPD in versterkte verpakking: België €12 incl. btw (≤20 kg), Nederland / Luxemburg / Duitsland €18 incl. btw (≤20 kg), Frankrijk €25 incl. btw (≤20 kg).",
+    },
+    {
+      question: "Kan ik mijn bestelling gratis afhalen in Liedekerke?",
+      answer:
+        "Ja. Afhaling op afspraak in Liedekerke is 100% gratis. Betaling is mogelijk vooraf via overschrijving of ter plaatse.",
+    },
+    {
+      question: "Worden de prijzen incl. of excl. btw getoond?",
+      answer:
+        "Beide: gebruik de schakelaar Incl. btw / Excl. btw in de bovenste balk om onmiddellijk te wisselen tussen consumentenprijzen (21% btw) en nettoprijzen voor professionals.",
+    },
+    {
+      question: "Hoe garanderen jullie de bewaring van de wijnen?",
+      answer:
+        "Opgericht in 2007 bewaart WeVino elke kist in een geconditioneerde kelder. Alle getoonde aantallen weerspiegelen onze werkelijke voorraad.",
+    },
+  ],
+  en: [
+    {
+      question: "How do I place an order on WeVino?",
+      answer:
+        "Add your bottles to the cart and complete your order in 3 clear steps (DPD shipping or free pickup in Liedekerke), or contact the WeVino team via our contact form for personal cellar advice.",
+    },
+    {
+      question: "What are the DPD delivery times and shipping rates?",
+      answer:
+        "Parcels typically ship within 2 business days via DPD in protective wine packaging: Belgium €12 incl. VAT (≤20 kg), Netherlands / Luxembourg / Germany €18 incl. VAT (≤20 kg), France €25 incl. VAT (≤20 kg).",
+    },
+    {
+      question: "Can I pick up my order for free in Liedekerke?",
+      answer:
+        "Yes. Collection by appointment in Liedekerke is 100% free. Payment is possible in advance by bank transfer or upon pickup.",
+    },
+    {
+      question: "Are prices shown Incl. VAT or Excl. VAT?",
+      answer:
+        "Both: use the Incl. VAT / Excl. VAT toggle in the top bar to switch instantly between retail prices (21% VAT included) and net trade prices.",
+    },
+    {
+      question: "How do you guarantee wine storage conditions?",
+      answer:
+        "Established in 2007, WeVino stores every case in a climate-controlled cellar. All displayed stock quantities reflect real, physical availability.",
+    },
+  ],
   de: [
     {
       question: "Wie bestelle ich bei WeVino?",
       answer:
-        "Legen Sie Ihre Flaschen in den Warenkorb und schließen Sie Ihre Bestellung in 3 klaren Schritten ab (DPD-Versand oder kostenlose Abholung in Liedekerke), oder schreiben Sie Jurgen direkt über WhatsApp für eine persönliche Beratung.",
+        "Legen Sie Ihre Flaschen in den Warenkorb und schließen Sie Ihre Bestellung in 3 klaren Schritten ab (DPD-Versand oder kostenlose Abholung in Liedekerke), oder kontaktieren Sie das WeVino-Team über unser Kontaktformular für eine persönliche Beratung.",
     },
     {
       question: "Wie hoch sind Lieferzeiten und DPD-Versandkosten?",
@@ -146,26 +321,74 @@ export default async function Home({
   const { locale } = await params;
   setRequestLocale(locale);
 
+  const [wines, posts, shippingCfg] = await Promise.all([
+    getWeVinoWinesServer(),
+    getWeVinoBlogPostsServer(),
+    getShippingConfig(),
+  ]);
+
+  const rates = shippingCfg?.shipping_rates_eur || {
+    BE: 12,
+    NL: 18,
+    LU: 18,
+    DE: 18,
+    FR: 25,
+  };
+  const faqsByLocale = buildHomeFaqsByLocale(rates);
+
   const webSiteSchema = generateWebSiteSchema();
   const wineStoreSchema = generateWineStoreSchema(locale);
-  const faqSchema = generateFAQSchema(HOME_FAQS_BY_LOCALE[locale] || HOME_FAQS_BY_LOCALE.fr);
+  const faqSchema = generateFAQSchema(faqsByLocale[locale] || faqsByLocale.fr);
+  const postPreviews = summarizeWeVinoBlogPosts(posts).slice(0, 3);
+
+  const flagshipSlugs = new Set([
+    "domaine-allary-haut-brion-2010-pessac-leognan",
+    "chateau-cos-d-estournel-2008-saint-estephe",
+    "remi-jobard-meursault-1er-cru-les-genevrieres-2023-meursault",
+    "vincent-dauvissat-chablis-1er-cru-vaillons-2020-chablis",
+    "domaine-de-trevallon-rouge-2019-provence-alpilles",
+    "laurel-de-clos-erasmus-2018-priorat",
+    "chateau-latour-a-pomerol-2017-pomerol",
+    "lopez-de-heredia-vina-tondonia-rioja-reserva-2011-rioja",
+    "chateau-gruaud-larose-2021-saint-julien",
+    "chateau-tour-de-mons-2020-margaux",
+    "francois-cotat-les-monts-damnes-2022-sancerre",
+    "produttori-del-barbaresco-2019-barbaresco",
+    "domaine-de-la-janasse-chateauneuf-du-pape-2021-chateauneuf-du-pape",
+    "champagne-de-castellane-nv-champagne",
+    "petrolo-torrione-2020-toscane",
+  ]);
+  const showcaseCandidates = wines.filter((w) => flagshipSlugs.has(w.slug));
+  const showcaseWines = (showcaseCandidates.length >= 15 ? showcaseCandidates : wines).slice(0, 15);
+
+  const regionStats: Record<string, { count: number; minIncl: number; minExcl: number }> = {};
+  for (const w of wines) {
+    const existing = regionStats[w.region];
+    if (!existing) {
+      regionStats[w.region] = { count: 1, minIncl: w.priceInclVat, minExcl: w.priceExclVat };
+    } else {
+      existing.count += 1;
+      if (w.priceInclVat < existing.minIncl) existing.minIncl = w.priceInclVat;
+      if (w.priceExclVat < existing.minExcl) existing.minExcl = w.priceExclVat;
+    }
+  }
 
   return (
     <div className="flex flex-col min-h-screen overflow-x-hidden selection:bg-[#5E1724] selection:text-white">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify([webSiteSchema, wineStoreSchema, faqSchema]),
+          __html: JSON.stringify([webSiteSchema, wineStoreSchema, faqSchema]).replace(/</g, "\\u003c"),
         }}
       />
-      <PrimeraHero />
-      <PrimeraMarquee />
-      <PrimeraCollections />
-      <WineTerroirGrid />
-      <PrimeraBentoStory />
+      <WeVinoHero />
+      <WeVinoMarquee wineCount={wines.length} />
+      <WeVinoCollections wines={showcaseWines} totalCount={wines.length} />
+      <WineTerroirGrid regionStats={regionStats} />
+      <WeVinoBentoStory wineCount={wines.length} />
       <HomeHorecaBanner />
-      <HomeJournalPreview />
-      <PrimeraFaq />
+      <HomeJournalPreview posts={postPreviews} />
+      <WeVinoFaq />
     </div>
   );
 }

@@ -21,18 +21,18 @@ interface CampaignFormData {
  */
 export async function sendMarketingCampaign(data: CampaignFormData) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error("Acces neautorizat.");
+  if (!isAuthorized) throw new Error("Unauthorized.");
 
   console.log(`📣 [ADMIN MARKETING] Starting campaign: ${data.subject} to ${data.segment}`);
 
   try {
     let recipients: string[] = [];
 
-    // 1. DETERMINE RECIPIENTS
+    // 1. DETERMINE RECIPIENTS (always normalized lowercase & deduplicated)
     if (data.segment === 'test') {
-      const { getSiteSetting } = await import('@/app/actions/settings');
-      const notificationEmail = await getSiteSetting('notification_email') || 'office@primeratop.ro';
-      recipients = [notificationEmail]; // Official contact email
+      const { getNotificationEmail } = await import('@/lib/settings');
+      const notificationEmail = await getNotificationEmail();
+      recipients = [notificationEmail];
     } else if (data.segment === 'custom') {
       recipients = data.customRecipients || [];
     } else if (data.segment === 'subscribers') {
@@ -45,27 +45,34 @@ export async function sendMarketingCampaign(data: CampaignFormData) {
       const { data: orders } = await supabaseAdmin
         .from('orders')
         .select('customer_email');
-      // Unique emails only
-      recipients = Array.from(new Set(orders?.map(o => o.customer_email) || []));
+      recipients = orders?.map(o => o.customer_email) || [];
     }
 
-    // 2. FILTER UNSUBSCRIBED EMAILS
+    recipients = Array.from(
+      new Set(
+        recipients
+          .map((e) => String(e || '').trim().toLowerCase())
+          .filter((e) => e.includes('@'))
+      )
+    );
+
+    // 2. FILTER UNSUBSCRIBED EMAILS (case-insensitive)
     if (recipients.length > 0) {
       const { data: unsubscribed } = await supabaseAdmin
         .from('unsubscribed_emails')
         .select('email')
         .eq('marketing', false)
         .in('email', recipients);
-        
+
       if (unsubscribed && unsubscribed.length > 0) {
-        const unsubSet = new Set(unsubscribed.map(u => u.email));
+        const unsubSet = new Set(unsubscribed.map(u => String(u.email || '').trim().toLowerCase()));
         recipients = recipients.filter(email => !unsubSet.has(email));
         console.log(`🛡️ [ADMIN MARKETING] Filtered out ${unsubscribed.length} unsubscribed emails.`);
       }
     }
 
     if (recipients.length === 0) {
-      return { success: false, error: "Nu au fost găsiți destinatari validi (unii s-ar putea să fie dezabonați)." };
+      return { success: false, error: "No valid recipients found (some may have unsubscribed)." };
     }
 
     // 3. BATCH SENDING (Resend limit: ~100 per call for better deliverability)
@@ -85,7 +92,7 @@ export async function sendMarketingCampaign(data: CampaignFormData) {
         ctaText: data.ctaText,
         ctaLink: data.ctaLink,
         imageUrl: data.imageUrl,
-        locale: 'ro' // Default to RO for now
+        locale: 'fr' // Default to FR for WeVino
       });
       results.push(res);
     }
@@ -106,26 +113,29 @@ export async function sendMarketingCampaign(data: CampaignFormData) {
 
   } catch (error: any) {
     console.error("❌ [ADMIN MARKETING] Campaign Failed:", error);
-    return { success: false, error: error.message || "Eroare la trimiterea campaniei." };
+    return { success: false, error: error.message || "Error sending campaign." };
   }
 }
 
 export async function uploadCampaignImage(formData: FormData) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const file = formData.get('file') as File;
   if (!file) {
     throw new Error('No file provided');
   }
 
-  const fileExt = file.name.split('.').pop();
-  const fileName = `${Math.random().toString(36).substring(2, 15)}_${Date.now()}.${fileExt}`;
+  const { validateImageUpload } = await import('@/lib/security');
+  const crypto = await import('crypto');
+  const { ext, contentType } = validateImageUpload(file);
+  const fileName = `${crypto.randomBytes(6).toString('hex')}_${Date.now()}.${ext}`;
   const filePath = `campaigns/${fileName}`;
 
   const { error } = await supabaseAdmin.storage
     .from('marketing')
     .upload(filePath, file, {
+      contentType,
       cacheControl: '3600',
       upsert: false
     });
@@ -145,9 +155,9 @@ export async function uploadCampaignImage(formData: FormData) {
   };
 }
 
-export async function deleteMarketingCampaign(id: number, imageUrl?: string) {
+export async function deleteMarketingCampaign(id: string, imageUrl?: string) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   // 1. Delete from DB
   const { error: dbError } = await supabaseAdmin

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { timingSafeEqualStrings } from '@/lib/security';
 
 export const maxDuration = 60; // seconds
 
@@ -10,10 +11,10 @@ export async function GET(request: Request) {
     if (!cronSecret) {
       return NextResponse.json({ error: 'CRON_SECRET is not configured' }, { status: 503 });
     }
-    if (authHeader !== `Bearer ${cronSecret}`) {
+    if (!authHeader || !timingSafeEqualStrings(authHeader, `Bearer ${cronSecret}`)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-  } else if (cronSecret && authHeader && authHeader !== `Bearer ${cronSecret}`) {
+  } else if (cronSecret && authHeader && !timingSafeEqualStrings(authHeader, `Bearer ${cronSecret}`)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -58,6 +59,16 @@ export async function GET(request: Request) {
   } catch (err: any) {
     console.error('[CRON DAILY] Send reviews error:', err);
     results.sendReviews = { error: err.message };
+  }
+
+  // 4. Stripe Reconciliation Sweep (recover any missed paid orders)
+  try {
+    console.log('[CRON DAILY] Starting Stripe reconciliation sweep...');
+    const { reconcileRecentWeVinoStripeOrders } = await import('@/lib/wevino-stripe');
+    results.stripeReconcile = await reconcileRecentWeVinoStripeOrders({ daysBack: 7, limit: 50 });
+  } catch (err: any) {
+    console.error('[CRON DAILY] Stripe reconciliation error:', err);
+    results.stripeReconcile = { error: err?.message || 'failed' };
   }
 
   return NextResponse.json({ success: true, results });

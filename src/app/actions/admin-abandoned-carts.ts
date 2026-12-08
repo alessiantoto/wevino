@@ -3,9 +3,13 @@
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { isAdminAuthorized } from "./admin-auth";
 import { resolveItemImage } from "@/lib/product-images";
-import { resend, DEFAULT_FROM_EMAIL } from "@/lib/resend-service";
+import { resend, logEmailToDb } from "@/lib/resend-service";
+import { signScopedToken } from "@/lib/security";
 import { AbandonedCartEmail } from "@/components/email/AbandonedCartEmail";
-import { getEmailTemplate } from "@/app/actions/email-templates";
+import { getEmailTemplateServer } from "@/lib/email-templates-server";
+import { runAbandonedCartsCron, type ProcessAbandonedCartsSuccess } from "@/lib/abandoned-carts-runner";
+import { ABANDONED_SUBJECTS, resolveEmailLocale, templateText } from "@/lib/email-i18n";
+import { formatSenderAddress, getWeVinoFullConfig } from "@/lib/wevino-settings";
 
 export interface AdminAbandonedCartItem {
   id: string;
@@ -78,32 +82,32 @@ export interface AbandonedCartCouponConfig {
   }>;
 }
 
-function formatRelativeTimeRo(dateString: string): string {
+function formatRelativeTime(dateString: string): string {
   const now = Date.now();
   const date = new Date(dateString).getTime();
   const diffSec = Math.max(0, Math.floor((now - date) / 1000));
 
-  if (diffSec < 60) return "chiar acum";
+  if (diffSec < 60) return "just now";
   const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `acum ${diffMin} ${diffMin === 1 ? "minut" : "minute"}`;
+  if (diffMin < 60) return `${diffMin} ${diffMin === 1 ? "minute" : "minutes"} ago`;
   
   const diffHours = Math.floor(diffMin / 60);
-  if (diffHours < 24) return `acum ${diffHours} ${diffHours === 1 ? "oră" : "ore"}`;
+  if (diffHours < 24) return `${diffHours} ${diffHours === 1 ? "hour" : "hours"} ago`;
   
   const diffDays = Math.floor(diffHours / 24);
   if (diffDays === 1) {
     const d = new Date(dateString);
-    const timeStr = d.toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" });
-    return `ieri la ${timeStr}`;
+    const timeStr = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    return `yesterday at ${timeStr}`;
   }
-  if (diffDays < 7) return `acum ${diffDays} zile`;
+  if (diffDays < 7) return `${diffDays} days ago`;
   
   const d = new Date(dateString);
-  return d.toLocaleDateString("ro-RO", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 /**
- * Încărcarea listei de coșuri abandonate și a statisticilor
+ * Load abandoned carts list and summary statistics
  */
 export async function getAdminAbandonedCarts(): Promise<{
   carts: AdminAbandonedCart[];
@@ -112,7 +116,7 @@ export async function getAdminAbandonedCarts(): Promise<{
 }> {
   const isAuthorized = await isAdminAuthorized();
   if (!isAuthorized) {
-    throw new Error("Acces neautorizat.");
+    throw new Error("Unauthorized.");
   }
 
   try {
@@ -129,7 +133,7 @@ export async function getAdminAbandonedCarts(): Promise<{
         .order("created_at", { ascending: false }),
       supabaseAdmin
         .from("orders")
-        .select("id, receipt_url, payment_intent_id, customer_email, customer_phone, total_amount, created_at, status")
+        .select("id, receipt_url, payment_intent_id, customer_email, customer_phone, total_amount, created_at, status, payment_method, payment_status")
         .order("created_at", { ascending: false }),
       supabaseAdmin
         .from("products")
@@ -147,7 +151,7 @@ export async function getAdminAbandonedCarts(): Promise<{
 
     if (sessionsError) {
       console.error("❌ [ADMIN ABANDONED] Sessions error:", sessionsError);
-      throw new Error("Eroare la încărcarea sesiunilor din baza de date.");
+      throw new Error("Failed to load checkout sessions from database.");
     }
 
     // Coupon configuration
@@ -158,9 +162,9 @@ export async function getAdminAbandonedCarts(): Promise<{
       isActive: Boolean(c.is_active)
     }));
 
-    const selectedCode = setting72h?.value || "PRIMERA5";
+    const selectedCode = setting72h?.value || "WEVINO5";
     const matchedCoupon = activeCoupons.find(c => c.code === selectedCode) || activeCoupons[0] || {
-      code: "PRIMERA5",
+      code: "WEVINO5",
       value: 5,
       type: "percentage",
       isActive: true
@@ -216,6 +220,15 @@ export async function getAdminAbandonedCarts(): Promise<{
 
       // Auto-detect if customer completed an order subsequently
       const matchingOrder = allOrders.find((o: any) => {
+        const ordStatus = String(o.status || "").toLowerCase();
+        const payMethod = String(o.payment_method || "").toLowerCase();
+        const payStatus = String(o.payment_status || "").toLowerCase();
+        if (ordStatus === "cancelled" || ordStatus === "failed" || ordStatus === "returned") {
+          return false;
+        }
+        if ((payMethod === "mollie" || payMethod === "stripe") && payStatus !== "paid") {
+          return false;
+        }
         const orderTime = new Date(o.created_at).getTime();
         const orderEmail = (o.customer_email || "").trim().toLowerCase();
         const orderPhone = (o.customer_phone || "").replace(/[^0-9]/g, "");
@@ -246,19 +259,15 @@ export async function getAdminAbandonedCarts(): Promise<{
         }
 
         let name = typeof item.name === "object"
-          ? (item.name?.ro || item.name?.en || "Produs")
-          : (item.name || "Produs");
+          ? (item.name?.fr || item.name?.en || item.name?.nl || item.name?.de || "Wine")
+          : (item.name || "Wine");
 
         const variantRaw = item.selectedVariant?.name || item.variant || null;
         const variantStr = typeof variantRaw === "object" && variantRaw !== null
-          ? (variantRaw.ro || variantRaw.en || Object.values(variantRaw)[0] || "")
+          ? (variantRaw.fr || variantRaw.en || Object.values(variantRaw)[0] || "")
           : (variantRaw || "");
 
         const realId = item._realId || item.id;
-        const isBundle = String(item.id || "").includes("-bundle-") ||
-          (name.toLowerCase().includes("pachet") && !name.toLowerCase().includes("1 litru")) ||
-          (name.toLowerCase().includes("set") && !name.toLowerCase().includes("1 litru") && !name.toLowerCase().includes("250")) ||
-          name.toLowerCase().includes("bundle");
 
         let image = item.selectedVariant?.image || null;
         if (!image && realId && productMapById[realId]) {
@@ -268,14 +277,7 @@ export async function getAdminAbandonedCarts(): Promise<{
           image = productMapBySlug[item.slug];
         }
         if (!image && item.image) {
-          image = typeof item.image === "string" ? item.image.replace(/^https?:\/\/(www\.)?primeratop\.ro/, "") : item.image;
-        }
-        if (isBundle && (!image || image.includes("bundle"))) {
-          if (name.toLowerCase().includes("mediterana")) {
-            image = "https://media.primeratop.ro/products/1d836b69-844e-4f20-a46e-fac43187cb09/4sjtskt2rru_1789913841817.webp";
-          } else {
-            image = "https://media.primeratop.ro/products/main/coperta_gourmet.png";
-          }
+          image = typeof item.image === "string" ? item.image.replace(/^https?:\/\/(www\.)?wevino\.be/, "") : item.image;
         }
         if (!image) {
           image = resolveItemImage({ ...item, name, variant: variantStr });
@@ -284,15 +286,15 @@ export async function getAdminAbandonedCarts(): Promise<{
         const isItemPreorder = Boolean(
           item.is_preorder ||
           item.metadata?.is_preorder ||
-          String(item.name || "").toLowerCase().includes("precomand") ||
-          String(item.badge || "").toLowerCase().includes("precomand")
+          String(item.name || "").toLowerCase().includes("pre-order") ||
+          String(item.badge || "").toLowerCase().includes("pre-order")
         );
 
         let unitPrice = 0;
         if (typeof item.price === "number") {
           unitPrice = item.price;
         } else if (item.price && typeof item.price === "object") {
-          unitPrice = Number(item.price.RON) || Number(item.price.EUR) || 0;
+          unitPrice = Number(item.price.EUR) || Number(Object.values(item.price)[0]) || 0;
         }
 
         cleanItems.push({
@@ -317,7 +319,7 @@ export async function getAdminAbandonedCarts(): Promise<{
       const email72hSentAt = recoveryEmailsMeta["72h_at"] || recoveryEmailsMeta["coupon_at"] || null;
 
       const totalAmount = Number(s.total_amount) || cleanItems.reduce((acc, it) => acc + (it.price * it.quantity), 0);
-      const currency = (s.currency || "RON").toUpperCase();
+      const currency = (s.currency || "EUR").toUpperCase();
 
       if (effectiveStatus === "initiated") {
         totalPotentialLost += totalAmount;
@@ -333,7 +335,7 @@ export async function getAdminAbandonedCarts(): Promise<{
       const hasPreorder = cleanItems.some(i => i.isPreorder);
       const formattedTotal = `${totalAmount.toFixed(2)} ${currency}`;
 
-      const dateFormatted = sessionDate.toLocaleString("ro-RO", {
+      const dateFormatted = sessionDate.toLocaleString("en-GB", {
         day: "2-digit",
         month: "2-digit",
         year: "numeric",
@@ -345,23 +347,23 @@ export async function getAdminAbandonedCarts(): Promise<{
       const idSnippet = s.id ? s.id.slice(0, 4).toUpperCase() : "XXXX";
       const displayId = `AB-${dateSnippet}-${idSnippet}`;
 
-      let checkoutStage = "Coș";
+      let checkoutStage = "Cart";
       if (s.line1 || s.city || s.shipping_type) {
-        checkoutStage = "Pasul 2 - Metodă Plată";
+        checkoutStage = "Step 2 - Payment Method";
       } else if (cleanEmail || cleanPhone || s.first_name) {
-        checkoutStage = "Pasul 1 - Date Livrare";
+        checkoutStage = "Step 1 - Shipping Details";
       }
 
       const nameParts = [s.first_name, s.last_name].filter(Boolean);
       const customerName = nameParts.length > 0 
         ? nameParts.join(" ") 
-        : (cleanEmail ? cleanEmail.split("@")[0] : "Client Anonim");
+        : (cleanEmail ? cleanEmail.split("@")[0] : "Anonymous Customer");
 
       const addressParts = [s.line1, s.line2, s.city, s.state, s.postal_code, s.country].filter(Boolean);
       const fullAddress = addressParts.join(", ");
 
       const matchedOrderId = matchingOrder 
-        ? (matchingOrder.receipt_url?.match(/PRIMERA-[A-Za-z0-9-]+/)?.[0] || matchingOrder.payment_intent_id || matchingOrder.id)
+        ? (matchingOrder.receipt_url?.match(/(?:WEVINO|ORD)-[A-Za-z0-9-]+/)?.[0] || matchingOrder.payment_intent_id || matchingOrder.id)
         : null;
 
       return {
@@ -375,7 +377,7 @@ export async function getAdminAbandonedCarts(): Promise<{
         address: fullAddress,
         city: s.city || "",
         state: s.state || "",
-        country: s.country || "RO",
+        country: s.country || "BE",
         shippingType: s.shipping_type || "hd",
         carrierId: s.carrier_id || null,
         branchName: s.branch_name || null,
@@ -398,7 +400,7 @@ export async function getAdminAbandonedCarts(): Promise<{
         createdAt: s.created_at,
         updatedAt: s.updated_at || s.created_at,
         formattedDate: dateFormatted,
-        relativeTime: formatRelativeTimeRo(s.created_at),
+        relativeTime: formatRelativeTime(s.created_at),
       };
     });
 
@@ -424,16 +426,16 @@ export async function getAdminAbandonedCarts(): Promise<{
     };
   } catch (error: any) {
     console.error("❌ [getAdminAbandonedCarts] Error:", error.message || error);
-    throw new Error(error.message || "Eroare la încărcarea coșurilor abandonate.");
+    throw new Error(error.message || "Error loading abandoned carts.");
   }
 }
 
 /**
- * Salvează cuponul selectat pentru recuperare automată la 3 zile
+ * Save selected coupon for 72h automated recovery
  */
 export async function updateAbandonedCartCouponAction(couponCode: string) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) return { success: false, error: "Neautorizat." };
+  if (!isAuthorized) return { success: false, error: "Unauthorized." };
 
   try {
     const cleanCode = couponCode.trim().toUpperCase();
@@ -446,7 +448,7 @@ export async function updateAbandonedCartCouponAction(couponCode: string) {
       .maybeSingle();
 
     if (couponError || !coupon) {
-      throw new Error(`Cuponul ${cleanCode} nu a fost găsit în baza de date.`);
+      throw new Error(`Coupon ${cleanCode} was not found in the database.`);
     }
 
     // Upsert into store_settings
@@ -470,23 +472,24 @@ export async function updateAbandonedCartCouponAction(couponCode: string) {
     };
   } catch (error: any) {
     console.error("❌ [updateAbandonedCartCouponAction] Error:", error);
-    return { success: false, error: error.message || "Eroare la actualizarea cuponului." };
+    return { success: false, error: error.message || "Error updating coupon." };
   }
 }
 
 /**
- * Curăță produsele din coș pentru a fi afișate impecabil în șablonul de email:
- * - Filtrează metadatele interne (_recoveryMeta)
- * - Rezolvă URL-ul complet al imaginilor (Coperta Gourmet, Mediterana, CDN Supabase)
- * - Asigură denumiri și prețuri corecte
+ * Clean cart items for display in email templates:
+ * - Filters out internal metadata (_recoveryMeta)
+ * - Resolves full image URLs
+ * - Ensures accurate product names and prices
  */
-function prepareEmailItems(rawItems: any[]): any[] {
+function prepareEmailItems(rawItems: any[], locale: string = "fr"): any[] {
+  const loc = ['fr', 'nl', 'en', 'de'].includes(locale) ? locale : 'fr';
   return (Array.isArray(rawItems) ? rawItems : [])
     .filter((i: any) => i && !i._recoveryMeta && (i.name || i.id || i.slug))
     .map((i: any) => {
       let name = typeof i.name === "object"
-        ? (i.name?.ro || i.name?.en || "Produs")
-        : (i.name || "Produs");
+        ? (i.name?.[loc] || i.name?.fr || i.name?.en || i.name?.nl || i.name?.de || "Wine")
+        : (i.name || "Wine");
       let image = i.image;
       if (!image || !String(image).startsWith("http")) {
         image = resolveItemImage({ ...i, name });
@@ -499,255 +502,23 @@ function prepareEmailItems(rawItems: any[]): any[] {
     });
 }
 
-export interface ProcessAbandonedCartsSuccess {
-  success: true;
-  processed: number;
-  emails24hSent: number;
-  emails72hSent: number;
-  totalSent: number;
-  message: string;
-}
-
 export type AutomatedAbandonedCartsResult = 
   | ProcessAbandonedCartsSuccess
   | { success: false; error: string };
 
 /**
- * PROCESUL AUTOMAT DE TRIMITERE EMAILURI (Folosit atât de CRON, cât și de butonul din Admin)
- * 
- * Reguli clare de calcul:
- * - Se scanează coșurile din ultimele 14 zile cu status 'initiated'
- * - Dacă au plasat comandă între timp -> se marchează 'recovered' și NU se trimite nimic
- * - Dacă sunt dezabonați -> skip
- * - La >= 24 ore (și < 72 ore): trimite Email 1 (Reminder prietenos fără discount) dacă nu a fost trimis deja
- * - La >= 72 ore (3 zile+): trimite Email 2 (Ultima șansă cu cupon reducere configurat) dacă nu a fost trimis deja
- */
-export async function processAbandonedCartsAutomated(): Promise<ProcessAbandonedCartsSuccess> {
-  const now = new Date();
-  const fourteenDaysAgo = new Date(now.getTime() - (14 * 24 * 60 * 60 * 1000));
-
-  // 1. Fetch active coupon for 72h
-  const { data: setting72h } = await supabaseAdmin
-    .from("store_settings")
-    .select("value")
-    .eq("key", "abandoned_72h_coupon")
-    .maybeSingle();
-
-  const couponCode72h = setting72h?.value || "PRIMERA5";
-  const { data: couponData } = await supabaseAdmin
-    .from("coupons")
-    .select("value, type")
-    .eq("code", couponCode72h)
-    .maybeSingle();
-
-  const couponValue72h = couponData?.value ? Number(couponData.value) : 5;
-
-  // 2. Load templates (with bypassAuth=true for cron execution and fallbacks)
-  const template24h = (await getEmailTemplate("abandoned_24h", true)) || {
-    id: "abandoned_24h",
-    name: "Coș Abandonat (24 Ore)",
-    subject_ro: "Produsele tale Primera Top sunt încă rezervate!",
-    subject_en: "Your Primera Top products are still reserved!",
-    heading_ro: "Comanda ta te așteaptă!",
-    heading_en: "Your order is waiting for you!",
-    body_ro: "Am observat că ai lăsat produse în coș. Stocul este limitat, dar produsele tale sunt încă rezervate.",
-    body_en: "We noticed you left items in your cart. Stock is limited, but your items are still reserved.",
-    cta_ro: "Finalizează Comanda",
-    cta_en: "Complete Order"
-  };
-
-  const template72h = (await getEmailTemplate("abandoned_72h", true)) || {
-    id: "abandoned_72h",
-    name: "Coș Abandonat (72 Ore + Reducere)",
-    subject_ro: "Ultima șansă! Ai o reducere specială la coșul tău Primera Top 🎉",
-    subject_en: "Last chance! Special discount for your Primera Top cart 🎉",
-    heading_ro: "Ofertă Specială Pentru Tine!",
-    heading_en: "Special Offer For You!",
-    body_ro: "Pentru că ne dorim să te bucuri de produsele noastre, ți-am pregătit un cod de reducere exclusiv aplicabil la finalizarea comenzii.",
-    body_en: "Because we want you to enjoy our products, we prepared an exclusive discount code for your order.",
-    cta_ro: "Profită de Reducere",
-    cta_en: "Claim Discount"
-  };
-
-  // 3. Query initiated sessions
-  const { data: sessions, error } = await supabaseAdmin
-    .from("checkout_sessions")
-    .select("*")
-    .eq("status", "initiated")
-    .gte("created_at", fourteenDaysAgo.toISOString())
-    .order("created_at", { ascending: false });
-
-  if (error) throw error;
-  if (!sessions || sessions.length === 0) {
-    return { success: true as const, processed: 0, emails24hSent: 0, emails72hSent: 0, totalSent: 0, message: "Nu există coșuri abandonate eligibile." };
-  }
-
-  // 4. Query recent orders for quick matching
-  const { data: allOrders } = await supabaseAdmin
-    .from("orders")
-    .select("customer_email, customer_phone, created_at")
-    .gte("created_at", fourteenDaysAgo.toISOString());
-
-  let emails24hSent = 0;
-  let emails72hSent = 0;
-
-  for (const session of sessions) {
-    if (!session.email) continue;
-    const emailObj = session.email.toLowerCase().trim();
-    const phoneObj = (session.phone || "").replace(/[^0-9]/g, "");
-
-    // 1. Check if unsubscribed
-    const { data: unsubData } = await supabaseAdmin
-      .from("unsubscribed_emails")
-      .select("marketing")
-      .eq("email", emailObj)
-      .maybeSingle();
-
-    if (unsubData && unsubData.marketing === false) {
-      continue;
-    }
-
-    // 2. Check if customer placed an order after session
-    const sessionTime = new Date(session.created_at).getTime();
-    const hasOrder = (allOrders || []).some((o: any) => {
-      const orderTime = new Date(o.created_at).getTime();
-      const orderEmail = (o.customer_email || "").trim().toLowerCase();
-      const orderPhone = (o.customer_phone || "").replace(/[^0-9]/g, "");
-
-      const emailMatch = emailObj && orderEmail && emailObj === orderEmail;
-      const phoneMatch = phoneObj && phoneObj.length >= 8 && orderPhone && orderPhone.includes(phoneObj.slice(-8));
-
-      return (emailMatch || phoneMatch) && (orderTime >= sessionTime - 120000);
-    });
-
-    if (hasOrder) {
-      // Mark recovered
-      await supabaseAdmin
-        .from("checkout_sessions")
-        .update({ status: "recovered", updated_at: new Date().toISOString() })
-        .eq("id", session.id);
-      continue;
-    }
-
-    // 3. Extract recovery status
-    const rawItems = Array.isArray(session.items) ? session.items : [];
-    const metaItem = rawItems.find((i: any) => i && i._recoveryMeta);
-    const recoveryMeta = { ...(metaItem?._recoveryMeta || {}), ...(session.recovery_emails_sent || {}) };
-
-    const hoursSince = (now.getTime() - sessionTime) / (1000 * 60 * 60);
-
-    let templateToUse = null;
-    let emailType: "24h" | "72h" | "" = "";
-
-    // 3 Zile+ (>= 72 ore): Email de reducere
-    if (hoursSince >= 72 && !recoveryMeta["72h"]) {
-      // Calcul inteligent: Asigură că au trecut cel puțin 24 de ore de la emailul de 24h (dacă a fost trimis),
-      // pentru a nu bombarda clientul dacă reminderul de 24h a fost trimis cu întârziere.
-      if (recoveryMeta["24h_at"]) {
-        const hoursSince24h = (now.getTime() - new Date(recoveryMeta["24h_at"]).getTime()) / (1000 * 60 * 60);
-        if (hoursSince24h < 24) {
-          continue; // Lasă minim 24h distanță între reminder și reducerea de 3 zile
-        }
-      }
-
-      templateToUse = template72h;
-      emailType = "72h";
-    } 
-    // 24 Ore+ (între 24h și 72h): Reminder fără reducere
-    else if (hoursSince >= 24 && hoursSince < 72 && !recoveryMeta["24h"]) {
-      templateToUse = template24h;
-      emailType = "24h";
-    }
-
-    if (!templateToUse || !emailType) {
-      continue; // Nu este încă timpul sau emailul a fost deja trimis
-    }
-
-    // Trimite emailul
-    const customerName = session.first_name || "Prieten";
-    const rawCountry = (session.country || "").trim().toUpperCase();
-    const isRo = rawCountry === "RO" || rawCountry === "ROU" || rawCountry === "ROMANIA" || !rawCountry;
-    const locale: "ro" | "en" = session.locale === "en" || !isRo ? "en" : "ro";
-    const currency = session.currency || "RON";
-    const finalCartUrl = locale === "en" 
-      ? `https://primeratop.ro/en/checkout?session=${session.id}` 
-      : `https://primeratop.ro/checkout?session=${session.id}`;
-
-    const rawSubject = locale === "en" ? templateToUse.subject_en : templateToUse.subject_ro;
-    const fallbackSubject = emailType === "72h" 
-      ? (locale === "en" ? "Last chance! Special discount for your Primera Top cart 🎉" : "Ultima șansă! Ai o reducere specială la coșul tău Primera Top 🎉")
-      : (locale === "en" ? "Your Primera Top products are still reserved!" : "Produsele tale Primera Top sunt încă rezervate!");
-    const subject = (rawSubject || fallbackSubject).replace(/\{\{name\}\}/gi, customerName.split(" ")[0]);
-
-    try {
-      const emailItems = prepareEmailItems(rawItems);
-      await resend.emails.send({
-        from: DEFAULT_FROM_EMAIL,
-        to: emailObj,
-        subject,
-        react: AbandonedCartEmail({
-          customerName,
-          items: emailItems,
-          locale,
-          cartUrl: finalCartUrl,
-          templateData: templateToUse as any,
-          userEmail: emailObj,
-          couponCode: emailType === "72h" ? couponCode72h : undefined,
-          couponValue: emailType === "72h" ? couponValue72h : undefined,
-          currency
-        }) as any
-      });
-
-      // Update sent flag inside items JSONB
-      const updatedMeta = {
-        ...recoveryMeta,
-        [emailType]: true,
-        [`${emailType}_at`]: new Date().toISOString()
-      };
-
-      const newItems = [
-        ...rawItems.filter((i: any) => !i._recoveryMeta),
-        { _recoveryMeta: updatedMeta }
-      ];
-
-      await supabaseAdmin
-        .from("checkout_sessions")
-        .update({ 
-          items: newItems, 
-          updated_at: new Date().toISOString() 
-        })
-        .eq("id", session.id);
-
-      if (emailType === "24h") emails24hSent++;
-      if (emailType === "72h") emails72hSent++;
-    } catch (emailErr) {
-      console.error(`❌ [AUTOMATED CRON] Failed to send ${emailType} email to ${emailObj}:`, emailErr);
-    }
-  }
-
-  return {
-    success: true as const,
-    processed: sessions.length,
-    emails24hSent,
-    emails72hSent,
-    totalSent: emails24hSent + emails72hSent,
-    message: `Trimiterea automată a verificat ${sessions.length} coșuri: ${emails24hSent} remindere 24h și ${emails72hSent} oferte 72h transmise.`
-  };
-}
-
-/**
- * Rulează manual verificarea automată din butonul din Admin
+ * Manually trigger automated recovery from Admin UI
  */
 export async function runAutomatedAbandonedCartsAction(): Promise<AutomatedAbandonedCartsResult> {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) return { success: false, error: "Neautorizat." };
+  if (!isAuthorized) return { success: false, error: "Unauthorized." };
 
   try {
-    const result = await processAbandonedCartsAutomated();
+    const result = await runAbandonedCartsCron();
     return result;
   } catch (error: any) {
     console.error("❌ [runAutomatedAbandonedCartsAction] Error:", error);
-    return { success: false, error: error.message || "Eroare la rularea automatizării." };
+    return { success: false, error: error.message || "Error running automated recovery." };
   }
 }
 
@@ -756,11 +527,11 @@ export type SingleReminderResult =
   | { success: false; error: string };
 
 /**
- * Trimite cu un singur click reminderul de 24h
+ * Send 24h reminder in one click
  */
 export async function send24hReminderAction(sessionId: string): Promise<SingleReminderResult> {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) return { success: false, error: "Neautorizat." };
+  if (!isAuthorized) return { success: false, error: "Unauthorized." };
 
   try {
     const { data: session, error } = await supabaseAdmin
@@ -769,62 +540,91 @@ export async function send24hReminderAction(sessionId: string): Promise<SingleRe
       .eq("id", sessionId)
       .single();
 
-    if (error || !session) throw new Error("Coșul nu a fost găsit.");
-    if (!session.email) throw new Error("Coșul nu conține o adresă de email.");
+    if (error || !session) throw new Error("Cart session not found.");
+    if (!session.email) throw new Error("Cart session does not contain an email address.");
 
     // SAFETY GUARD: Never send abandoned email if customer already placed an order or completed checkout
     if (session.status === "completed" || session.status === "recovered") {
-      return { success: false, error: "Clientul a plasat deja comanda! Nu se trimite email de coș abandonat." };
+      return { success: false, error: "Customer has already placed the order. Abandoned cart email skipped." };
     }
 
-    // Double check orders table directly for this email/phone
+    // Double check orders table and unsubscribed list directly for this email
     const cleanEmail = session.email.trim().toLowerCase();
-    const sessionTime = new Date(session.created_at).getTime();
-    const { data: existingOrders } = await supabaseAdmin
-      .from("orders")
-      .select("id, payment_intent_id, created_at")
-      .ilike("customer_email", cleanEmail)
-      .gte("created_at", new Date(sessionTime - 120000).toISOString())
-      .limit(1);
-
-    if (existingOrders && existingOrders.length > 0) {
-      await supabaseAdmin.from("checkout_sessions").update({ status: "recovered" }).eq("id", sessionId);
-      const orderIdStr = existingOrders[0].payment_intent_id || existingOrders[0].id;
-      return { success: false, error: `Clientul are deja comanda #${orderIdStr} plasată! Emailul a fost anulat automat.` };
+    const { data: unsubRow } = await supabaseAdmin
+      .from("unsubscribed_emails")
+      .select("marketing")
+      .eq("email", cleanEmail)
+      .maybeSingle();
+    if (unsubRow && unsubRow.marketing === false) {
+      return { success: false, error: "Customer has unsubscribed from marketing emails." };
     }
 
-    const emailObj = session.email.toLowerCase().trim();
-    const template = (await getEmailTemplate("abandoned_24h", true)) || {
-      id: "abandoned_24h",
-      subject_ro: "Produsele tale Primera Top sunt încă rezervate!",
-      subject_en: "Your Primera Top products are still reserved!",
-      heading_ro: "Comanda ta te așteaptă!",
-      heading_en: "Your order is waiting for you!",
-      body_ro: "Am observat că ai lăsat produse în coș. Stocul este limitat, dar produsele tale sunt încă rezervate.",
-      body_en: "We noticed you left items in your cart. Stock is limited, but your items are still reserved.",
-      cta_ro: "Finalizează Comanda",
-      cta_en: "Complete Order"
-    };
-    const customerName = session.first_name || "Prieten";
-    const rawCountry = (session.country || "").trim().toUpperCase();
-    const isRo = rawCountry === "RO" || rawCountry === "ROU" || rawCountry === "ROMANIA" || !rawCountry;
-    const locale: "ro" | "en" = session.locale === "en" || !isRo ? "en" : "ro";
-    const currency = session.currency || "RON";
-    const finalCartUrl = locale === "en" 
-      ? `https://primeratop.ro/en/checkout?session=${session.id}` 
-      : `https://primeratop.ro/checkout?session=${session.id}`;
+    const sessionTime = new Date(session.created_at).getTime();
+    const { data: recentOrders } = await supabaseAdmin
+      .from("orders")
+      .select("id, payment_intent_id, created_at, status, payment_method, payment_status")
+      .eq("customer_email", cleanEmail)
+      .gte("created_at", new Date(sessionTime - 120000).toISOString())
+      .limit(10);
 
-    const rawSubject = locale === "en" ? template.subject_en : template.subject_ro;
-    const fallbackSubject = locale === "en" 
-      ? "Your Primera Top products are still reserved!" 
-      : "Produsele tale Primera Top sunt încă rezervate!";
+    const existingOrder = (recentOrders || []).find((o: any) => {
+      const ordStatus = String(o.status || "").toLowerCase();
+      const payMethod = String(o.payment_method || "").toLowerCase();
+      const payStatus = String(o.payment_status || "").toLowerCase();
+      if (ordStatus === "cancelled" || ordStatus === "failed" || ordStatus === "returned") return false;
+      if ((payMethod === "mollie" || payMethod === "stripe") && payStatus !== "paid") return false;
+      return true;
+    });
+
+    if (existingOrder) {
+      await supabaseAdmin.from("checkout_sessions").update({ status: "recovered" }).eq("id", sessionId);
+      const orderIdStr = existingOrder.payment_intent_id || existingOrder.id;
+      return { success: false, error: `Customer already placed order #${orderIdStr}. Email was automatically cancelled.` };
+    }
+
+    const rawItems24 = Array.isArray(session.items) ? session.items : [];
+    const emailObj = cleanEmail;
+    const preCheckItems24 = prepareEmailItems(rawItems24, session.locale || "fr");
+    if (preCheckItems24.length === 0) {
+      return { success: false, error: "Cart session contains no products to send." };
+    }
+    const template = (await getEmailTemplateServer("abandoned_24h")) || {
+      id: "abandoned_24h",
+      subject_fr: "Vos vins WeVino sont toujours réservés !",
+      subject_nl: "Uw WeVino-wijnen staan nog voor u gereserveerd!",
+      subject_en: "Your WeVino wines are still reserved!",
+      subject_de: "Ihre WeVino-Weine sind noch für Sie reserviert!",
+      heading_fr: "Votre sélection vous attend !",
+      heading_nl: "Uw wijnselectie wacht op u!",
+      heading_en: "Your selection is waiting for you!",
+      heading_de: "Ihre Weinauswahl wartet auf Sie!",
+      body_fr: "Nous avons remarqué que vous avez laissé des bouteilles dans votre panier. Les allocations sont limitées, mais votre sélection est toujours réservée.",
+      body_nl: "U heeft nog flessen in uw winkelmandje laten staan. Onze allocaties zijn beperkt, maar uw selectie blijft even gereserveerd.",
+      body_en: "We noticed you left bottles in your cart. Allocations are limited, but your selection is still reserved.",
+      body_de: "Sie haben noch Flaschen in Ihrem Warenkorb gelassen. Unsere Kontingente sind begrenzt, Ihre Auswahl bleibt jedoch vorerst reserviert.",
+      cta_fr: "Finaliser la commande",
+      cta_nl: "Bestelling afronden",
+      cta_en: "Complete Order",
+      cta_de: "Bestellung abschließen"
+    };
+    const customerName = session.first_name || "Friend";
+    const locale = resolveEmailLocale(session.locale);
+    const currency = session.currency || "EUR";
+    const biz = await getWeVinoFullConfig();
+    const siteUrl = biz.siteUrl;
+    const sig24 = signScopedToken("abandoned-cart", String(session.id));
+    const finalCartUrl = `${siteUrl}/${locale}/checkout?session=${encodeURIComponent(session.id)}&t=${encodeURIComponent(sig24)}`;
+
+    const rawSubject = templateText(template as any, "subject", locale);
+    const fallbackSubject = ABANDONED_SUBJECTS.abandoned_24h[locale];
     const subject = (rawSubject || fallbackSubject).replace(/\{\{name\}\}/gi, customerName.split(" ")[0]);
 
     const rawItems = Array.isArray(session.items) ? session.items : [];
-    const emailItems = prepareEmailItems(rawItems);
+    const emailItems = prepareEmailItems(rawItems, locale);
 
-    await resend.emails.send({
-      from: DEFAULT_FROM_EMAIL,
+    const send24 = await resend.emails.send({
+      from: formatSenderAddress(biz),
+      reply_to: biz.replyToEmail,
       to: emailObj,
       subject,
       react: AbandonedCartEmail({
@@ -833,10 +633,17 @@ export async function send24hReminderAction(sessionId: string): Promise<SingleRe
         locale,
         cartUrl: finalCartUrl,
         templateData: template as any,
+        baseUrl: siteUrl,
         userEmail: emailObj,
         currency
-      }) as any
+      } as any) as any
     });
+
+    if (send24.error) {
+      await logEmailToDb(emailObj, subject, "abandoned-24h", "failed", send24.error.message || "Resend error", { sessionId });
+      throw new Error(send24.error.message || "Failed to send 24h recovery email.");
+    }
+    await logEmailToDb(emailObj, subject, "abandoned-24h", "sent", null, { sessionId });
 
     const metaItem = rawItems.find((i: any) => i && i._recoveryMeta);
     const updatedMeta = {
@@ -852,22 +659,26 @@ export async function send24hReminderAction(sessionId: string): Promise<SingleRe
 
     await supabaseAdmin
       .from("checkout_sessions")
-      .update({ items: newItems, updated_at: new Date().toISOString() })
+      .update({
+        recovery_emails_sent: updatedMeta,
+        items: newItems,
+        updated_at: new Date().toISOString(),
+      })
       .eq("id", sessionId);
 
-    return { success: true, message: `Emailul de reminder 24h a fost trimis cu succes către ${emailObj}!` };
+    return { success: true, message: `24h reminder email successfully sent to ${emailObj}!` };
   } catch (error: any) {
     console.error("❌ [send24hReminderAction] Error:", error);
-    return { success: false, error: error.message || "Eroare la trimiterea emailului de 24h." };
+    return { success: false, error: error.message || "Error sending 24h reminder email." };
   }
 }
 
 /**
- * Trimite cu un singur click emailul cu reducere (72h)
+ * Send 72h discount email in one click
  */
 export async function send72hCouponAction(sessionId: string, customCouponCode?: string): Promise<SingleReminderResult> {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) return { success: false, error: "Neautorizat." };
+  if (!isAuthorized) return { success: false, error: "Unauthorized." };
 
   try {
     const { data: session, error } = await supabaseAdmin
@@ -876,82 +687,118 @@ export async function send72hCouponAction(sessionId: string, customCouponCode?: 
       .eq("id", sessionId)
       .single();
 
-    if (error || !session) throw new Error("Coșul nu a fost găsit.");
-    if (!session.email) throw new Error("Coșul nu conține o adresă de email.");
+    if (error || !session) throw new Error("Cart session not found.");
+    if (!session.email) throw new Error("Cart session does not contain an email address.");
 
     // SAFETY GUARD: Never send abandoned email if customer already placed an order or completed checkout
     if (session.status === "completed" || session.status === "recovered") {
-      return { success: false, error: "Clientul a plasat deja comanda! Nu se trimite email de coș abandonat." };
+      return { success: false, error: "Customer has already placed the order. Abandoned cart email skipped." };
     }
 
-    // Double check orders table directly for this email/phone
+    // Double check orders table and unsubscribed list directly for this email
     const cleanEmail = session.email.trim().toLowerCase();
-    const sessionTime = new Date(session.created_at).getTime();
-    const { data: existingOrders } = await supabaseAdmin
-      .from("orders")
-      .select("id, payment_intent_id, created_at")
-      .ilike("customer_email", cleanEmail)
-      .gte("created_at", new Date(sessionTime - 120000).toISOString())
-      .limit(1);
-
-    if (existingOrders && existingOrders.length > 0) {
-      await supabaseAdmin.from("checkout_sessions").update({ status: "recovered" }).eq("id", sessionId);
-      const orderIdStr = existingOrders[0].payment_intent_id || existingOrders[0].id;
-      return { success: false, error: `Clientul are deja comanda #${orderIdStr} plasată! Emailul a fost anulat automat.` };
+    const { data: unsubRow72 } = await supabaseAdmin
+      .from("unsubscribed_emails")
+      .select("marketing")
+      .eq("email", cleanEmail)
+      .maybeSingle();
+    if (unsubRow72 && unsubRow72.marketing === false) {
+      return { success: false, error: "Customer has unsubscribed from marketing emails." };
     }
 
-    const emailObj = session.email.toLowerCase().trim();
+    const sessionTime = new Date(session.created_at).getTime();
+    const { data: recentOrders72 } = await supabaseAdmin
+      .from("orders")
+      .select("id, payment_intent_id, created_at, status, payment_method, payment_status")
+      .eq("customer_email", cleanEmail)
+      .gte("created_at", new Date(sessionTime - 120000).toISOString())
+      .limit(10);
 
-    // Determine coupon
-    let couponCode = customCouponCode;
-    if (!couponCode) {
+    const existingOrder72 = (recentOrders72 || []).find((o: any) => {
+      const ordStatus = String(o.status || "").toLowerCase();
+      const payMethod = String(o.payment_method || "").toLowerCase();
+      const payStatus = String(o.payment_status || "").toLowerCase();
+      if (ordStatus === "cancelled" || ordStatus === "failed" || ordStatus === "returned") return false;
+      if ((payMethod === "mollie" || payMethod === "stripe") && payStatus !== "paid") return false;
+      return true;
+    });
+
+    if (existingOrder72) {
+      await supabaseAdmin.from("checkout_sessions").update({ status: "recovered" }).eq("id", sessionId);
+      const orderIdStr = existingOrder72.payment_intent_id || existingOrder72.id;
+      return { success: false, error: `Customer already placed order #${orderIdStr}. Email was automatically cancelled.` };
+    }
+
+    const emailObj = cleanEmail;
+
+    // Determine coupon & verify it is active and valid
+    let requestedCoupon = customCouponCode;
+    if (!requestedCoupon) {
       const { data: setting72h } = await supabaseAdmin
         .from("store_settings")
         .select("value")
         .eq("key", "abandoned_72h_coupon")
         .maybeSingle();
-      couponCode = setting72h?.value || "PRIMERA5";
+      requestedCoupon = setting72h?.value || "";
     }
 
-    const { data: couponData } = await supabaseAdmin
-      .from("coupons")
-      .select("value")
-      .eq("code", couponCode)
-      .maybeSingle();
+    let couponCode: string | undefined;
+    let couponValue = 0;
+    if (requestedCoupon) {
+      const { data: couponData } = await supabaseAdmin
+        .from("coupons")
+        .select("code, value, is_active, starts_at, expires_at, usage_limit, used_count")
+        .ilike("code", String(requestedCoupon).trim())
+        .maybeSingle();
+      const nowIso = new Date().toISOString();
+      const ok =
+        Boolean(couponData && couponData.is_active) &&
+        (!couponData?.starts_at || new Date(couponData.starts_at).toISOString() <= nowIso) &&
+        (!couponData?.expires_at || new Date(couponData.expires_at).toISOString() >= nowIso) &&
+        (!couponData?.usage_limit || Number(couponData.used_count ?? 0) < Number(couponData.usage_limit));
+      if (ok && couponData) {
+        couponCode = couponData.code;
+        couponValue = Number(couponData.value) || 0;
+      }
+    }
 
-    const couponValue = couponData?.value ? Number(couponData.value) : 5;
-
-    const template = (await getEmailTemplate("abandoned_72h", true)) || {
+    const template = (await getEmailTemplateServer("abandoned_72h")) || {
       id: "abandoned_72h",
-      subject_ro: "Ultima șansă! Ai o reducere specială la coșul tău Primera Top 🎉",
-      subject_en: "Last chance! Special discount for your Primera Top cart 🎉",
-      heading_ro: "Ofertă Specială Pentru Tine!",
+      subject_fr: "Dernière chance ! Une remise spéciale sur votre panier WeVino",
+      subject_nl: "Laatste kans! Een speciale korting op uw WeVino-mandje",
+      subject_en: "Last chance! Special discount for your WeVino cart",
+      subject_de: "Letzte Chance! Ein besonderer Vorteil für Ihren WeVino-Warenkorb",
+      heading_fr: "Offre spéciale pour vous !",
+      heading_nl: "Speciale aanbieding voor u!",
       heading_en: "Special Offer For You!",
-      body_ro: "Pentru că ne dorim să te bucuri de produsele noastre, ți-am pregătit un cod de reducere exclusiv aplicabil la finalizarea comenzii.",
-      body_en: "Because we want you to enjoy our products, we prepared an exclusive discount code for your order.",
-      cta_ro: "Profită de Reducere",
-      cta_en: "Claim Discount"
+      heading_de: "Exklusives Angebot für Sie!",
+      body_fr: "Pour que vous puissiez découvrir nos cuvées, nous avons préparé un code promo exclusif applicable lors de votre commande.",
+      body_nl: "Om u kennis te laten maken met onze wijnen, hebben wij een exclusieve kortingscode voor uw bestelling klaargezet.",
+      body_en: "Because we want you to enjoy our wines, we prepared an exclusive discount code for your order.",
+      body_de: "Damit Sie unsere Cuvées entdecken können, haben wir einen exklusiven Vorteilscode für Ihre Bestellung vorbereitet.",
+      cta_fr: "Profiter de la remise",
+      cta_nl: "Korting gebruiken",
+      cta_en: "Claim Discount",
+      cta_de: "Vorteil einlösen"
     };
-    const customerName = session.first_name || "Prieten";
-    const rawCountry = (session.country || "").trim().toUpperCase();
-    const isRo = rawCountry === "RO" || rawCountry === "ROU" || rawCountry === "ROMANIA" || !rawCountry;
-    const locale: "ro" | "en" = session.locale === "en" || !isRo ? "en" : "ro";
-    const currency = session.currency || "RON";
-    const finalCartUrl = locale === "en" 
-      ? `https://primeratop.ro/en/checkout?session=${session.id}` 
-      : `https://primeratop.ro/checkout?session=${session.id}`;
+    const customerName = session.first_name || "Friend";
+    const locale = resolveEmailLocale(session.locale);
+    const currency = session.currency || "EUR";
+    const biz = await getWeVinoFullConfig();
+    const siteUrl = biz.siteUrl;
+    const sig72 = signScopedToken("abandoned-cart", String(session.id));
+    const finalCartUrl = `${siteUrl}/${locale}/checkout?session=${encodeURIComponent(session.id)}&t=${encodeURIComponent(sig72)}`;
 
-    const rawSubject = locale === "en" ? template.subject_en : template.subject_ro;
-    const fallbackSubject = locale === "en" 
-      ? "Last chance! Special discount for your Primera Top cart 🎉" 
-      : "Ultima șansă! Ai o reducere specială la coșul tău Primera Top 🎉";
+    const rawSubject = templateText(template as any, "subject", locale);
+    const fallbackSubject = ABANDONED_SUBJECTS.abandoned_72h[locale];
     const subject = (rawSubject || fallbackSubject).replace(/\{\{name\}\}/gi, customerName.split(" ")[0]);
 
     const rawItems = Array.isArray(session.items) ? session.items : [];
-    const emailItems = prepareEmailItems(rawItems);
+    const emailItems = prepareEmailItems(rawItems, locale);
 
-    await resend.emails.send({
-      from: DEFAULT_FROM_EMAIL,
+    const send72 = await resend.emails.send({
+      from: formatSenderAddress(biz),
+      reply_to: biz.replyToEmail,
       to: emailObj,
       subject,
       react: AbandonedCartEmail({
@@ -960,12 +807,19 @@ export async function send72hCouponAction(sessionId: string, customCouponCode?: 
         locale,
         cartUrl: finalCartUrl,
         templateData: template as any,
+        baseUrl: siteUrl,
         userEmail: emailObj,
         couponCode,
         couponValue,
         currency
-      }) as any
+      } as any) as any
     });
+
+    if (send72.error) {
+      await logEmailToDb(emailObj, subject, "abandoned-72h", "failed", send72.error.message || "Resend error", { sessionId });
+      throw new Error(send72.error.message || "Failed to send 72h recovery email.");
+    }
+    await logEmailToDb(emailObj, subject, "abandoned-72h", "sent", null, { sessionId, couponCode });
 
     const metaItem = rawItems.find((i: any) => i && i._recoveryMeta);
     const updatedMeta = {
@@ -982,22 +836,26 @@ export async function send72hCouponAction(sessionId: string, customCouponCode?: 
 
     await supabaseAdmin
       .from("checkout_sessions")
-      .update({ items: newItems, updated_at: new Date().toISOString() })
+      .update({
+        recovery_emails_sent: updatedMeta,
+        items: newItems,
+        updated_at: new Date().toISOString(),
+      })
       .eq("id", sessionId);
 
-    return { success: true, message: `Emailul cu reducerea ${couponCode} (-${couponValue}%) a fost trimis cu succes către ${emailObj}!` };
+    return { success: true, message: `Discount email (${couponCode}, -${couponValue}%) successfully sent to ${emailObj}!` };
   } catch (error: any) {
     console.error("❌ [send72hCouponAction] Error:", error);
-    return { success: false, error: error.message || "Eroare la trimiterea emailului cu reducere." };
+    return { success: false, error: error.message || "Error sending discount email." };
   }
 }
 
 /**
- * Șterge o sesiune de coș abandonat
+ * Delete an abandoned cart session
  */
 export async function deleteAbandonedCartAction(sessionId: string) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) return { success: false, error: "Neautorizat." };
+  if (!isAuthorized) return { success: false, error: "Unauthorized." };
 
   try {
     const { error } = await supabaseAdmin
@@ -1009,16 +867,16 @@ export async function deleteAbandonedCartAction(sessionId: string) {
     return { success: true };
   } catch (error: any) {
     console.error("❌ [deleteAbandonedCartAction] Error:", error);
-    return { success: false, error: error.message || "Eroare la ștergerea sesiunii." };
+    return { success: false, error: error.message || "Error deleting session." };
   }
 }
 
 /**
- * Șterge în masă sesiuni de coș abandonat
+ * Bulk delete abandoned cart sessions
  */
 export async function bulkDeleteAbandonedCartsAction(sessionIds: string[]) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) return { success: false, error: "Neautorizat." };
+  if (!isAuthorized) return { success: false, error: "Unauthorized." };
 
   try {
     if (!sessionIds.length) return { success: true, count: 0 };
@@ -1032,16 +890,16 @@ export async function bulkDeleteAbandonedCartsAction(sessionIds: string[]) {
     return { success: true, count: sessionIds.length };
   } catch (error: any) {
     console.error("❌ [bulkDeleteAbandonedCartsAction] Error:", error);
-    return { success: false, error: error.message || "Eroare la ștergerea în masă." };
+    return { success: false, error: error.message || "Error during bulk deletion." };
   }
 }
 
 /**
- * Marchează coșul ca recuperat manual
+ * Manually mark cart as recovered
  */
 export async function markAbandonedCartRecoveredAction(sessionId: string, isRecovered: boolean) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) return { success: false, error: "Neautorizat." };
+  if (!isAuthorized) return { success: false, error: "Unauthorized." };
 
   try {
     const newStatus = isRecovered ? "recovered" : "initiated";
@@ -1054,6 +912,6 @@ export async function markAbandonedCartRecoveredAction(sessionId: string, isReco
     return { success: true, status: newStatus };
   } catch (error: any) {
     console.error("❌ [markAbandonedCartRecoveredAction] Error:", error);
-    return { success: false, error: error.message || "Eroare la actualizarea statusului." };
+    return { success: false, error: error.message || "Error updating status." };
   }
 }

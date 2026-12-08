@@ -10,14 +10,13 @@ interface VariantsEditorProps {
 }
 
 export function VariantsEditor({ product, onChange }: VariantsEditorProps) {
-  // Assuming we edit gummies flavor options
-  const variants = product.variants || { label: { ro: 'Aromă', en: 'Flavor' }, options: [], type: 'flavor' };
+  const variants = product.variants || { label: { fr: 'Format', en: 'Format' }, options: [], type: 'flavor' };
   const isFlavor = variants.type === 'flavor' || !variants.type; // default to flavor
   const [openDropdown, setOpenDropdown] = useState<number | null>(null);
 
   const statusOptions = [
-    { value: 'in_stock', label: 'În stoc' },
-    { value: 'sold_out', label: 'Epuizat' },
+    { value: 'in_stock', label: 'In Stock' },
+    { value: 'sold_out', label: 'Sold Out' },
   ];
 
   const handleUpdateOption = (index: number, field: string, value: any) => {
@@ -29,7 +28,7 @@ export function VariantsEditor({ product, onChange }: VariantsEditorProps) {
   const handleAddOption = () => {
     const newOptions = [
       ...variants.options, 
-      { id: Date.now().toString(), name: { ro: "Nou", en: "New" }, stock_status: "in_stock" as const }
+      { id: Date.now().toString(), name: { fr: "Nouveau", en: "New" }, stock_status: "in_stock" as const }
     ];
     onChange("variants", { ...variants, options: newOptions });
   };
@@ -43,49 +42,49 @@ export function VariantsEditor({ product, onChange }: VariantsEditorProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-lg font-black text-slate-900">Variante Produs</h3>
-          <p className="text-sm text-slate-500 font-medium">Gestionează aromele sau mărimile</p>
+          <h3 className="text-lg font-black text-slate-900">Product Variants</h3>
+          <p className="text-sm text-slate-500 font-medium">Manage bottle formats, vintages, or options</p>
         </div>
         <button
           onClick={handleAddOption}
           className="h-10 px-4 rounded-xl bg-slate-900 text-white text-sm font-bold flex items-center gap-2 hover:bg-slate-800 transition-colors"
         >
-          <Plus size={16} /> Adaugă Variantă
+          <Plus size={16} /> Add Variant
         </button>
       </div>
 
       <div className="space-y-4">
         {variants.options.map((opt, idx) => {
-          const nameRO = typeof opt.name === 'object' ? opt.name.ro : opt.name;
+          const namePrimary = typeof opt.name === 'object' ? (opt.name.fr || opt.name.ro || '') : opt.name;
           const nameEN = typeof opt.name === 'object' ? opt.name.en : opt.name;
 
           return (
             <div key={idx} className="bg-white border border-slate-200 p-4 rounded-2xl flex flex-col md:flex-row gap-4 items-start md:items-center">
-              {/* Nume */}
+              {/* Name */}
               <div className="flex-1 grid grid-cols-2 gap-3 w-full">
                 <div>
-                  <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Nume (RO)</label>
+                  <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Name (FR)</label>
                   <input 
                     type="text" 
-                    value={nameRO || ''}
-                    onChange={(e) => handleUpdateOption(idx, "name", { ro: e.target.value, en: nameEN })}
-                    className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-[#4A5D23]"
+                    value={namePrimary || ''}
+                    onChange={(e) => handleUpdateOption(idx, "name", { ...(typeof opt.name === 'object' ? opt.name : {}), fr: e.target.value, en: nameEN })}
+                    className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-[#5E1724]"
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Nume (EN)</label>
+                  <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Name (EN)</label>
                   <input 
                     type="text" 
                     value={nameEN || ''}
-                    onChange={(e) => handleUpdateOption(idx, "name", { ro: nameRO, en: e.target.value })}
-                    className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-[#4A5D23]"
+                    onChange={(e) => handleUpdateOption(idx, "name", { ...(typeof opt.name === 'object' ? opt.name : {}), fr: namePrimary, en: e.target.value })}
+                    className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-[#5E1724]"
                   />
                 </div>
               </div>
 
-              {/* Pret specific */}
+              {/* Optional price */}
               <div className="w-full md:w-32">
-                <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Preț (opțional)</label>
+                <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Price (optional)</label>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
                     <Tag size={14} />
@@ -94,8 +93,8 @@ export function VariantsEditor({ product, onChange }: VariantsEditorProps) {
                     type="number" 
                     value={opt.price || ''}
                     onChange={(e) => handleUpdateOption(idx, "price", parseFloat(e.target.value) || undefined)}
-                    placeholder="RON"
-                    className="w-full h-10 pl-8 pr-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-[#4A5D23]"
+                    placeholder="EUR"
+                    className="w-full h-10 pl-8 pr-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-[#5E1724]"
                   />
                 </div>
               </div>
@@ -105,7 +104,7 @@ export function VariantsEditor({ product, onChange }: VariantsEditorProps) {
                 <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Status</label>
                 <button 
                   onClick={() => setOpenDropdown(openDropdown === idx ? null : idx)}
-                  className="w-full flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 h-10 text-sm font-bold text-slate-700 hover:border-[#4A5D23] transition-colors"
+                  className="w-full flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 h-10 text-sm font-bold text-slate-700 hover:border-[#5E1724] transition-colors"
                 >
                   {statusOptions.find(s => s.value === (opt.stock_status || 'in_stock'))?.label}
                   <ChevronDown size={14} className={`transition-transform ${openDropdown === idx ? 'rotate-180' : ''}`} />
@@ -116,23 +115,23 @@ export function VariantsEditor({ product, onChange }: VariantsEditorProps) {
                       <button
                         key={option.value}
                         onClick={() => { handleUpdateOption(idx, 'stock_status', option.value); setOpenDropdown(null); }}
-                        className="w-full text-left px-3 py-2 text-sm font-bold hover:bg-slate-50 flex items-center justify-between text-slate-700 hover:text-secondary"
+                        className="w-full text-left px-3 py-2 text-sm font-bold hover:bg-slate-50 flex items-center justify-between text-slate-700 hover:text-[#5E1724]"
                       >
                         {option.label}
-                        {(opt.stock_status || 'in_stock') === option.value && <Check size={14} className="text-secondary" />}
+                        {(opt.stock_status || 'in_stock') === option.value && <Check size={14} className="text-[#5E1724]" />}
                       </button>
                     ))}
                   </div>
                 )}
               </div>
 
-              {/* Culoare (doar pentru Arome) */}
+              {/* Color (only for flavors/categories) */}
               {isFlavor && (
                 <div className="w-full md:w-20">
-                  <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block text-center">Culoare</label>
+                  <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block text-center">Color</label>
                   <div className="flex justify-center">
                     <label 
-                      className="relative w-10 h-10 rounded-xl border border-slate-200 flex items-center justify-center cursor-pointer overflow-hidden transition-colors hover:border-[#4A5D23]"
+                      className="relative w-10 h-10 rounded-xl border border-slate-200 flex items-center justify-center cursor-pointer overflow-hidden transition-colors hover:border-[#5E1724]"
                       style={{ backgroundColor: opt.color || '#e2e8f0' }}
                     >
                       <input 
@@ -160,7 +159,7 @@ export function VariantsEditor({ product, onChange }: VariantsEditorProps) {
 
         {variants.options.length === 0 && (
           <div className="text-center p-8 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
-            <p className="text-sm font-bold text-slate-500">Nicio variantă adăugată.</p>
+            <p className="text-sm font-bold text-slate-500">No variants added yet.</p>
           </div>
         )}
       </div>

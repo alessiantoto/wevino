@@ -10,7 +10,7 @@ export async function getAdminAffiliates() {
 
   const isAuthorized = await isAdminAuthorized();
   if (!isAuthorized) {
-    throw new Error(`Acces neautorizat.`);
+    throw new Error(`Unauthorized.`);
   }
 
   const { data: affiliatesData, error } = await supabaseAdmin
@@ -75,20 +75,20 @@ export async function getAdminAffiliates() {
         calculatedCommissions += commission;
       }
 
-      const primeraId = o.receipt_url?.match(/PRIMERA-[A-Za-z0-9-]+/)?.[0] 
-        || (o.payment_intent_id?.startsWith('PRIMERA-') ? o.payment_intent_id : null);
+      const wevinoId = o.receipt_url?.match(/(?:WEVINO|ORD)-[A-Za-z0-9-]+/)?.[0] 
+        || (o.payment_intent_id?.startsWith('WEVINO-') ? o.payment_intent_id : null);
 
-      const orderNumber = primeraId || (o.id ? o.id.slice(0, 8).toUpperCase() : 'ORD');
+      const orderNumber = wevinoId || (o.id ? o.id.slice(0, 8).toUpperCase() : 'ORD');
 
       const rawItems = Array.isArray(o.items) ? o.items : [];
       const items = rawItems.map((item: any) => {
         let itemName = typeof item.name === 'object' && item.name !== null
-          ? item.name.ro || item.name.en || Object.values(item.name)[0] || 'Produs'
-          : String(item.name || 'Produs');
+          ? item.name.fr || item.name.en || Object.values(item.name)[0] || 'Product'
+          : String(item.name || 'Product');
 
         let variantStr = item.selectedVariant?.name || item.variant || null;
         if (typeof variantStr === 'object' && variantStr !== null) {
-          variantStr = variantStr.ro || variantStr.en || Object.values(variantStr)[0] || null;
+          variantStr = variantStr.fr || variantStr.en || Object.values(variantStr)[0] || null;
         }
 
         return {
@@ -104,7 +104,7 @@ export async function getAdminAffiliates() {
         id: o.id,
         orderNumber,
         createdAt: o.created_at || new Date().toISOString(),
-        formattedDate: new Date(o.created_at).toLocaleString('ro-RO', {
+        formattedDate: new Date(o.created_at).toLocaleString('en-GB', {
           day: '2-digit',
           month: 'short',
           year: 'numeric',
@@ -112,7 +112,7 @@ export async function getAdminAffiliates() {
           minute: '2-digit'
         }),
         status: o.status || 'processing',
-        currency: (o.currency || 'RON').toUpperCase(),
+        currency: (o.currency || 'EUR').toUpperCase(),
         totalAmount: orderTotal,
         subtotal: orderSubtotal,
         commissionAmount: commission,
@@ -136,7 +136,7 @@ export async function getAdminAffiliates() {
     const usagesCount = mappedOrders.length > 0 ? mappedOrders.length : (Number(affiliate.usage_count) || 0);
     const aov = usagesCount > 0 ? Math.round((totalSales / usagesCount) * 100) / 100 : 0;
 
-    const referralLink = `https://primeratop.ro?ref=${encodeURIComponent(affiliate.code || '')}`;
+    const referralLink = `https://wevino.be?ref=${encodeURIComponent(affiliate.code || '')}`;
 
     return {
       id: affiliate.id,
@@ -146,20 +146,20 @@ export async function getAdminAffiliates() {
       referralLink,
       commission: `${commissionPercent}%`,
       commissionRaw: commissionPercent,
-      totalSales: `${totalSales} RON`,
+      totalSales: `${totalSales} EUR`,
       totalSalesRaw: totalSales,
-      totalCommissions: `${totalCommissions} RON`,
+      totalCommissions: `${totalCommissions} EUR`,
       totalCommissionsRaw: totalCommissions,
-      pendingPayout: `${pendingPayout} RON`,
+      pendingPayout: `${pendingPayout} EUR`,
       pendingPayoutRaw: pendingPayout,
-      paidPayout: `${paidPayout} RON`,
+      paidPayout: `${paidPayout} EUR`,
       paidPayoutRaw: paidPayout,
-      aov: `${aov} RON`,
+      aov: `${aov} EUR`,
       aovRaw: aov,
       usages: usagesCount,
       status: affiliate.status || 'pending',
-      requestedAt: affiliate.requested_at ? new Date(affiliate.requested_at).toLocaleDateString('ro-RO') : null,
-      activatedAt: affiliate.activated_at ? new Date(affiliate.activated_at).toLocaleDateString('ro-RO') : null,
+      requestedAt: affiliate.requested_at ? new Date(affiliate.requested_at).toLocaleDateString('en-GB') : null,
+      activatedAt: affiliate.activated_at ? new Date(affiliate.activated_at).toLocaleDateString('en-GB') : null,
       socialLinks: affiliate.social_links,
       paymentDetails: {
         iban: paymentDetails.iban || '',
@@ -188,10 +188,10 @@ export async function getAdminAffiliates() {
 
 export async function recordAffiliatePayoutAction(affiliateId: string, amount: number) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error("Neautorizat");
+  if (!isAuthorized) throw new Error("Unauthorized");
 
   if (!amount || isNaN(amount) || amount <= 0) {
-    return { success: false, error: 'Te rugăm să introduci o sumă validă.' };
+    return { success: false, error: 'Please enter a valid amount.' };
   }
 
   const { data: aff, error: fetchErr } = await supabaseAdmin
@@ -200,7 +200,7 @@ export async function recordAffiliatePayoutAction(affiliateId: string, amount: n
     .eq('id', affiliateId)
     .single();
 
-  if (fetchErr || !aff) return { success: false, error: 'Afiliat negăsit.' };
+  if (fetchErr || !aff) return { success: false, error: 'Affiliate not found.' };
 
   const currentDetails = aff.payment_details || {};
   const currentPaid = Number(currentDetails.paid_amount || 0);
@@ -218,7 +218,7 @@ export async function recordAffiliatePayoutAction(affiliateId: string, amount: n
     })
     .eq('id', affiliateId);
 
-  if (updateErr) return { success: false, error: 'Eroare la actualizarea plății.' };
+  if (updateErr) return { success: false, error: 'Error updating payout.' };
 
   return { success: true, newPaid };
 }
@@ -227,7 +227,7 @@ import { sendAffiliateApprovalEmail } from '@/lib/resend-service';
 
 export async function approveAffiliate(id: string, code: string, commission: number) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error("Neautorizat");
+  if (!isAuthorized) throw new Error("Unauthorized");
 
   // Fetch the affiliate to get email, name, and locale
   const { data: affiliate, error: fetchError } = await supabaseAdmin
@@ -238,7 +238,7 @@ export async function approveAffiliate(id: string, code: string, commission: num
 
   if (fetchError || !affiliate) {
     console.error("Failed to fetch affiliate:", fetchError);
-    return { success: false, error: 'Nu am putut prelua datele afiliatului.' };
+    return { success: false, error: 'Could not retrieve affiliate details.' };
   }
 
   const cleanCode = code.trim().toUpperCase();
@@ -251,7 +251,7 @@ export async function approveAffiliate(id: string, code: string, commission: num
     .maybeSingle();
 
   if (existingCoupon) {
-    return { success: false, error: 'Acest cod de reducere există deja! Te rugăm să alegi altul.' };
+    return { success: false, error: 'This discount code already exists! Please choose another one.' };
   }
 
   // Create the new coupon automatically
@@ -281,19 +281,20 @@ export async function approveAffiliate(id: string, code: string, commission: num
 
   if (error) {
     console.error("Failed to approve affiliate:", error);
-    return { success: false, error: 'A apărut o eroare la aprobarea afiliatului.' };
+    return { success: false, error: 'An error occurred while approving the affiliate.' };
   }
 
   // 3. Determine locale from social_links JSON
-  const locale = affiliate.social_links?.locale === 'en' ? 'en' : 'ro';
+  const rawLocale = String(affiliate.social_links?.locale || '').toLowerCase();
+  const locale = (['fr', 'nl', 'en', 'de'].includes(rawLocale) ? rawLocale : 'fr') as 'fr' | 'nl' | 'en' | 'de';
   
   // Construct login URL
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://primeratop.ro'; 
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.wevino.be'; 
   const loginUrl = `${baseUrl}/${locale}/affiliate/login`;
 
   // 4. Send the approval email
   try {
-    await sendAffiliateApprovalEmail(affiliate.email, affiliate.name, cleanCode, locale, loginUrl, commission);
+    await sendAffiliateApprovalEmail(affiliate.email, affiliate.name, cleanCode, locale as any, loginUrl, commission);
   } catch (emailError) {
     console.error("Failed to send approval email, but affiliate was approved:", emailError);
   }
@@ -303,7 +304,7 @@ export async function approveAffiliate(id: string, code: string, commission: num
 
 export async function updateAffiliate(id: string, code: string, commission: number) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error("Neautorizat");
+  if (!isAuthorized) throw new Error("Unauthorized");
 
   const { data: affiliate, error: fetchError } = await supabaseAdmin
     .from('affiliates')
@@ -312,7 +313,7 @@ export async function updateAffiliate(id: string, code: string, commission: numb
     .single();
 
   if (fetchError || !affiliate) {
-    return { success: false, error: 'Nu am putut prelua datele afiliatului.' };
+    return { success: false, error: 'Could not retrieve affiliate details.' };
   }
 
   const cleanCode = code.trim().toUpperCase();
@@ -326,7 +327,7 @@ export async function updateAffiliate(id: string, code: string, commission: numb
       .maybeSingle();
 
     if (existingCoupon) {
-      return { success: false, error: 'Acest nou cod de reducere există deja! Te rugăm să alegi altul.' };
+      return { success: false, error: 'This new discount code already exists! Please choose another one.' };
     }
 
     // Create the new coupon automatically
@@ -362,20 +363,21 @@ export async function updateAffiliate(id: string, code: string, commission: numb
     .eq('id', id);
 
   if (error) {
-    return { success: false, error: 'A apărut o eroare la salvarea datelor.' };
+    return { success: false, error: 'An error occurred while saving data.' };
   }
 
   // Determine locale from social_links JSON
-  const locale = affiliate.social_links?.locale === 'en' ? 'en' : 'ro';
+  const rawLocale = String(affiliate.social_links?.locale || '').toLowerCase();
+  const locale = (['fr', 'nl', 'en', 'de'].includes(rawLocale) ? rawLocale : 'fr') as 'fr' | 'nl' | 'en' | 'de';
   
   // Construct login URL
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://primeratop.ro'; 
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.wevino.be'; 
   const loginUrl = `${baseUrl}/${locale}/affiliate/login`;
 
   // Send update email
   try {
     const { sendAffiliateUpdateEmail } = await import('@/lib/resend-service');
-    await sendAffiliateUpdateEmail(affiliate.email, affiliate.name, cleanCode, locale, loginUrl, commission);
+    await sendAffiliateUpdateEmail(affiliate.email, affiliate.name, cleanCode, locale as any, loginUrl, commission);
   } catch (emailError) {
     console.error("Failed to send update email:", emailError);
   }
@@ -391,7 +393,7 @@ export async function createAdminAffiliate(data: {
   sendEmail?: boolean;
 }) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error("Neautorizat");
+  if (!isAuthorized) throw new Error("Unauthorized");
 
   const cleanEmail = data.email.trim().toLowerCase();
   const cleanCode = data.code.trim().toUpperCase();
@@ -399,7 +401,7 @@ export async function createAdminAffiliate(data: {
   const commission = Number(data.commission) || 10;
 
   if (!cleanEmail || !cleanCode || !cleanName) {
-    return { success: false, error: "Numele, email-ul și codul de reducere sunt obligatorii." };
+    return { success: false, error: "Name, email, and discount code are required." };
   }
 
   // 1. Ensure coupon exists in `coupons` table
@@ -468,9 +470,9 @@ export async function createAdminAffiliate(data: {
   // 3. Send welcome / approval email if requested
   if (data.sendEmail !== false) {
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://primeratop.ro'; 
-      const loginUrl = `${baseUrl}/ro/affiliate/login`;
-      await sendAffiliateApprovalEmail(cleanEmail, cleanName, cleanCode, 'ro', loginUrl, commission);
+      const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://wevino.be'; 
+      const loginUrl = `${baseUrl}/fr/affiliate/login`;
+      await sendAffiliateApprovalEmail(cleanEmail, cleanName, cleanCode, 'fr', loginUrl, commission);
     } catch (emailErr) {
       console.warn("Could not send approval email to newly created affiliate:", emailErr);
     }
@@ -481,7 +483,7 @@ export async function createAdminAffiliate(data: {
 
 export async function linkAffiliateCoupon(affiliateId: string, couponCode: string) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error("Neautorizat");
+  if (!isAuthorized) throw new Error("Unauthorized");
 
   const { error } = await supabaseAdmin
     .from('affiliates')
@@ -498,7 +500,7 @@ export async function linkAffiliateCoupon(affiliateId: string, couponCode: strin
 
 export async function rejectAffiliate(id: string) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error("Neautorizat");
+  if (!isAuthorized) throw new Error("Unauthorized");
 
   const { error } = await supabaseAdmin
     .from('affiliates')
@@ -507,14 +509,14 @@ export async function rejectAffiliate(id: string) {
 
   if (error) {
     console.error("Failed to reject affiliate:", error);
-    return { success: false, error: 'A apărut o eroare la respingerea afiliatului.' };
+    return { success: false, error: 'An error occurred while rejecting the affiliate.' };
   }
   return { success: true };
 }
 
 export async function suspendAffiliate(id: string) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error("Neautorizat");
+  if (!isAuthorized) throw new Error("Unauthorized");
 
   const { error } = await supabaseAdmin
     .from('affiliates')
@@ -523,14 +525,14 @@ export async function suspendAffiliate(id: string) {
 
   if (error) {
     console.error("Failed to suspend affiliate:", error);
-    return { success: false, error: 'A apărut o eroare la suspendarea afiliatului.' };
+    return { success: false, error: 'An error occurred while suspending the affiliate.' };
   }
   return { success: true };
 }
 
 export async function activateAffiliate(id: string) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error("Neautorizat");
+  if (!isAuthorized) throw new Error("Unauthorized");
 
   const { error } = await supabaseAdmin
     .from('affiliates')
@@ -539,14 +541,14 @@ export async function activateAffiliate(id: string) {
 
   if (error) {
     console.error("Failed to activate affiliate:", error);
-    return { success: false, error: 'A apărut o eroare la activarea afiliatului.' };
+    return { success: false, error: 'An error occurred while activating the affiliate.' };
   }
   return { success: true };
 }
 
 export async function deleteAffiliate(id: string) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error("Neautorizat");
+  if (!isAuthorized) throw new Error("Unauthorized");
 
   const { error } = await supabaseAdmin
     .from('affiliates')
@@ -555,7 +557,7 @@ export async function deleteAffiliate(id: string) {
 
   if (error) {
     console.error("Failed to delete affiliate:", error);
-    return { success: false, error: 'A apărut o eroare la ștergerea afiliatului.' };
+    return { success: false, error: 'An error occurred while deleting the affiliate.' };
   }
   return { success: true };
 }

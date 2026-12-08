@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'media.primeratop.ro',
+        hostname: 'media.wevino.be',
       },
       {
         protocol: 'https',
@@ -17,19 +17,7 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'vnxxqqifczmkxoojtnqy.supabase.co',
-      },
-      {
-        protocol: 'https',
-        hostname: 'aoggbfvbkfnjdvkardhy.supabase.co',
-      },
-      {
-        protocol: 'https',
-        hostname: 'ueezzhgifizilvtmiseg.supabase.co',
-      },
-      {
-        protocol: 'https',
-        hostname: 'buwvlmuvutfuvtxngqoi.supabase.co',
+        hostname: 'ftnzhlngqsnwrjkakvci.supabase.co',
       },
     ],
     // Ultra-optimized sizes for Vercel Free Plan (Strict limit: 5K transforms, 4h CPU)
@@ -49,6 +37,8 @@ const nextConfig: NextConfig = {
   
   // SWC & Turbopack Optimizations - Keep dev memory lean & avoid corrupting persistent dev cache
   experimental: {
+    staticGenerationMaxConcurrency: 8,
+    staticGenerationMinPagesPerWorker: 200,
     serverActions: {
       bodySizeLimit: '10mb',
     },
@@ -57,13 +47,30 @@ const nextConfig: NextConfig = {
       'framer-motion',
       'date-fns',
       'recharts',
-      'three',
-      '@react-three/drei',
-      '@react-three/fiber',
       '@tiptap/react',
       '@tiptap/starter-kit',
+      '@base-ui/react',
+      '@react-email/components',
     ],
     turbopackFileSystemCacheForDev: false,
+  },
+
+  // Exclude dev-only / unreferenced heavy packages from Vercel Serverless Function traces
+  outputFileTracingExcludes: {
+    '/*': [
+      './node_modules/@swc/core*/**/*',
+      './node_modules/@next/swc*/**/*',
+      './node_modules/typescript/**/*',
+      './node_modules/@ts-morph/**/*',
+      './node_modules/prettier/**/*',
+      './node_modules/eslint*/**/*',
+      './node_modules/pg/**/*',
+      './node_modules/three/**/*',
+      './node_modules/stats-gl/**/*',
+      './node_modules/three-stdlib/**/*',
+      './node_modules/@mediapipe/**/*',
+      './node_modules/hls.js/**/*',
+    ],
   },
 
   // ── Localizare fără funcție serverless (FR default, NL/EN/DE prefixate) ─────────
@@ -74,9 +81,9 @@ const nextConfig: NextConfig = {
     { source: '/ro/admin/:path*', destination: '/admin/:path*', permanent: true },
     { source: '/ro', destination: '/', permanent: true },
     { source: '/ro/:path*', destination: '/:path*', permanent: true },
-    { source: '/fr/admin/:path*', destination: '/admin/:path*', permanent: false },
-    { source: '/fr', destination: '/', permanent: false },
-    { source: '/fr/:path*', destination: '/:path*', permanent: false },
+    { source: '/fr/admin/:path*', destination: '/admin/:path*', permanent: true },
+    { source: '/fr', destination: '/', permanent: true },
+    { source: '/fr/:path*', destination: '/:path*', permanent: true },
   ],
   rewrites: async () => ({
     beforeFiles: [
@@ -129,11 +136,11 @@ const nextConfig: NextConfig = {
               "default-src 'self'",
               "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://js.stripe.com https://maps.googleapis.com https://www.googletagmanager.com https://widget.packeta.com https://backup.widget.packeta.com https://*.packeta.com",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-              "img-src 'self' blob: data: https://media.primeratop.ro https://images.unsplash.com https://vnxxqqifczmkxoojtnqy.supabase.co https://aoggbfvbkfnjdvkardhy.supabase.co https://ueezzhgifizilvtmiseg.supabase.co https://buwvlmuvutfuvtxngqoi.supabase.co https://maps.gstatic.com https://maps.googleapis.com https://*.stripe.com https://flagcdn.com",
-              "media-src 'self' https://media.primeratop.ro https://vnxxqqifczmkxoojtnqy.supabase.co https://aoggbfvbkfnjdvkardhy.supabase.co https://ueezzhgifizilvtmiseg.supabase.co https://buwvlmuvutfuvtxngqoi.supabase.co",
+              "img-src 'self' blob: data: https://media.wevino.be https://images.unsplash.com https://ftnzhlngqsnwrjkakvci.supabase.co https://maps.gstatic.com https://maps.googleapis.com https://*.stripe.com https://flagcdn.com",
+              "media-src 'self' https://media.wevino.be https://ftnzhlngqsnwrjkakvci.supabase.co",
               "font-src 'self' https://fonts.gstatic.com",
-              "connect-src 'self' https://media.primeratop.ro https://vnxxqqifczmkxoojtnqy.supabase.co https://aoggbfvbkfnjdvkardhy.supabase.co https://ueezzhgifizilvtmiseg.supabase.co https://buwvlmuvutfuvtxngqoi.supabase.co https://api.stripe.com https://maps.googleapis.com https://www.google-analytics.com https://*.google-analytics.com https://ipapi.co https://www.zasilkovna.cz https://*.packeta.com",
-              "frame-src 'self' https://js.stripe.com https://widget.packeta.com https://backup.widget.packeta.com https://*.packeta.com",
+              "connect-src 'self' https://media.wevino.be https://ftnzhlngqsnwrjkakvci.supabase.co https://api.stripe.com https://r.stripe.com https://maps.googleapis.com https://www.google-analytics.com https://*.google-analytics.com https://ipapi.co https://www.zasilkovna.cz https://*.packeta.com",
+              "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://widget.packeta.com https://backup.widget.packeta.com https://*.packeta.com",
               "object-src 'none'",
               "base-uri 'self'",
               "form-action 'self'",
@@ -182,6 +189,16 @@ const nextConfig: NextConfig = {
                 {
                   key: 'Cache-Control',
                   value: 'public, max-age=31536000, immutable',
+                },
+              ],
+            },
+            // Cache public static images for 30 days (with stale-while-revalidate)
+            {
+              source: '/images/:path*',
+              headers: [
+                {
+                  key: 'Cache-Control',
+                  value: 'public, max-age=2592000, stale-while-revalidate=86400',
                 },
               ],
             },

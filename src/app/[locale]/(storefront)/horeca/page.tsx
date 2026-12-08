@@ -5,11 +5,10 @@ import {
   FileDown,
   Mail,
   MapPin,
-  MessageCircle,
-  Phone,
 } from "lucide-react";
 import { Link } from "@/i18n/routing";
-import { useWeVinoStore, buildWhatsAppUrl } from "@/store/useWeVinoStore";
+import { useLocale } from "next-intl";
+import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
 import { WEVINO_WINES, type WineEntry } from "@/lib/data/wines";
 import { WineBottleVisual } from "@/components/product/WineBottleVisual";
 import { LocationLauncher } from "@/components/ui/LocationLauncher";
@@ -32,7 +31,8 @@ function getTradeShowcaseWines(): WineEntry[] {
 }
 
 export default function HorecaPage() {
-  const { lang, setVatMode } = useWeVinoStore();
+  const { setVatMode, businessConfig } = useWeVinoStore();
+  const lang = useLocale() as WeVinoLang;
   const tradeWines = getTradeShowcaseWines();
 
   const copy = {
@@ -41,16 +41,16 @@ export default function HorecaPage() {
       title: "Allocations & Tarifs HTVA",
       sub: `${WINE_COUNT} cuvées en cave climatisée · Facturation belge.`,
       ctaHtva: "Catalogue HTVA",
-      ctaWa: "WhatsApp",
-      waMsg: "Bonjour Jurgen, je souhaite obtenir une offre HTVA / allocation WeVino.",
+      ctaQuote: "Demander une offre",
       tradeTitle: "Extrait HTVA",
       stockUnit: "btl",
       htvaTag: "HTVA",
       viewAllTrade: `Toutes les cuvées HTVA (${WINE_COUNT})`,
       pdfTrade: "Télécharger la carte HTVA (PDF)",
-      directEyebrow: "CONTACT DIRECT · LIEDEKERKE",
-      directName: "Jurgen De Weghe",
+      directEyebrow: "SERVICE HORECA · LIEDEKERKE",
+      directName: "Équipe WeVino HoReCa",
       directNote: "Sur rendez-vous",
+      directContactBtn: "Formulaire de contact",
       directRoute: "Itinéraire",
     },
     nl: {
@@ -58,16 +58,16 @@ export default function HorecaPage() {
       title: "Allocaties & Excl. btw",
       sub: `${WINE_COUNT} wijnen op voorraad · Belgische facturatie.`,
       ctaHtva: "Wijnlijst Excl. btw",
-      ctaWa: "WhatsApp",
-      waMsg: "Dag Jurgen, ik wens graag een Horeca / B2B-offerte excl. btw.",
+      ctaQuote: "Offerte aanvragen",
       tradeTitle: "Selectie Excl. btw",
       stockUnit: "fl.",
       htvaTag: "Excl. btw",
       viewAllTrade: `Volledige kaart Excl. btw (${WINE_COUNT})`,
       pdfTrade: "Wijnlijst Excl. btw downloaden (PDF)",
-      directEyebrow: "DIRECT CONTACT · LIEDEKERKE",
-      directName: "Jurgen De Weghe",
+      directEyebrow: "HORECASERVICE · LIEDEKERKE",
+      directName: "WeVino Horecateam",
       directNote: "Op afspraak",
+      directContactBtn: "Contactformulier",
       directRoute: "Route",
     },
     en: {
@@ -75,16 +75,16 @@ export default function HorecaPage() {
       title: "Allocations & Excl. VAT",
       sub: `${WINE_COUNT} cellar cuvées in stock · Belgian VAT invoicing.`,
       ctaHtva: "Cellar Excl. VAT",
-      ctaWa: "WhatsApp",
-      waMsg: "Hello Jurgen, I would like an Excl. VAT allocation quote from WeVino.",
+      ctaQuote: "Request a quote",
       tradeTitle: "Excl. VAT Extract",
       stockUnit: "btl",
       htvaTag: "Excl. VAT",
       viewAllTrade: `Full cellar Excl. VAT (${WINE_COUNT})`,
       pdfTrade: "Download trade list Excl. VAT (PDF)",
-      directEyebrow: "DIRECT CONTACT · LIEDEKERKE",
-      directName: "Jurgen De Weghe",
+      directEyebrow: "TRADE DESK · LIEDEKERKE",
+      directName: "WeVino Trade Team",
       directNote: "By appointment",
+      directContactBtn: "Contact form",
       directRoute: "Directions",
     },
     de: {
@@ -92,16 +92,16 @@ export default function HorecaPage() {
       title: "Allokationen & Nettopreise",
       sub: `${WINE_COUNT} Weine ab Lager · Belgische MwSt.-Rechnung.`,
       ctaHtva: "Keller Exkl. MwSt.",
-      ctaWa: "WhatsApp",
-      waMsg: "Hallo Jurgen, ich hätte gerne ein Netto-Angebot von WeVino.",
+      ctaQuote: "Angebot anfordern",
       tradeTitle: "Auszug Exkl. MwSt.",
       stockUnit: "Fl.",
       htvaTag: "Exkl. MwSt.",
       viewAllTrade: `Gesamter Keller (${WINE_COUNT})`,
       pdfTrade: "Netto-Weinkarte laden (PDF)",
-      directEyebrow: "DIREKTKONTAKT · LIEDEKERKE",
-      directName: "Jurgen De Weghe",
+      directEyebrow: "GASTRONOMIE-SERVICE · LIEDEKERKE",
+      directName: "WeVino Gastronomie-Team",
       directNote: "Nach Vereinbarung",
+      directContactBtn: "Kontaktformular",
       directRoute: "Anfahrt",
     },
   }[lang];
@@ -136,13 +136,11 @@ export default function HorecaPage() {
                 </Link>
 
                 <a
-                  href={buildWhatsAppUrl(copy.waMsg)}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="#quote-form"
                   className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-lg bg-white border border-[#5E1724]/20 hover:border-[#5E1724]/45 text-[#190D10] text-xs font-bold transition-colors no-underline"
                 >
-                  <MessageCircle className="w-3.5 h-3.5 text-[#176B4A]" />
-                  <span>{copy.ctaWa}</span>
+                  <Mail className="w-3.5 h-3.5 text-[#5E1724]" />
+                  <span>{copy.ctaQuote}</span>
                 </a>
               </div>
 
@@ -183,28 +181,28 @@ export default function HorecaPage() {
 
               <div className="space-y-1.5 text-xs sm:text-sm border-y border-white/10 py-3">
                 <a
-                  href="tel:+32475398755"
-                  className="flex items-center gap-2 text-[#FAF6F0] hover:text-[#DFC078] transition-colors font-semibold no-underline"
+                  href={`mailto:${businessConfig.contactEmail}`}
+                  className="flex items-center gap-2 text-[#FAF6F0] hover:text-[#DFC078] transition-colors font-medium no-underline truncate"
                 >
-                  <Phone className="w-3.5 h-3.5 text-[#DFC078] shrink-0" />
-                  <span className="font-mono">+32 475 39 87 55</span>
+                  <Mail className="w-3.5 h-3.5 text-[#DFC078] shrink-0" />
+                  <span className="truncate">{businessConfig.contactEmail}</span>
                 </a>
                 <div className="flex items-center gap-2 text-[#EFE8DC]/85">
                   <MapPin className="w-3.5 h-3.5 text-[#DFC078] shrink-0" />
                   <span>
-                    Liedekerke · {copy.directNote}
+                    {businessConfig.city} · {copy.directNote}
                   </span>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                <a
-                  href="mailto:jdeweghe@wevino.be"
+                <Link
+                  href="/contact"
                   className="sm:col-span-7 inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-lg bg-[#C8A253] hover:bg-[#DFC078] text-[#190D10] text-xs font-extrabold transition-colors no-underline truncate"
                 >
                   <Mail className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">jdeweghe@wevino.be</span>
-                </a>
+                  <span className="truncate">{copy.directContactBtn}</span>
+                </Link>
                 <div className="sm:col-span-5">
                   <LocationLauncher
                     variant="button"

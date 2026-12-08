@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useLocale } from "next-intl";
 import { Bell, Check, ChevronDown, Loader2 } from "lucide-react";
-import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
+import type { WeVinoLang } from "@/store/useWeVinoStore";
 
 interface RestockAlertBoxProps {
   wineSlug: string;
@@ -81,7 +82,7 @@ export function RestockAlertBox({
   stock,
   isRare = false,
 }: RestockAlertBoxProps) {
-  const { lang } = useWeVinoStore();
+  const lang = useLocale() as "fr" | "nl" | "en" | "de";
   const copy = ALERT_COPY[lang] ?? ALERT_COPY.fr;
 
   const [isOpen, setIsOpen] = useState(stock <= 0);

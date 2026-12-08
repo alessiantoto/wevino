@@ -1,6 +1,21 @@
-import { PDFDocument, PageSizes, StandardFonts, rgb, type PDFFont } from "pdf-lib";
+import path from "node:path";
+import { readFile } from "node:fs/promises";
+import {
+  PDFDocument,
+  PageSizes,
+  StandardFonts,
+  rgb,
+  type PDFFont,
+  type PDFImage,
+  type PDFPage,
+} from "pdf-lib";
 import { WEVINO_WINES, WINE_REGIONS, type WineColor, type WineEntry } from "@/lib/data/wines";
+import { isRealWineImage } from "@/lib/data/wine-media";
 import { sanitizeAscii, type PdfOrderLang } from "@/lib/invoice-pdf";
+import {
+  DEFAULT_PUBLIC_BUSINESS_CONFIG,
+  type PublicBusinessConfig,
+} from "@/lib/wevino-config-types";
 
 export interface WineListShippingMeta {
   freeShippingEnabled: boolean;
@@ -11,7 +26,6 @@ export interface WineListShippingMeta {
 interface WineListCopy {
   docTitle: string;
   subtitle: string;
-  contactLine: string;
   ordersLabel: string;
   ordersLine: string;
   logisticsLabel: string;
@@ -19,12 +33,10 @@ interface WineListCopy {
   logisticsFree: (threshold: number) => string;
   logisticsPickup: string;
   legend: { rouge: string; blanc: string; bulles: string; liquoreux: string; rare: string };
-  cuveeCol: string;
-  appellationCol: string;
-  vintageCol: string;
-  stockCol: string;
-  exclCol: string;
-  inclCol: string;
+  rareTag: string;
+  inStockUnit: string;
+  exclShort: string;
+  inclShort: string;
   footerLeft: string;
   pageWord: string;
   cuveesWord: string;
@@ -37,11 +49,11 @@ const COPY_BY_LANG: Record<PdfOrderLang, WineListCopy> = {
   fr: {
     docTitle: "CARTE COMPLETE DES VINS",
     subtitle: "LIEDEKERKE - EST. 2007",
-    contactLine: "www.wevino.be  |  Tel / WhatsApp : +32 475 39 87 55  |  jdeweghe@wevino.be",
     ordersLabel: "COMMANDES & HORECA / B2B",
-    ordersLine: "Tarifs directs HTVA & TVAC 21%  |  Facture belge TVA deductible  |  Devis sous 24h",
+    ordersLine: "Tarifs directs HTVA & TVAC 21%  |  Facture belge  |  Devis sous 24h",
     logisticsLabel: "EXPEDITION DPD ~48H & RETRAIT",
-    logisticsRates: (r) => `DPD <= 20 kg : BE EUR ${r.BE}  |  NL / LU / DE EUR ${r.NL}  |  FR EUR ${r.FR} TVAC`,
+    logisticsRates: (r) =>
+      `DPD <= 20 kg : BE EUR ${r.BE}  |  NL / LU / DE EUR ${r.NL}  |  FR EUR ${r.FR} TVAC`,
     logisticsFree: (t) => `Livraison DPD offerte des EUR ${t} TVAC`,
     logisticsPickup: "Retrait gratuit a Liedekerke (sur rendez-vous)",
     legend: {
@@ -49,16 +61,14 @@ const COPY_BY_LANG: Record<PdfOrderLang, WineListCopy> = {
       blanc: "Blanc",
       bulles: "Champagne & Bulles",
       liquoreux: "Liquoreux",
-      rare: "* Allocation rare",
+      rare: "Allocation rare",
     },
-    cuveeCol: "Cuvee",
-    appellationCol: "Appellation",
-    vintageCol: "Mill. / Fmt",
-    stockCol: "Stock",
-    exclCol: "HTVA",
-    inclCol: "TVAC 21%",
+    rareTag: "RARE",
+    inStockUnit: "en cave",
+    exclShort: "HTVA",
+    inclShort: "TVAC",
     footerLeft:
-      "WeVino - Jurgen De Weghe - Liedekerke  |  Offre sous reserve de stock  |  Vente reservee aux 18+  |  L'abus d'alcool est dangereux pour la sante",
+      "WeVino - Jurgen De Weghe - Liedekerke  |  Offre sous reserve de stock  |  Vente reservee aux 18+",
     pageWord: "Page",
     cuveesWord: "cuvees",
     bottlesWord: "btl en cave",
@@ -68,11 +78,11 @@ const COPY_BY_LANG: Record<PdfOrderLang, WineListCopy> = {
   nl: {
     docTitle: "VOLLEDIGE WIJNKAART",
     subtitle: "LIEDEKERKE - EST. 2007",
-    contactLine: "www.wevino.be  |  Tel / WhatsApp : +32 475 39 87 55  |  jdeweghe@wevino.be",
     ordersLabel: "BESTELLINGEN & HORECA / B2B",
-    ordersLine: "Directe kelderprijzen Excl. & Incl. 21% btw  |  Belgische btw-factuur  |  Offerte op maat",
+    ordersLine: "Directe kelderprijzen Excl. & Incl. 21% btw  |  Belgische factuur",
     logisticsLabel: "DPD-VERZENDING ~48U & AFHALING",
-    logisticsRates: (r) => `DPD <= 20 kg: BE EUR ${r.BE}  |  NL / LU / DE EUR ${r.NL}  |  FR EUR ${r.FR} incl. btw`,
+    logisticsRates: (r) =>
+      `DPD <= 20 kg: BE EUR ${r.BE}  |  NL / LU / DE EUR ${r.NL}  |  FR EUR ${r.FR} incl.`,
     logisticsFree: (t) => `Gratis DPD-levering vanaf EUR ${t} incl. btw`,
     logisticsPickup: "Gratis afhaling in Liedekerke (op afspraak)",
     legend: {
@@ -80,16 +90,14 @@ const COPY_BY_LANG: Record<PdfOrderLang, WineListCopy> = {
       blanc: "Wit",
       bulles: "Champagne & Bubbels",
       liquoreux: "Zoet / Edelzoet",
-      rare: "* Zeldzame allocatie",
+      rare: "Zeldzame allocatie",
     },
-    cuveeCol: "Wijn",
-    appellationCol: "Appellatie",
-    vintageCol: "Jaar / Fmt",
-    stockCol: "Stock",
-    exclCol: "Excl. btw",
-    inclCol: "Incl. 21%",
+    rareTag: "ZELDZAAM",
+    inStockUnit: "op stock",
+    exclShort: "Excl.",
+    inclShort: "Incl.",
     footerLeft:
-      "WeVino - Jurgen De Weghe - Liedekerke  |  Zolang de voorraad strekt  |  18+  |  Alcoholmisbruik schaadt de gezondheid",
+      "WeVino - Jurgen De Weghe - Liedekerke  |  Zolang de voorraad strekt  |  18+",
     pageWord: "Pagina",
     cuveesWord: "wijnen",
     bottlesWord: "fl. op stock",
@@ -99,11 +107,11 @@ const COPY_BY_LANG: Record<PdfOrderLang, WineListCopy> = {
   en: {
     docTitle: "COMPLETE CELLAR WINE LIST",
     subtitle: "LIEDEKERKE - EST. 2007",
-    contactLine: "www.wevino.be  |  Phone / WhatsApp: +32 475 39 87 55  |  jdeweghe@wevino.be",
     ordersLabel: "ORDERING & HORECA / TRADE",
-    ordersLine: "Direct cellar pricing Excl. & Incl. 21% VAT  |  Belgian VAT invoicing  |  24h bespoke quotes",
+    ordersLine: "Direct cellar pricing Excl. & Incl. 21% VAT  |  Belgian VAT invoice",
     logisticsLabel: "DPD SHIPPING ~48H & PICKUP",
-    logisticsRates: (r) => `DPD <= 20 kg: BE EUR ${r.BE}  |  NL / LU / DE EUR ${r.NL}  |  FR EUR ${r.FR} incl. VAT`,
+    logisticsRates: (r) =>
+      `DPD <= 20 kg: BE EUR ${r.BE}  |  NL / LU / DE EUR ${r.NL}  |  FR EUR ${r.FR} incl.`,
     logisticsFree: (t) => `Free DPD delivery on orders over EUR ${t} incl. VAT`,
     logisticsPickup: "Free pickup in Liedekerke (by appointment)",
     legend: {
@@ -111,16 +119,14 @@ const COPY_BY_LANG: Record<PdfOrderLang, WineListCopy> = {
       blanc: "White",
       bulles: "Champagne & Sparkling",
       liquoreux: "Sweet",
-      rare: "* Rare allocation",
+      rare: "Rare allocation",
     },
-    cuveeCol: "Wine / Cuvee",
-    appellationCol: "Appellation",
-    vintageCol: "Vintage",
-    stockCol: "Stock",
-    exclCol: "Excl. VAT",
-    inclCol: "Incl. 21%",
+    rareTag: "RARE",
+    inStockUnit: "in stock",
+    exclShort: "Excl.",
+    inclShort: "Incl.",
     footerLeft:
-      "WeVino - Jurgen De Weghe - Liedekerke  |  Subject to stock availability  |  18+ only  |  Drink responsibly",
+      "WeVino - Jurgen De Weghe - Liedekerke  |  Subject to stock availability  |  18+ only",
     pageWord: "Page",
     cuveesWord: "cuvees",
     bottlesWord: "btls in stock",
@@ -130,11 +136,11 @@ const COPY_BY_LANG: Record<PdfOrderLang, WineListCopy> = {
   de: {
     docTitle: "VOLLSTANDIGE WEINKARTE",
     subtitle: "LIEDEKERKE - EST. 2007",
-    contactLine: "www.wevino.be  |  Tel / WhatsApp: +32 475 39 87 55  |  jdeweghe@wevino.be",
     ordersLabel: "BESTELLUNG & GASTRONOMIE / B2B",
-    ordersLine: "Direkte Kellerpreise Exkl. & Inkl. 21% MwSt.  |  Belgische MwSt.-Rechnung  |  24h Angebot",
+    ordersLine: "Direkte Kellerpreise Exkl. & Inkl. 21% MwSt.  |  Belgische Rechnung",
     logisticsLabel: "DPD-VERSAND ~48H & ABHOLUNG",
-    logisticsRates: (r) => `DPD <= 20 kg: BE EUR ${r.BE}  |  NL / LU / DE EUR ${r.NL}  |  FR EUR ${r.FR} inkl. MwSt`,
+    logisticsRates: (r) =>
+      `DPD <= 20 kg: BE EUR ${r.BE}  |  NL / LU / DE EUR ${r.NL}  |  FR EUR ${r.FR} inkl.`,
     logisticsFree: (t) => `Gratis DPD-Versand ab EUR ${t} inkl. MwSt.`,
     logisticsPickup: "Kostenlose Abholung in Liedekerke (nach Termin)",
     legend: {
@@ -142,16 +148,14 @@ const COPY_BY_LANG: Record<PdfOrderLang, WineListCopy> = {
       blanc: "Weisswein",
       bulles: "Champagner & Schaumwein",
       liquoreux: "Edelsuss",
-      rare: "* Seltene Allokation",
+      rare: "Seltene Allokation",
     },
-    cuveeCol: "Wein / Cuvee",
-    appellationCol: "Appellation",
-    vintageCol: "Jahrg.",
-    stockCol: "Best.",
-    exclCol: "Exkl. MwSt",
-    inclCol: "Inkl. 21%",
+    rareTag: "RARITAT",
+    inStockUnit: "auf Lager",
+    exclShort: "Exkl.",
+    inclShort: "Inkl.",
     footerLeft:
-      "WeVino - Jurgen De Weghe - Liedekerke  |  Vorbehaltlich Verfugbarkeit  |  Verkauf ab 18+  |  Verantwortungsvoll geniessen",
+      "WeVino - Jurgen De Weghe - Liedekerke  |  Vorbehaltlich Verfugbarkeit  |  18+",
     pageWord: "Seite",
     cuveesWord: "Weine",
     bottlesWord: "Fl. auf Lager",
@@ -171,69 +175,195 @@ function truncateToWidth(text: string, font: PDFFont, size: number, maxWidth: nu
   return `${out}...`;
 }
 
+function wrapTextLines(
+  text: string,
+  font: PDFFont,
+  size: number,
+  maxWidth: number,
+  maxLines = 2
+): string[] {
+  const safe = sanitizeAscii(text).trim();
+  if (!safe) return [""];
+
+  const words = safe.split(/\s+/);
+  const lines: string[] = [];
+  let current = "";
+
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i];
+    const candidate = current ? `${current} ${word}` : word;
+    if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
+      current = candidate;
+    } else {
+      if (lines.length === maxLines - 1) {
+        const rest = [current, ...words.slice(i)].filter(Boolean).join(" ");
+        lines.push(truncateToWidth(rest, font, size, maxWidth));
+        return lines;
+      }
+      if (current) {
+        lines.push(current);
+        current = word;
+      } else {
+        lines.push(truncateToWidth(word, font, size, maxWidth));
+        current = "";
+      }
+    }
+  }
+
+  if (current) {
+    lines.push(truncateToWidth(current, font, size, maxWidth));
+  }
+  return lines.slice(0, maxLines);
+}
+
 function formatEurCompact(amount: number): string {
   return amount.toFixed(2).replace(".", ",");
+}
+
+async function readImageBytes(imgUrl: string): Promise<Uint8Array | null> {
+  try {
+    if (imgUrl.startsWith("/")) {
+      const publicRoot = path.resolve(process.cwd(), "public");
+      const cleanRel = decodeURIComponent(imgUrl.split("?")[0]).replace(/^\/+/, "");
+      const resolved = path.resolve(publicRoot, cleanRel);
+      if (!resolved.startsWith(publicRoot + path.sep)) return null;
+      const buf = await readFile(resolved);
+      return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
+    }
+    if (imgUrl.startsWith("https://") || imgUrl.startsWith("http://")) {
+      const res = await fetch(imgUrl, { signal: AbortSignal.timeout(4000) });
+      if (!res.ok) return null;
+      const arr = await res.arrayBuffer();
+      return new Uint8Array(arr);
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+async function loadEmbeddedWineImages(
+  pdfDoc: PDFDocument,
+  wines: WineEntry[]
+): Promise<Map<string, PDFImage | null>> {
+  const uniqueUrls = new Set<string>();
+  for (const wine of wines) {
+    if (wine.image && isRealWineImage(wine.image)) {
+      uniqueUrls.add(wine.image);
+    }
+  }
+
+  const imageMap = new Map<string, PDFImage | null>();
+  const urlList = Array.from(uniqueUrls);
+  const batchSize = 20;
+
+  for (let i = 0; i < urlList.length; i += batchSize) {
+    const chunk = urlList.slice(i, i + batchSize);
+    const loaded = await Promise.all(
+      chunk.map(async (url) => {
+        const bytes = await readImageBytes(url);
+        if (!bytes || bytes.length < 8) return { url, img: null as PDFImage | null };
+        try {
+          const isPng =
+            bytes[0] === 0x89 &&
+            bytes[1] === 0x50 &&
+            bytes[2] === 0x4e &&
+            bytes[3] === 0x47;
+          const isJpg = bytes[0] === 0xff && bytes[1] === 0xd8;
+          if (isJpg) {
+            return { url, img: await pdfDoc.embedJpg(bytes) };
+          }
+          if (isPng) {
+            return { url, img: await pdfDoc.embedPng(bytes) };
+          }
+        } catch {
+          return { url, img: null as PDFImage | null };
+        }
+        return { url, img: null as PDFImage | null };
+      })
+    );
+    for (const item of loaded) {
+      imageMap.set(item.url, item.img);
+    }
+  }
+
+  return imageMap;
 }
 
 export async function generateWineListPdf(
   lang: PdfOrderLang = "fr",
   vatHighlight: "incl" | "excl" = "incl",
-  shippingMeta?: WineListShippingMeta
+  shippingMeta?: WineListShippingMeta,
+  customWines?: WineEntry[],
+  bizConfig?: PublicBusinessConfig
 ): Promise<{ bytes: Uint8Array; fileName: string }> {
   const c = COPY_BY_LANG[lang] || COPY_BY_LANG.fr;
+  const biz = bizConfig || DEFAULT_PUBLIC_BUSINESS_CONFIG;
+  const displayDomain = biz.siteUrl.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+  const dynamicSubtitle = sanitizeAscii(`${biz.city.toUpperCase()} - EST. ${biz.foundedYear}`);
+  const phoneLabel = lang === "de" ? "Tel. / WhatsApp" : "Tel / WhatsApp";
+  const dynamicContactLine = sanitizeAscii(
+    `${displayDomain}  |  ${phoneLabel} : ${biz.phone}  |  ${biz.contactEmail}`
+  );
+  const footerBrand = sanitizeAscii(`${biz.brandName} - ${biz.founderName} - ${biz.city}`);
+  const dynamicFooterLeft = `${footerBrand}  |  ${c.footerLeft.split("|").slice(1).join("|").trim()}`;
+
   const meta: WineListShippingMeta = shippingMeta || {
     freeShippingEnabled: true,
     freeShippingThresholdEur: 250,
     ratesEur: { BE: 12, NL: 18, LU: 18, DE: 18, FR: 25 },
   };
 
-  const pdfDoc = await PDFDocument.create();
-  pdfDoc.setTitle(`WeVino - ${c.docTitle}`);
-  pdfDoc.setAuthor("WeVino (Liedekerke, Belgium)");
-  pdfDoc.setSubject("Official WeVino Cellar Wine List");
+  const sourceWines = customWines && customWines.length > 0 ? customWines : WEVINO_WINES;
+  const inStockWines = sourceWines.filter((w) => w.stock > 0);
+  const totalBottles = inStockWines.reduce((sum, w) => sum + w.stock, 0);
 
-  const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
-  const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-  const fontSerifBold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
+  const dateLocale =
+    lang === "nl"
+      ? "nl-BE"
+      : lang === "en"
+        ? "en-GB"
+        : lang === "de"
+          ? "de-DE"
+          : "fr-BE";
+  const dateStr = new Intl.DateTimeFormat(dateLocale).format(new Date());
+
+  const pdfDoc = await PDFDocument.create();
+  pdfDoc.setTitle(`${biz.brandName} - ${c.docTitle}`);
+  pdfDoc.setAuthor(`${biz.brandName} (${biz.city}, ${biz.country})`);
+  pdfDoc.setSubject(`Official ${biz.brandName} Cellar Portfolio`);
+
+  const [fontRegular, fontBold, fontSerifBold, embeddedImages] = await Promise.all([
+    pdfDoc.embedFont(StandardFonts.Helvetica),
+    pdfDoc.embedFont(StandardFonts.HelveticaBold),
+    pdfDoc.embedFont(StandardFonts.TimesRomanBold),
+    loadEmbeddedWineImages(pdfDoc, inStockWines),
+  ]);
 
   const burgundy = rgb(0.369, 0.09, 0.141); // #5E1724
   const wineDeep = rgb(0.239, 0.055, 0.09); // #3D0E17
   const gold = rgb(0.784, 0.635, 0.325); // #C8A253
   const goldDark = rgb(0.471, 0.341, 0.098); // #785719
+  const goldSoftBg = rgb(0.984, 0.961, 0.902); // #FBF5E6
   const cream = rgb(0.98, 0.965, 0.941); // #FAF6F0
-  const regionBg = rgb(0.961, 0.937, 0.894); // #F5EFE4
+  const photoBackdrop = rgb(0.961, 0.941, 0.91); // #F5F0E8
   const ink = rgb(0.098, 0.051, 0.063); // #190D10
-  const muted = rgb(0.38, 0.32, 0.33);
-  const border = rgb(0.88, 0.84, 0.80);
-  const zebra = rgb(0.988, 0.982, 0.974);
+  const muted = rgb(0.42, 0.36, 0.37);
+  const border = rgb(0.89, 0.855, 0.81);
+  const divider = rgb(0.925, 0.90, 0.865);
   const white = rgb(1, 1, 1);
 
   const colorDotMap: Record<WineColor, ReturnType<typeof rgb>> = {
-    rouge: rgb(0.369, 0.09, 0.141),
-    blanc: rgb(0.83, 0.67, 0.28),
+    rouge: rgb(0.42, 0.10, 0.16),
+    blanc: rgb(0.82, 0.66, 0.27),
     bulles: rgb(0.89, 0.76, 0.42),
     liquoreux: rgb(0.72, 0.42, 0.11),
   };
 
   const [pageW, pageH] = PageSizes.A4;
-  const marginX = 36;
-  const contentW = pageW - marginX * 2; // 523pt
-
-  // Column x offsets (total = 523pt)
-  const colDotX = marginX + 7;
-  const colCuveeX = marginX + 14;
-  const colCuveeW = 202;
-  const colAppX = colCuveeX + colCuveeW + 6;
-  const colAppW = 104;
-  const colVintageX = colAppX + colAppW + 6;
-  const colVintageW = 62;
-  const colStockRight = colVintageX + colVintageW + 30;
-  const colExclRight = colStockRight + 50;
-  const colInclRight = marginX + contentW - 5;
-
-  const inStockWines = WEVINO_WINES.filter((w) => w.stock > 0);
-  const totalBottles = inStockWines.reduce((sum, w) => sum + w.stock, 0);
-  const dateStr = new Intl.DateTimeFormat("fr-BE").format(new Date());
+  const marginX = 34;
+  const contentW = pageW - marginX * 2; // 527.28pt
+  const bottomLimit = 40;
 
   // Group in-stock wines by WineRegion order
   const grouped: { region: string; wines: WineEntry[] }[] = [];
@@ -253,7 +383,7 @@ export async function generateWineListPdf(
   let page = pdfDoc.addPage([pageW, pageH]);
 
   const drawRight = (
-    targetPage: typeof page,
+    targetPage: PDFPage,
     text: string,
     rightX: number,
     posY: number,
@@ -266,8 +396,12 @@ export async function generateWineListPdf(
     targetPage.drawText(safe, { x: rightX - w, y: posY, font, size, color });
   };
 
-  /** Draws the WeVino circular wine-glass crest in crisp PDF vectors. */
-  const drawWeVinoCrest = (targetPage: typeof page, centerX: number, centerY: number, scale = 0.72) => {
+  const drawWeVinoCrest = (
+    targetPage: PDFPage,
+    centerX: number,
+    centerY: number,
+    scale = 0.72
+  ) => {
     targetPage.drawCircle({
       x: centerX,
       y: centerY,
@@ -286,17 +420,14 @@ export async function generateWineListPdf(
     });
     const svgOriginX = centerX - 24 * scale;
     const svgOriginY = centerY + 24 * scale;
-    // Ruby wine inside chalice
     targetPage.drawSvgPath(
       "M17.8 19.2C20.2 18.1 23.2 18.1 24 18.9C24.8 19.7 27.8 19.7 30.2 18.9C29.7 23.1 27.4 25.8 24 26.8C20.6 25.8 18.3 23.1 17.8 19.2Z",
       { x: svgOriginX, y: svgOriginY, scale, color: burgundy }
     );
-    // Chalice outline
     targetPage.drawSvgPath(
       "M17.4 11.2H30.6C31.1 18.4 29.2 24.7 24 27C18.8 24.7 16.9 18.4 17.4 11.2Z",
       { x: svgOriginX, y: svgOriginY, scale, borderColor: ink, borderWidth: 1.4 * scale }
     );
-    // Stem + Foot + Gold collar
     targetPage.drawSvgPath("M24 27V36.2 M17.8 36.4H30.2", {
       x: svgOriginX,
       y: svgOriginY,
@@ -312,8 +443,7 @@ export async function generateWineListPdf(
     });
   };
 
-  /** Draws WEV[WineGlass]NO editorial logo lockup with LIEDEKERKE · EST. 2007 subtitle. */
-  const drawWeVinoWordmark = (targetPage: typeof page, x: number, baselineY: number) => {
+  const drawWeVinoWordmark = (targetPage: PDFPage, x: number, baselineY: number) => {
     const wordSize = 21;
     targetPage.drawText("WEV", {
       x,
@@ -357,14 +487,13 @@ export async function generateWineListPdf(
       color: ink,
     });
 
-    // Gold dash + subtitle
     targetPage.drawLine({
       start: { x, y: baselineY - 7 },
       end: { x: x + 12, y: baselineY - 7 },
       thickness: 0.9,
       color: gold,
     });
-    targetPage.drawText(sanitizeAscii(c.subtitle), {
+    targetPage.drawText(dynamicSubtitle, {
       x: x + 16,
       y: baselineY - 9.5,
       font: fontBold,
@@ -373,64 +502,89 @@ export async function generateWineListPdf(
     });
   };
 
-  const drawColumnHeader = (posY: number) => {
-    page.drawRectangle({
-      x: marginX,
-      y: posY - 4,
-      width: contentW,
-      height: 18,
-      color: burgundy,
+  /** Draws a minimal vector wine bottle when a product has no dedicated photo yet. */
+  const drawBottleSilhouette = (
+    targetPage: PDFPage,
+    boxX: number,
+    boxY: number,
+    boxW: number,
+    boxH: number,
+    accentColor: ReturnType<typeof rgb>
+  ) => {
+    const cx = boxX + boxW / 2;
+    const bodyW = 17;
+    const bodyH = 38;
+    const bodyX = cx - bodyW / 2;
+    const bodyY = boxY + 12;
+
+    // Subtle bottle body + shoulder + neck
+    targetPage.drawRectangle({
+      x: bodyX,
+      y: bodyY,
+      width: bodyW,
+      height: bodyH,
+      color: wineDeep,
     });
-    const textY = posY + 1.5;
-    const goldHeader = rgb(0.95, 0.85, 0.58);
-    page.drawText(sanitizeAscii(c.cuveeCol), { x: colCuveeX, y: textY, font: fontBold, size: 8, color: white });
-    page.drawText(sanitizeAscii(c.appellationCol), { x: colAppX, y: textY, font: fontBold, size: 8, color: white });
-    page.drawText(sanitizeAscii(c.vintageCol), { x: colVintageX, y: textY, font: fontBold, size: 8, color: white });
-    drawRight(page, c.stockCol, colStockRight, textY, fontBold, 8, white);
-    drawRight(
-      page,
-      `${c.exclCol} (EUR)`,
-      colExclRight,
-      textY,
-      fontBold,
-      8,
-      vatHighlight === "excl" ? goldHeader : white
-    );
-    drawRight(
-      page,
-      `${c.inclCol} (EUR)`,
-      colInclRight,
-      textY,
-      fontBold,
-      8,
-      vatHighlight === "incl" ? goldHeader : white
-    );
-    return posY - 18;
+    targetPage.drawEllipse({
+      x: cx,
+      y: bodyY + bodyH,
+      xScale: bodyW / 2,
+      yScale: 7,
+      color: wineDeep,
+    });
+    targetPage.drawRectangle({
+      x: cx - 3.2,
+      y: bodyY + bodyH + 4,
+      width: 6.4,
+      height: 15,
+      color: wineDeep,
+    });
+    targetPage.drawRectangle({
+      x: cx - 3.4,
+      y: bodyY + bodyH + 14,
+      width: 6.8,
+      height: 5.5,
+      color: accentColor,
+    });
+    // Minimal cream label
+    targetPage.drawRectangle({
+      x: bodyX + 2,
+      y: bodyY + 11,
+      width: bodyW - 4,
+      height: 16,
+      color: cream,
+      borderColor: gold,
+      borderWidth: 0.5,
+    });
   };
 
   // --- Page 1 Luxury Masthead ---
-  page.drawRectangle({ x: 0, y: pageH - 92, width: pageW, height: 92, color: cream });
-  page.drawRectangle({ x: 0, y: pageH - 8, width: pageW, height: 8, color: burgundy });
-  page.drawRectangle({ x: 0, y: pageH - 10, width: pageW, height: 2, color: gold });
-  page.drawLine({ start: { x: 0, y: pageH - 92 }, end: { x: pageW, y: pageH - 92 }, thickness: 0.75, color: border });
+  page.drawRectangle({ x: 0, y: pageH - 86, width: pageW, height: 86, color: cream });
+  page.drawRectangle({ x: 0, y: pageH - 6, width: pageW, height: 6, color: burgundy });
+  page.drawRectangle({ x: 0, y: pageH - 7.8, width: pageW, height: 1.8, color: gold });
+  page.drawLine({
+    start: { x: 0, y: pageH - 86 },
+    end: { x: pageW, y: pageH - 86 },
+    thickness: 0.6,
+    color: border,
+  });
 
-  drawWeVinoCrest(page, marginX + 18, pageH - 44, 0.74);
-  drawWeVinoWordmark(page, marginX + 44, pageH - 46);
+  drawWeVinoCrest(page, marginX + 18, pageH - 41, 0.72);
+  drawWeVinoWordmark(page, marginX + 44, pageH - 43);
 
-  // Right masthead metadata
-  drawRight(page, c.docTitle, pageW - marginX, pageH - 34, fontSerifBold, 13.5, burgundy);
+  drawRight(page, c.docTitle, pageW - marginX, pageH - 31, fontSerifBold, 14, burgundy);
   drawRight(
     page,
-    `${inStockWines.length} ${c.cuveesWord}  -  ${totalBottles} ${c.bottlesWord}  -  ${dateStr}`,
+    `${inStockWines.length} ${c.cuveesWord}  ·  ${totalBottles} ${c.bottlesWord}  ·  ${dateStr}`,
     pageW - marginX,
-    pageH - 49,
+    pageH - 46,
     fontBold,
     8,
     ink
   );
-  drawRight(page, c.contactLine, pageW - marginX, pageH - 63, fontRegular, 7.5, muted);
+  drawRight(page, dynamicContactLine, pageW - marginX, pageH - 60, fontRegular, 7.3, muted);
 
-  const bceNum = process.env.NEXT_PUBLIC_WEVINO_BCE?.trim();
+  const bceNum = (biz.bceNumber || process.env.NEXT_PUBLIC_WEVINO_BCE || "").trim();
   if (bceNum) {
     const bcePrefix =
       lang === "nl"
@@ -440,16 +594,15 @@ export async function generateWineListPdf(
           : lang === "de"
             ? "ZDU / KBO"
             : "BCE / KBO";
-    drawRight(page, `${bcePrefix} : ${bceNum}`, pageW - marginX, pageH - 75, fontBold, 7.5, burgundy);
+    drawRight(page, `${bcePrefix} : ${bceNum}`, pageW - marginX, pageH - 72, fontBold, 7.2, burgundy);
   }
 
-  // --- Executive Conditions & Shipping Strip (2 structured boxes) ---
-  let y = pageH - 104;
-  const boxGap = 10;
+  // --- Compact Executive Strip (2 structured minimal panels) ---
+  let y = pageH - 96;
+  const boxGap = 12;
   const boxW = (contentW - boxGap) / 2;
-  const boxH = 44;
+  const boxH = 40;
 
-  // Box 1: Ordering & B2B
   page.drawRectangle({
     x: marginX,
     y: y - boxH,
@@ -457,32 +610,31 @@ export async function generateWineListPdf(
     height: boxH,
     color: white,
     borderColor: border,
-    borderWidth: 0.6,
+    borderWidth: 0.55,
   });
-  page.drawRectangle({ x: marginX, y: y - boxH, width: 3, height: boxH, color: burgundy });
+  page.drawRectangle({ x: marginX, y: y - boxH, width: 2.5, height: boxH, color: burgundy });
   page.drawText(sanitizeAscii(c.ordersLabel), {
-    x: marginX + 10,
-    y: y - 13,
+    x: marginX + 9,
+    y: y - 12,
     font: fontBold,
-    size: 7,
+    size: 6.8,
     color: goldDark,
   });
-  page.drawText(truncateToWidth(c.ordersLine, fontRegular, 7.2, boxW - 16), {
-    x: marginX + 10,
-    y: y - 25,
+  page.drawText(truncateToWidth(c.ordersLine, fontRegular, 7, boxW - 15), {
+    x: marginX + 9,
+    y: y - 23,
     font: fontRegular,
-    size: 7.2,
+    size: 7,
     color: ink,
   });
   page.drawText(sanitizeAscii(c.logisticsPickup), {
-    x: marginX + 10,
-    y: y - 36,
+    x: marginX + 9,
+    y: y - 34,
     font: fontBold,
-    size: 7.2,
+    size: 7,
     color: burgundy,
   });
 
-  // Box 2: Live DPD Logistics & Free Shipping Threshold
   const box2X = marginX + boxW + boxGap;
   page.drawRectangle({
     x: box2X,
@@ -491,36 +643,36 @@ export async function generateWineListPdf(
     height: boxH,
     color: white,
     borderColor: border,
-    borderWidth: 0.6,
+    borderWidth: 0.55,
   });
-  page.drawRectangle({ x: box2X, y: y - boxH, width: 3, height: boxH, color: gold });
+  page.drawRectangle({ x: box2X, y: y - boxH, width: 2.5, height: boxH, color: gold });
   page.drawText(sanitizeAscii(c.logisticsLabel), {
-    x: box2X + 10,
-    y: y - 13,
+    x: box2X + 9,
+    y: y - 12,
     font: fontBold,
-    size: 7,
+    size: 6.8,
     color: goldDark,
   });
-  page.drawText(truncateToWidth(c.logisticsRates(meta.ratesEur), fontRegular, 7.2, boxW - 16), {
-    x: box2X + 10,
-    y: y - 25,
+  page.drawText(truncateToWidth(c.logisticsRates(meta.ratesEur), fontRegular, 7, boxW - 15), {
+    x: box2X + 9,
+    y: y - 23,
     font: fontRegular,
-    size: 7.2,
+    size: 7,
     color: ink,
   });
   const freeText =
     meta.freeShippingEnabled && meta.freeShippingThresholdEur > 0
       ? c.logisticsFree(meta.freeShippingThresholdEur)
       : c.logisticsPickup;
-  page.drawText(truncateToWidth(freeText, fontBold, 7.2, boxW - 16), {
-    x: box2X + 10,
-    y: y - 36,
+  page.drawText(truncateToWidth(freeText, fontBold, 7, boxW - 15), {
+    x: box2X + 9,
+    y: y - 34,
     font: fontBold,
-    size: 7.2,
+    size: 7,
     color: rgb(0.09, 0.42, 0.29),
   });
 
-  // --- Compact Color Legend above Table ---
+  // --- Clean Legend Bar ---
   y -= boxH + 14;
   let legX = marginX;
   const legendItems: { color?: ReturnType<typeof rgb>; label: string }[] = [
@@ -528,11 +680,11 @@ export async function generateWineListPdf(
     { color: colorDotMap.blanc, label: c.legend.blanc },
     { color: colorDotMap.bulles, label: c.legend.bulles },
     { color: colorDotMap.liquoreux, label: c.legend.liquoreux },
-    { label: c.legend.rare },
+    { label: `* ${c.legend.rare}` },
   ];
   for (const item of legendItems) {
     if (item.color) {
-      page.drawCircle({ x: legX + 3, y: y + 2.5, size: 2.8, color: item.color });
+      page.drawCircle({ x: legX + 3, y: y + 2.5, size: 2.7, color: item.color });
       legX += 9;
     }
     const labelSafe = sanitizeAscii(item.label);
@@ -546,126 +698,280 @@ export async function generateWineListPdf(
     legX += fontRegular.widthOfTextAtSize(labelSafe, 7) + 14;
   }
 
-  y -= 16;
-  y = drawColumnHeader(y);
+  y -= 10;
 
   const ensureSpace = (needed: number) => {
-    if (y - needed >= 42) return;
+    if (y - needed >= bottomLimit) return;
     page = pdfDoc.addPage([pageW, pageH]);
-    // Compact continuation header bar on subsequent pages
-    page.drawRectangle({ x: 0, y: pageH - 6, width: pageW, height: 6, color: burgundy });
-    page.drawRectangle({ x: 0, y: pageH - 8, width: pageW, height: 2, color: gold });
-    page.drawText("WEVINO", { x: marginX, y: pageH - 25, font: fontSerifBold, size: 11, color: burgundy });
-    drawRight(page, `${c.docTitle} - www.wevino.be`, pageW - marginX, pageH - 24, fontRegular, 7.5, muted);
+    page.drawRectangle({ x: 0, y: pageH - 4, width: pageW, height: 4, color: burgundy });
+    page.drawRectangle({ x: 0, y: pageH - 5.5, width: pageW, height: 1.5, color: gold });
+    page.drawText(sanitizeAscii(biz.brandName), {
+      x: marginX,
+      y: pageH - 23,
+      font: fontSerifBold,
+      size: 10.5,
+      color: burgundy,
+    });
+    drawRight(
+      page,
+      sanitizeAscii(`${c.docTitle}  -  ${displayDomain}`),
+      pageW - marginX,
+      pageH - 22,
+      fontRegular,
+      7.2,
+      muted
+    );
+    page.drawLine({
+      start: { x: marginX, y: pageH - 30 },
+      end: { x: pageW - marginX, y: pageH - 30 },
+      thickness: 0.45,
+      color: border,
+    });
     y = pageH - 42;
-    y = drawColumnHeader(y);
+  };
+
+  // --- Modern 2-Column Editorial Card Grid ---
+  const colGap = 13;
+  const cardW = (contentW - colGap) / 2; // ~257pt
+  const cardH = 88;
+  const rowGap = 9;
+
+  const drawWineCard = (wine: WineEntry, cardX: number, cardTopY: number) => {
+    const cardBottomY = cardTopY - cardH;
+
+    // Card Surface
+    page.drawRectangle({
+      x: cardX,
+      y: cardBottomY,
+      width: cardW,
+      height: cardH,
+      color: white,
+      borderColor: border,
+      borderWidth: 0.55,
+    });
+
+    // Bottle Photo Frame (Exact 3:4 proportion on left)
+    const photoPad = 5;
+    const photoW = 58;
+    const photoH = 78;
+    const photoX = cardX + photoPad;
+    const photoY = cardBottomY + photoPad;
+
+    page.drawRectangle({
+      x: photoX,
+      y: photoY,
+      width: photoW,
+      height: photoH,
+      color: photoBackdrop,
+      borderColor: divider,
+      borderWidth: 0.4,
+    });
+
+    const embeddedImg = wine.image ? embeddedImages.get(wine.image) : null;
+    if (embeddedImg) {
+      const scaled = embeddedImg.scaleToFit(photoW, photoH);
+      const imgX = photoX + (photoW - scaled.width) / 2;
+      const imgY = photoY + (photoH - scaled.height) / 2;
+      page.drawImage(embeddedImg, {
+        x: imgX,
+        y: imgY,
+        width: scaled.width,
+        height: scaled.height,
+      });
+    } else {
+      drawBottleSilhouette(
+        page,
+        photoX,
+        photoY,
+        photoW,
+        photoH,
+        colorDotMap[wine.color] || burgundy
+      );
+    }
+
+    // Right Column Metadata
+    const textX = photoX + photoW + 10;
+    const textRight = cardX + cardW - 9;
+    const textW = textRight - textX;
+    const accentColor = colorDotMap[wine.color] || burgundy;
+
+    // Top Micro Header: Color Dot + Appellation / Vintage / Format + Rare Badge
+    const topMetaY = cardTopY - 14;
+    page.drawCircle({ x: textX + 2.5, y: topMetaY + 2.2, size: 2.3, color: accentColor });
+
+    let metaRightLimit = textW - 8;
+    if (wine.isRare) {
+      const badgeText = sanitizeAscii(c.rareTag);
+      const badgeW = fontBold.widthOfTextAtSize(badgeText, 5.4) + 8;
+      const badgeX = textRight - badgeW;
+      page.drawRectangle({
+        x: badgeX,
+        y: topMetaY - 1.5,
+        width: badgeW,
+        height: 10,
+        color: goldSoftBg,
+        borderColor: gold,
+        borderWidth: 0.45,
+      });
+      page.drawText(badgeText, {
+        x: badgeX + 4,
+        y: topMetaY + 1.5,
+        font: fontBold,
+        size: 5.4,
+        color: goldDark,
+      });
+      metaRightLimit -= badgeW + 5;
+    }
+
+    const isMagnum =
+      /1[.,]5|150|magnum/i.test(wine.format || "") || /magnum/i.test(wine.name);
+    const fmtShort = isMagnum ? c.magnumShort : "75CL";
+    const eyebrowText = `${wine.appellation.toUpperCase()} - ${String(wine.vintage)} - ${fmtShort}`;
+    page.drawText(truncateToWidth(eyebrowText, fontBold, 6.2, metaRightLimit), {
+      x: textX + 8,
+      y: topMetaY,
+      font: fontBold,
+      size: 6.2,
+      color: muted,
+    });
+
+    // Wine Name (up to 2 crisp wrapped lines)
+    const titleLines = wrapTextLines(wine.name, fontBold, 8.7, textW, 2);
+    const titleStartY = cardTopY - 27;
+    titleLines.forEach((line, lineIdx) => {
+      page.drawText(line, {
+        x: textX,
+        y: titleStartY - lineIdx * 10.5,
+        font: fontBold,
+        size: 8.7,
+        color: wine.isRare ? wineDeep : ink,
+      });
+    });
+
+    // Grapes + Stock Subline (keep stock count always visible, never truncated)
+    const subY = cardBottomY + 30;
+    const stockPart = `  |  ${sanitizeAscii(`${wine.stock} ${c.inStockUnit}`)}`;
+    const stockPartW = fontRegular.widthOfTextAtSize(stockPart, 6.6);
+    const maxGrapeW = Math.max(40, textW - stockPartW);
+    const grapePart = truncateToWidth(wine.grapes, fontRegular, 6.6, maxGrapeW);
+    page.drawText(`${grapePart}${stockPart}`, {
+      x: textX,
+      y: subY,
+      font: fontRegular,
+      size: 6.6,
+      color: muted,
+    });
+
+    // Bottom Divider + Clean Dual Pricing Bar
+    page.drawLine({
+      start: { x: textX, y: cardBottomY + 23 },
+      end: { x: textRight, y: cardBottomY + 23 },
+      thickness: 0.4,
+      color: divider,
+    });
+
+    const priceY = cardBottomY + 9;
+    const primaryAmount =
+      vatHighlight === "excl"
+        ? formatEurCompact(wine.priceExclVat)
+        : formatEurCompact(wine.priceInclVat);
+    const primaryTag = vatHighlight === "excl" ? c.exclShort : c.inclShort;
+    const secondaryAmount =
+      vatHighlight === "excl"
+        ? formatEurCompact(wine.priceInclVat)
+        : formatEurCompact(wine.priceExclVat);
+    const secondaryTag = vatHighlight === "excl" ? c.inclShort : c.exclShort;
+
+    const primaryStr = sanitizeAscii(`EUR ${primaryAmount}`);
+    page.drawText(primaryStr, {
+      x: textX,
+      y: priceY,
+      font: fontBold,
+      size: 9.8,
+      color: burgundy,
+    });
+    const pw = fontBold.widthOfTextAtSize(primaryStr, 9.8);
+    page.drawText(sanitizeAscii(primaryTag), {
+      x: textX + pw + 3.5,
+      y: priceY + 0.5,
+      font: fontBold,
+      size: 6,
+      color: goldDark,
+    });
+
+    drawRight(
+      page,
+      `${secondaryTag} EUR ${secondaryAmount}`,
+      textRight,
+      priceY + 0.5,
+      fontRegular,
+      6.8,
+      muted
+    );
   };
 
   for (const group of grouped) {
-    ensureSpace(34);
+    // Make sure region header + at least the first row of cards fit together cleanly
+    ensureSpace(26 + cardH);
 
-    // Region Banner Row
+    // Editorial Region Section Heading
     y -= 6;
+    const headerH = 20;
     page.drawRectangle({
       x: marginX,
-      y: y - 3,
+      y: y - headerH,
       width: contentW,
-      height: 16,
-      color: regionBg,
+      height: headerH,
+      color: cream,
+    });
+    page.drawRectangle({
+      x: marginX,
+      y: y - headerH,
+      width: 3,
+      height: headerH,
+      color: burgundy,
     });
     page.drawLine({
-      start: { x: marginX, y: y - 3 },
-      end: { x: marginX + contentW, y: y - 3 },
-      thickness: 0.9,
+      start: { x: marginX, y: y - headerH },
+      end: { x: marginX + contentW, y: y - headerH },
+      thickness: 0.7,
       color: gold,
     });
     page.drawText(sanitizeAscii(group.region.toUpperCase()), {
-      x: marginX + 5,
-      y: y + 1.5,
-      font: fontBold,
-      size: 8.5,
-      color: burgundy,
+      x: marginX + 10,
+      y: y - 13.5,
+      font: fontSerifBold,
+      size: 10.5,
+      color: ink,
     });
-    drawRight(page, `${group.wines.length}`, colInclRight, y + 1.5, fontBold, 7.5, goldDark);
-    y -= 16;
+    drawRight(
+      page,
+      `${group.wines.length} ${c.cuveesWord}`,
+      marginX + contentW - 8,
+      y - 13,
+      fontBold,
+      7.2,
+      goldDark
+    );
 
-    group.wines.forEach((wine, idx) => {
-      ensureSpace(15);
+    y -= headerH + 8;
 
-      if (idx % 2 === 1) {
-        page.drawRectangle({
-          x: marginX,
-          y: y - 3,
-          width: contentW,
-          height: 14,
-          color: zebra,
-        });
+    // Render wines 2-per-row
+    for (let i = 0; i < group.wines.length; i += 2) {
+      ensureSpace(cardH + rowGap);
+
+      const leftWine = group.wines[i];
+      drawWineCard(leftWine, marginX, y);
+
+      const rightWine = group.wines[i + 1];
+      if (rightWine) {
+        drawWineCard(rightWine, marginX + cardW + colGap, y);
       }
 
-      const rowY = y + 1;
-      const fmtShort = wine.format === "1.5 L" ? c.magnumShort : "75cl";
-      const vintageFmt = `${String(wine.vintage)} - ${fmtShort}`;
-      const displayName = wine.isRare ? `${wine.name} *` : wine.name;
+      y -= cardH + rowGap;
+    }
 
-      // Subtle color indicator dot
-      page.drawCircle({
-        x: colDotX,
-        y: rowY + 2.5,
-        size: 2.3,
-        color: colorDotMap[wine.color] || burgundy,
-      });
-
-      page.drawText(truncateToWidth(displayName, fontBold, 8, colCuveeW), {
-        x: colCuveeX,
-        y: rowY,
-        font: fontBold,
-        size: 8,
-        color: wine.isRare ? wineDeep : ink,
-      });
-      page.drawText(truncateToWidth(wine.appellation, fontRegular, 7.5, colAppW), {
-        x: colAppX,
-        y: rowY,
-        font: fontRegular,
-        size: 7.5,
-        color: muted,
-      });
-      page.drawText(truncateToWidth(vintageFmt, fontRegular, 7.5, colVintageW), {
-        x: colVintageX,
-        y: rowY,
-        font: fontRegular,
-        size: 7.5,
-        color: muted,
-      });
-
-      drawRight(page, String(wine.stock), colStockRight, rowY, fontRegular, 7.5, muted);
-      drawRight(
-        page,
-        formatEurCompact(wine.priceExclVat),
-        colExclRight,
-        rowY,
-        vatHighlight === "excl" ? fontBold : fontRegular,
-        8,
-        vatHighlight === "excl" ? burgundy : muted
-      );
-      drawRight(
-        page,
-        formatEurCompact(wine.priceInclVat),
-        colInclRight,
-        rowY,
-        vatHighlight === "incl" ? fontBold : fontRegular,
-        8,
-        vatHighlight === "incl" ? burgundy : muted
-      );
-
-      page.drawLine({
-        start: { x: marginX, y: y - 3 },
-        end: { x: marginX + contentW, y: y - 3 },
-        thickness: 0.28,
-        color: border,
-      });
-
-      y -= 14;
-    });
+    y -= 4;
   }
 
   // Legal + Page Numbers Footer on Every Page
@@ -675,10 +981,10 @@ export async function generateWineListPdf(
     p.drawLine({
       start: { x: marginX, y: 28 },
       end: { x: marginX + contentW, y: 28 },
-      thickness: 0.6,
+      thickness: 0.55,
       color: border,
     });
-    p.drawText(truncateToWidth(c.footerLeft, fontRegular, 6.8, contentW - 60), {
+    p.drawText(truncateToWidth(dynamicFooterLeft, fontRegular, 6.8, contentW - 60), {
       x: marginX,
       y: 17,
       font: fontRegular,

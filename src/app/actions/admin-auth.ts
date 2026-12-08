@@ -4,86 +4,140 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
 
+function getPrimaryAdminEmail(): string {
+  return (process.env.ADMIN_PRIMARY_EMAIL || "jdeweghe@wevino.be").trim().toLowerCase();
+}
+
+async function isEmailAuthorizedAdmin(rawEmail: string): Promise<boolean> {
+  const email = rawEmail.trim().toLowerCase();
+
+  const { data: adminData, error } = await supabaseAdmin
+    .from('admin_users')
+    .select('id, is_active')
+    .eq('email', email)
+    .maybeSingle();
+
+  if (adminData) {
+    return adminData.is_active !== false;
+  }
+
+  // Allow configured primary owner only during initial DB bootstrap before seeding admin_users
+  if (!error && email === getPrimaryAdminEmail()) {
+    const { count } = await supabaseAdmin
+      .from('admin_users')
+      .select('id', { count: 'exact', head: true });
+    if ((count ?? 0) === 0) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 /**
- * Check if authenticated user is authorized as admin
- * Strictly verifies office@primeratop.ro or authorized database admin
+ * Check if authenticated user is authorized as admin.
+ * Strictly checks active record in Supabase `admin_users` table
+ * (or verified primary bootstrap owner email from env).
  */
 export async function isAdminAuthorized(): Promise<boolean> {
   try {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
 
-    if (!user) {
+    if (!user || !user.email) {
       return false;
     }
 
-    const email = user.email?.toLowerCase();
-    console.log(`[${new Date().toISOString()}] Admin check Email: ${email}`);
-
-    // 🛡️ Single dedicated primary admin account
-    if (email === 'office@primeratop.ro') {
-      return true;
-    }
-
-    // Database check for active admin in admin_users table
-    const { data: adminData } = await supabaseAdmin
-      .from('admin_users')
-      .select('id, is_active')
-      .eq('email', email)
-      .maybeSingle();
-
-    if (adminData && adminData.is_active !== false) {
-      return true;
-    }
-
-    return false;
+    return await isEmailAuthorizedAdmin(user.email);
   } catch (error: any) {
     if (error?.digest === 'DYNAMIC_SERVER_USAGE' || error?.message?.includes('Dynamic server usage')) {
       throw error;
     }
-    console.error('Eroare autorizare admin:', error);
+    console.error('Admin authorization error:', error);
     return false;
   }
 }
 
 /**
- * Update password for office@primeratop.ro directly in Supabase Auth
- * Uses Supabase Admin API - industrial grade bcrypt/argon2 hashing, zero plain text
+ * Authenticate an admin user via Supabase Auth and verify active admin privileges
+ * before allowing navigation into /admin.
+ */
+export async function loginAdmin(
+  email: string,
+  password: string
+): Promise<{ success?: boolean; error?: string }> {
+  const { headers } = await import('next/headers');
+  const { rateLimiters, getClientIpFromHeaders, checkRateLimit } = await import('@/lib/ratelimit');
+  const headersList = await headers();
+  const ip = getClientIpFromHeaders(headersList);
+  const { allowed } = await checkRateLimit(rateLimiters.affiliateLogin, ip, 'adminLogin');
+  if (!allowed) {
+    return { error: "Too many login attempts. Please wait a few minutes before retrying." };
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail || !password) {
+    return { error: "Please enter both your email address and password." };
+  }
+
+  try {
+    const supabase = await createClient();
+    const { data, error: authError } = await supabase.auth.signInWithPassword({
+      email: normalizedEmail,
+      password,
+    });
+
+    if (authError) {
+      if (authError.message.includes("Invalid login credentials")) {
+        return { error: "Invalid email or password." };
+      }
+      return { error: authError.message };
+    }
+
+    if (!data?.session || !data.user?.email) {
+      return { error: "Unable to establish an authenticated session." };
+    }
+
+    const authorized = await isEmailAuthorizedAdmin(data.user.email);
+    if (!authorized) {
+      await supabase.auth.signOut();
+      return { error: "This account is not authorized for the WeVino Admin Console." };
+    }
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Admin login error:", error);
+    return { error: error?.message || "Authentication error." };
+  }
+}
+
+/**
+ * Update password for the currently authenticated admin user in Supabase Auth.
  */
 export async function updateAdminPassword(newPassword: string) {
   const isAuth = await isAdminAuthorized();
-  if (!isAuth) throw new Error("Neautorizat.");
-  
-  if (!newPassword || newPassword.length < 6) {
-    throw new Error("Parola trebuie să conțină cel puțin 6 caractere.");
+  if (!isAuth) throw new Error("Unauthorized.");
+
+  if (!newPassword || newPassword.length < 8) {
+    throw new Error("Password must be at least 8 characters long.");
   }
 
-  const { data: usersData, error: listError } = await supabaseAdmin.auth.admin.listUsers();
-  if (listError) throw new Error("Eroare listare utilizatori: " + listError.message);
-
-  const adminUser = usersData.users.find(u => u.email?.toLowerCase() === 'office@primeratop.ro');
-  
-  if (!adminUser) {
-    const { error: createErr } = await supabaseAdmin.auth.admin.createUser({
-      email: 'office@primeratop.ro',
-      password: newPassword,
-      email_confirm: true,
-      user_metadata: { name: 'Administrator Primera' }
-    });
-    if (createErr) throw new Error(createErr.message);
-  } else {
-    const { error: updateErr } = await supabaseAdmin.auth.admin.updateUserById(adminUser.id, {
-      password: newPassword,
-      email_confirm: true
-    });
-    if (updateErr) throw new Error(updateErr.message);
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user || !user.email) {
+    throw new Error("Session expired.");
   }
 
-  // Update audit timestamp in admin_users table
+  const { error: updateErr } = await supabaseAdmin.auth.admin.updateUserById(user.id, {
+    password: newPassword,
+    email_confirm: true
+  });
+  if (updateErr) throw new Error(updateErr.message);
+
   await supabaseAdmin
     .from('admin_users')
     .update({ updated_at: new Date().toISOString() })
-    .eq('email', 'office@primeratop.ro');
+    .eq('email', user.email.trim().toLowerCase());
 
   return { success: true };
 }

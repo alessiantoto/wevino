@@ -8,7 +8,7 @@ import { headers } from "next/headers";
 export async function subscribeToNewsletter(
   name: string | undefined,
   email: string,
-  locale: "ro" | "en",
+  locale: "fr" | "nl" | "en" | "de" = "fr",
   source: string = "promo-popup",
   skipEmail: boolean = false
 ) {
@@ -17,15 +17,17 @@ export async function subscribeToNewsletter(
     const ip = getClientIpFromHeaders(headersList);
     const { allowed } = await checkRateLimit(rateLimiters.newsletter, ip, 'newsletter');
     if (!allowed) {
-      return { success: false, error: "Prea multe încercări. Te rugăm să aștepți câteva minute." };
+      return { success: false, error: "Too many attempts. Please wait a few minutes." };
     }
 
     const cleanEmail = (email || '').trim().toLowerCase().slice(0, 150);
-    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      return { success: false, error: "Adresă de email invalidă." };
+    if (!cleanEmail || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(cleanEmail)) {
+      return { success: false, error: "Invalid email address." };
     }
 
-    const displayName = (name?.trim() || 'Primera Top').slice(0, 80);
+    const validLocale = (['fr', 'nl', 'en', 'de'].includes(locale) ? locale : 'fr') as "fr" | "nl" | "en" | "de";
+    const safeSource = String(source || 'promo-popup').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'promo-popup';
+    const displayName = (name?.trim() || 'WeVino').slice(0, 80);
     console.log(`📩 [NEWSLETTER] New subscription attempt from ${source}: ${cleanEmail} (${displayName})`);
 
     let dbSuccess = false;
@@ -38,10 +40,10 @@ export async function subscribeToNewsletter(
         .eq("email", cleanEmail)
         .maybeSingle();
 
-      let finalSource = source;
+      let finalSource = safeSource;
       if (existing && existing.source) {
         const sources = new Set(existing.source.split(',').map((s: string) => s.trim()));
-        sources.add(source);
+        sources.add(safeSource);
         finalSource = Array.from(sources).join(', ');
       }
 
@@ -51,7 +53,7 @@ export async function subscribeToNewsletter(
           { 
             email: cleanEmail, 
             full_name: displayName, 
-            locale, 
+            locale: validLocale, 
             source: finalSource,
             is_active: true,
             subscribed_at: new Date().toISOString()
@@ -81,7 +83,7 @@ export async function subscribeToNewsletter(
         await supabaseAdmin.from('contact_messages').insert({
           name: displayName,
           email: cleanEmail,
-          message: `[Abonat Newsletter / Discount 5%] Sursa: ${source}, Limba: ${locale}`,
+          message: `[Newsletter Subscriber] Source: ${safeSource}, Language: ${validLocale}`,
           status: 'unread'
         });
         console.log("✅ [NEWSLETTER ACTION] Saved subscriber lead to contact_messages as fallback.");
@@ -94,7 +96,7 @@ export async function subscribeToNewsletter(
     if (!skipEmail) {
       console.log("📧 [NEWSLETTER ACTION] Triggering welcome email...");
       try {
-        await sendWelcomeEmail(cleanEmail, displayName, locale);
+        await sendWelcomeEmail(cleanEmail, displayName, validLocale);
         console.log("✅ [NEWSLETTER ACTION] Welcome email sent successfully.");
       } catch (emailErr: any) {
         console.error("⚠️ [NEWSLETTER ACTION] Email sending error:", emailErr);
@@ -108,8 +110,8 @@ export async function subscribeToNewsletter(
       .eq('key', 'popup_config')
       .maybeSingle();
 
-    const couponCode = popupSetting?.value?.coupon_code || 'PRIMERA5';
-    const pdfUrl = popupSetting?.value?.pdf_url || '/guides/ghid-uleiuri-primera.pdf';
+    const couponCode = popupSetting?.value?.coupon_code || '';
+    const pdfUrl = popupSetting?.value?.pdf_url || '/api/wine-list';
 
     return { 
       success: true,
@@ -119,34 +121,5 @@ export async function subscribeToNewsletter(
   } catch (error: any) {
     console.error("❌ [NEWSLETTER ACTION] Failed:", error.message || error);
     return { success: false, error: error.message || "Something went wrong. Please try again." };
-  }
-}
-
-export async function unsubscribeFromNewsletter(email: string) {
-  try {
-    const cleanEmail = email.toLowerCase().trim();
-
-    const { error: dbError } = await supabaseAdmin
-      .from("subscribers")
-      .update({ is_active: false })
-      .eq("email", cleanEmail);
-
-    if (dbError) {
-      console.error("❌ [NEWSLETTER ACTION] Unsubscribe Error (subscribers):", dbError);
-    }
-
-    // Add to global blocklist for absolute certainty
-    const { error: blockError } = await supabaseAdmin
-      .from("unsubscribed_emails")
-      .upsert({ email: cleanEmail, created_at: new Date().toISOString() }, { onConflict: "email" });
-
-    if (blockError) {
-      console.error("❌ [NEWSLETTER ACTION] Unsubscribe Error (blocklist):", blockError);
-      return { success: false, error: "Eroare la adăugarea în lista de excluderi." };
-    }
-    
-    return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message || "Eroare necunoscută." };
   }
 }

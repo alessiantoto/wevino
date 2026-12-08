@@ -317,8 +317,8 @@ export function getRegionBySlug(slug: string): RegionMeta | undefined {
   return REGIONS_META[region];
 }
 
-export function getRegionStats(region: WineRegion): RegionStats {
-  const wines = WEVINO_WINES.filter((w) => w.region === region);
+export function getRegionStats(region: WineRegion, sourceWines: WineEntry[] = WEVINO_WINES): RegionStats {
+  const wines = sourceWines.filter((w) => w.region === region);
   const totalCuvees = wines.length;
   const totalBottles = wines.reduce((sum, w) => sum + w.stock, 0);
 

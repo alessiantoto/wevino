@@ -15,11 +15,11 @@ import { CURRENCY_SYMBOLS } from "@/utils/currency";
 export function ProductPrice({ price, originalPrice, className }: ProductPriceProps) {
   const { currency } = useRegionStore();
 
-  const numericPrice = getProductPrice(price, "RON");
-  const numericOriginalPrice = originalPrice ? getProductPrice(originalPrice, "RON") : 0;
+  const numericPrice = getProductPrice(price, "EUR");
+  const numericOriginalPrice = originalPrice ? getProductPrice(originalPrice, "EUR") : 0;
   
-  const symbol = "\u00A0Lei";
-  const isSuffix = true;
+  const symbol = "€";
+  const isSuffix = false;
 
   const formatValue = (val: number) => {
     return new Intl.NumberFormat('en-US', {
@@ -66,7 +66,7 @@ export function ProductPrice({ price, originalPrice, className }: ProductPricePr
       {numericOriginalPrice > numericPrice && (
         <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-2 ml-1">
           {Math.round(((numericOriginalPrice - numericPrice) / numericOriginalPrice) * 100) > 0 ? (
-            <>Economisești <span className="text-green-600">{formatValue(savings)} {symbol}</span></>
+            <>Save <span className="text-green-600">{symbol} {formatValue(savings)}</span></>
           ) : null}
         </p>
       )}

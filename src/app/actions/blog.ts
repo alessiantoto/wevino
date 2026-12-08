@@ -19,10 +19,10 @@ function mapRowToBlogPost(row: any): BlogPost {
     title: row.title || '',
     excerpt: row.excerpt || '',
     content: row.content || '',
-    date: row.created_at ? new Date(row.created_at).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' }) : (row.date || ''),
+    date: row.created_at ? new Date(row.created_at).toLocaleDateString('fr-BE', { day: 'numeric', month: 'long', year: 'numeric' }) : (row.date || ''),
     rawDate: row.rawDate || (row.created_at ? new Date(row.created_at).toISOString().split('T')[0] : '2026-09-01'),
-    author: row.author || 'Primera Top',
-    image: row.image || '/images/recenzii/recenzie_ulei_masline.webp',
+    author: row.author || 'Jurgen De Weghe',
+    image: row.image || '/images/wine/hero-cellar.jpg',
     readTime: row.read_time || row.readTime || '5 min',
     category: row.category || 'General',
     views: Number(row.views) || 2100
@@ -40,19 +40,17 @@ export async function getBlogArticlesServer(): Promise<BlogPost[]> {
 }
 
 /**
- * Citire necache-uită (direct din DB) — folosită DOAR de admin și de salvare/ștergere,
- * unde o listă veche ar putea suprascrie modificări recente în store_settings.
+ * Uncached direct DB read — used ONLY in admin and during save/delete
+ * so stale cache never overwrites recent store_settings changes.
  */
 export async function getBlogArticlesFreshServer(): Promise<BlogPost[]> {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
   return fetchBlogArticlesFromDb();
 }
 
 /**
- * Lista articolelor se citește din Data Cache (24h), invalidată la orice salvare/ștergere din admin
- * prin updateTag('blog'). Fără cache, fiecare randare (index blog dinamic, regenerări ISR ale
- * celor 50+ articole) făcea SELECT * cu conținutul integral al tuturor articolelor.
+ * Articles list is cached in Data Cache (24h) and invalidated on admin edits via updateTag('blog').
  */
 const getCachedBlogArticles = unstable_cache(
   async (): Promise<BlogPost[]> => fetchBlogArticlesFromDb(),
@@ -121,13 +119,13 @@ export async function getBlogArticleBySlugServer(slug: string): Promise<BlogPost
 
 /**
  * Save or update a blog article.
- * SEO complet automat: slug transliterat, meta description extrasă din text,
- * timp de citire real, dată de modificare. Writes to 'articles' table if available
+ * Automated SEO: transliterated slug, extracted meta description,
+ * read time calculation, and updated timestamp. Writes to 'articles' table if available
  * and always updates 'store_settings'.
  */
 export async function saveBlogArticleServer(article: Partial<BlogPost> & { title: string }): Promise<{ success: boolean; data?: BlogPost; error?: string }> {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   try {
     const rawContent = article.content || '';
@@ -137,19 +135,22 @@ export async function saveBlogArticleServer(article: Partial<BlogPost> & { title
 
     let articleId = article.id || Date.now().toString();
 
+    const rawDate = article.rawDate || now.toISOString().split('T')[0];
+    const cleanId = article.id || slug;
+
     const completeArticle: BlogPost = {
       id: articleId,
       slug,
       title: article.title.trim(),
       excerpt: autoExcerpt,
       content: rawContent,
-      date: article.date || now.toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' }),
-      rawDate: article.rawDate || now.toISOString().split('T')[0],
+      date: article.date || now.toLocaleDateString('fr-BE', { day: 'numeric', month: 'long', year: 'numeric' }),
+      rawDate,
       updatedAt: now.toISOString(),
-      author: article.author || 'Primera Top',
-      image: article.image || '/images/recenzii/recenzie_ulei_masline.webp',
+      author: article.author || 'Jurgen De Weghe',
+      image: article.image || '/images/wine/hero-cellar.jpg',
       readTime: calcReadTime(rawContent),
-      category: article.category || 'Ghid de Calitate',
+      category: article.category || 'terroirs',
       views: article.views || Math.floor(Math.random() * 800) + 1600
     };
 
@@ -164,13 +165,36 @@ export async function saveBlogArticleServer(article: Partial<BlogPost> & { title
         author: completeArticle.author,
         image: completeArticle.image,
         read_time: completeArticle.readTime,
+        published_at: rawDate,
         is_published: true,
         updated_at: new Date().toISOString()
       };
 
+      // Preserve or merge multilingual translations JSONB when edited from admin
+      const { data: existingRow } = await supabaseAdmin
+        .from('articles')
+        .select('translations')
+        .eq('slug', completeArticle.slug)
+        .maybeSingle();
+
+      const existingTrans =
+        existingRow?.translations && typeof existingRow.translations === 'object'
+          ? (existingRow.translations as Record<string, any>)
+          : {};
+      const editLocale = ((article as any).locale || 'fr') as 'fr' | 'nl' | 'en' | 'de';
+      dbPayload.translations = {
+        ...existingTrans,
+        [editLocale]: {
+          title: completeArticle.title,
+          excerpt: completeArticle.excerpt,
+          metaDescription: completeArticle.excerpt,
+          content: completeArticle.content,
+        },
+      };
+
       // If id is valid uuid, include it
-      if (article.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(article.id)) {
-        dbPayload.id = article.id;
+      if (cleanId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanId)) {
+        dbPayload.id = cleanId;
       }
 
       await supabaseAdmin
@@ -195,21 +219,29 @@ export async function saveBlogArticleServer(article: Partial<BlogPost> & { title
       .upsert({
         key: SETTINGS_KEY,
         value: JSON.stringify(updatedArticles),
-        description: 'Articole de blog Primera Top gestionate din panoul admin',
+        description: 'WeVino blog articles managed from admin panel',
         updated_at: new Date().toISOString()
       }, { onConflict: 'key' });
 
-    updateTag('blog'); // Server Action: invalidare imediată (read-your-own-writes)
-    revalidatePath('/ro/blog');
+    updateTag('blog'); // Server Action: immediate invalidation (read-your-own-writes)
+    revalidatePath('/fr');
+    revalidatePath('/nl');
+    revalidatePath('/en');
+    revalidatePath('/de');
+    revalidatePath('/fr/blog');
+    revalidatePath('/nl/blog');
     revalidatePath('/en/blog');
-    revalidatePath(`/ro/blog/${slug}`);
+    revalidatePath('/de/blog');
+    revalidatePath(`/fr/blog/${slug}`);
+    revalidatePath(`/nl/blog/${slug}`);
     revalidatePath(`/en/blog/${slug}`);
+    revalidatePath(`/de/blog/${slug}`);
     revalidatePath('/admin/blog');
 
     return { success: true, data: completeArticle };
   } catch (err: any) {
     console.error('[BLOG SAVE ERROR]:', err);
-    return { success: false, error: err.message || 'Eroare la salvarea articolului' };
+    return { success: false, error: err.message || 'Error saving article' };
   }
 }
 
@@ -218,17 +250,20 @@ export async function saveBlogArticleServer(article: Partial<BlogPost> & { title
  */
 export async function deleteBlogArticleServer(articleId: string): Promise<{ success: boolean; error?: string }> {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   try {
-    // 1. Try deleting from 'articles' table
+    // 1. Safe delete from 'articles' table without PostgREST filter injection
     try {
-      await supabaseAdmin
-        .from('articles')
-        .delete()
-        .or(`id.eq.${articleId},slug.eq.${articleId}`);
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(articleId);
+      const safeSlug = String(articleId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+      if (isUuid) {
+        await supabaseAdmin.from('articles').delete().eq('id', articleId);
+      } else if (safeSlug) {
+        await supabaseAdmin.from('articles').delete().eq('slug', safeSlug);
+      }
     } catch (e) {
-      // ignore if table not yet migrated
+      // ignore
     }
 
     // 2. Also delete from store_settings
@@ -240,13 +275,19 @@ export async function deleteBlogArticleServer(articleId: string): Promise<{ succ
       .upsert({
         key: SETTINGS_KEY,
         value: JSON.stringify(filtered),
-        description: 'Articole de blog Primera Top gestionate din panoul admin',
+        description: 'WeVino blog articles managed from admin panel',
         updated_at: new Date().toISOString()
       }, { onConflict: 'key' });
 
-    updateTag('blog'); // Server Action: invalidare imediată (read-your-own-writes)
-    revalidatePath('/ro/blog');
+    updateTag('blog'); // Server Action: immediate invalidation (read-your-own-writes)
+    revalidatePath('/fr');
+    revalidatePath('/nl');
+    revalidatePath('/en');
+    revalidatePath('/de');
+    revalidatePath('/fr/blog');
+    revalidatePath('/nl/blog');
     revalidatePath('/en/blog');
+    revalidatePath('/de/blog');
     revalidatePath('/admin/blog');
 
     return { success: true };
@@ -260,21 +301,23 @@ export async function deleteBlogArticleServer(articleId: string): Promise<{ succ
  */
 export async function uploadBlogImageServer(formData: FormData): Promise<{ success: boolean; url?: string; error?: string }> {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   try {
     const file = formData.get('file') as File;
-    if (!file) throw new Error('Nu a fost selectat niciun fișier.');
+    if (!file) throw new Error('No file selected.');
 
-    const ext = file.name.split('.').pop() || 'jpg';
-    const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 9)}.${ext}`;
+    const { validateImageUpload } = await import('@/lib/security');
+    const crypto = await import('crypto');
+    const { ext, contentType } = validateImageUpload(file);
+    const fileName = `${Date.now()}_${crypto.randomBytes(6).toString('hex')}.${ext}`;
 
     const buffer = Buffer.from(await file.arrayBuffer());
     const r2Key = `blog/${fileName}`;
-    const { publicUrl } = await uploadBufferToR2(r2Key, buffer, file.type || 'image/jpeg');
+    const { publicUrl } = await uploadBufferToR2(r2Key, buffer, contentType);
 
     return { success: true, url: publicUrl };
   } catch (err: any) {
-    return { success: false, error: err.message || 'Eroare la încărcarea imaginii' };
+    return { success: false, error: err.message || 'Error uploading image' };
   }
 }

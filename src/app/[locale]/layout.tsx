@@ -2,10 +2,12 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { getShippingConfig } from "@/app/actions/shipping";
 import { getSiteSetting } from "@/app/actions/settings";
+import { getMaintenanceMode, getPopupSettings } from "@/app/actions/admin-settings";
+import { getWeVinoPublicConfig } from "@/lib/wevino-settings";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { getProductsServer } from "@/app/actions/products";
+import { getActiveProductCountServer } from "@/app/actions/products";
 import { routing } from "@/i18n/routing";
 import { ReactNode } from "react";
 import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
@@ -16,13 +18,14 @@ import {
   JetBrains_Mono,
 } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
+import { unstable_cache } from "next/cache";
 import { ClientSideWidgets } from "@/components/layout/ClientSideWidgets";
 import { LocaleStoreSync } from "@/components/layout/LocaleStoreSync";
 
 const lora = Lora({
   variable: "--font-cormorant",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["600", "700"],
   style: ["normal", "italic"],
   display: "swap",
 });
@@ -30,18 +33,34 @@ const lora = Lora({
 const inter = Inter({
   variable: "--font-jakarta",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "600", "700"],
   display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
   variable: "--font-mono",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "700"],
+  preload: false,
   display: "swap",
 });
 
 export const revalidate = 86400;
+
+const getCachedLayoutPublicConfig = unstable_cache(
+  async () => getWeVinoPublicConfig(),
+  ["layout-public-business-config-v1"],
+  { revalidate: 86400, tags: ["settings", "store_settings"] }
+);
+
+const getCachedCookieConsentEnabled = unstable_cache(
+  async () => {
+    const raw = await getSiteSetting("cookie_consent_enabled");
+    return raw === "true" || raw === true;
+  },
+  ["layout-cookie-consent-v1"],
+  { revalidate: 86400, tags: ["settings", "store_settings"] }
+);
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -83,28 +102,14 @@ export default async function LocaleLayout({
   }
 
   const gaId = process.env.NEXT_PUBLIC_GA_ID || "";
-  const IS_MAINTENANCE_MODE = false;
-
-  const [shippingConfig, cookieConsentRaw, allProducts] = await Promise.all([
+  const [IS_MAINTENANCE_MODE, shippingConfig, businessConfig, isCookieConsentEnabled, popupConfig, wineCount] = await Promise.all([
+    getMaintenanceMode().catch(() => false),
     getShippingConfig(),
-    getSiteSetting("cookie_consent_enabled"),
-    getProductsServer(),
+    getCachedLayoutPublicConfig(),
+    getCachedCookieConsentEnabled().catch(() => false),
+    getPopupSettings().catch(() => undefined),
+    getActiveProductCountServer(),
   ]);
-  const isCookieConsentEnabled = cookieConsentRaw === "true";
-
-  const products = allProducts.map(
-    ({
-      description,
-      long_description,
-      meta_title,
-      meta_description,
-      specs,
-      specs_summary,
-      advantages,
-      usage_signs,
-      ...card
-    }) => ({ ...card, description: "" })
-  ) as typeof allProducts;
 
   return (
     <html
@@ -118,27 +123,24 @@ export default async function LocaleLayout({
         suppressHydrationWarning
       >
         <NextIntlClientProvider messages={messages} locale={locale}>
-          <LocaleStoreSync locale={locale} shippingConfig={shippingConfig} />
-          {gaId && (
-            <link
-              rel="preconnect"
-              href="https://www.google-analytics.com"
-              crossOrigin="anonymous"
-            />
-          )}
+          <LocaleStoreSync
+            locale={locale}
+            shippingConfig={shippingConfig}
+            businessConfig={businessConfig}
+          />
 
           <GoogleAnalytics gaId={gaId} />
 
           <Navbar shippingConfig={shippingConfig} />
           <main className="flex-1">{children}</main>
-          <Footer />
+          <Footer wineCount={wineCount} />
           <ClientSideWidgets
             isMaintenanceMode={IS_MAINTENANCE_MODE}
             isCookieConsentEnabled={isCookieConsentEnabled}
-            products={products}
+            popupConfig={popupConfig}
           />
         </NextIntlClientProvider>
-        <StoreTrafficTracker />
+        <StoreTrafficTracker requireConsent={isCookieConsentEnabled} />
         <Analytics />
       </body>
     </html>

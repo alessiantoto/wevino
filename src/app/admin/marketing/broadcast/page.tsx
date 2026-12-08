@@ -12,13 +12,12 @@ export default function BroadcastPage() {
   const [sendResult, setSendResult] = useState<{ success: boolean; message: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Editor State
   const [formData, setFormData] = useState({
     subject: '',
-    title: 'Noutăți Primera Top 🏆',
-    message: 'Salutare!\n\nAvem noutăți importante pentru tine...',
-    ctaText: 'Vezi Oferta',
-    ctaLink: 'https://primeratop.ro',
+    title: 'WeVino Cellar News',
+    message: 'Hello,\n\nDiscover the newest allocations from our cellar in Liedekerke...',
+    ctaText: 'Explore the Cellar',
+    ctaLink: 'https://www.wevino.be',
     imageUrl: '',
     segment: 'subscribers' as 'subscribers' | 'customers' | 'test' | 'custom'
   });
@@ -29,7 +28,6 @@ export default function BroadcastPage() {
   const [emailSearch, setEmailSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 15;
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -44,9 +42,9 @@ export default function BroadcastPage() {
           id: b.id,
           title: b.subject,
           status: b.status,
-          recipients: b.sent_to === 'all_subscribers' ? 'Toți abonații' : (b.sent_to === 'custom' ? 'Selecție Manuală' : (b.sent_to === 'test' ? 'Test Admin' : 'Clienți')),
+          recipients: b.sent_to === 'all_subscribers' ? 'All Subscribers' : (b.sent_to === 'custom' ? 'Manual Selection' : (b.sent_to === 'test' ? 'Admin Test' : 'Customers')),
           openRate: '-',
-          date: new Date(b.sent_at).toLocaleDateString('ro-RO'),
+          date: new Date(b.sent_at).toLocaleDateString('en-GB'),
           imageUrl: b.image_url
         }));
         
@@ -54,8 +52,6 @@ export default function BroadcastPage() {
         setAllEmails(emailsData);
       } catch (err) {
         console.error(err);
-      } finally {
-        setLoading(false);
       }
     };
     fetchData();
@@ -63,12 +59,12 @@ export default function BroadcastPage() {
 
   const handleSend = async () => {
     if (!formData.subject || !formData.title || !formData.message) {
-      toast.error("Te rugăm să completezi Subiectul, Titlul și Mesajul.");
+      toast.error("Please fill in Subject, Title, and Message.");
       return;
     }
 
     if (formData.segment === 'custom' && customRecipients.length === 0) {
-      toast.error("Te rugăm să selectezi cel puțin un destinatar manual.");
+      toast.error("Please select at least one recipient.");
       return;
     }
 
@@ -81,13 +77,13 @@ export default function BroadcastPage() {
       });
       
       if (result.success) {
-        setSendResult({ success: true, message: `Campanie trimisă cu succes către ${result.recipientCount} destinatari!` });
+        setSendResult({ success: true, message: `Campaign sent successfully to ${result.recipientCount} recipients!` });
         setTimeout(() => setActiveTab('campaigns'), 3000);
       } else {
-        setSendResult({ success: false, message: result.error || "Eroare la trimitere." });
+        setSendResult({ success: false, message: result.error || "Error sending campaign." });
       }
     } catch (err) {
-      setSendResult({ success: false, message: "Eroare rețea." });
+      setSendResult({ success: false, message: "Network error." });
     } finally {
       setSending(false);
     }
@@ -102,7 +98,6 @@ export default function BroadcastPage() {
   };
 
   const filteredEmails = allEmails.filter(e => e.email.toLowerCase().includes(emailSearch.toLowerCase()));
-  
   const totalPages = Math.ceil(filteredEmails.length / itemsPerPage);
   const paginatedEmails = filteredEmails.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
@@ -123,34 +118,34 @@ export default function BroadcastPage() {
 
     setIsUploading(true);
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      const res = await uploadCampaignImage(formData);
+      const uploadForm = new FormData();
+      uploadForm.append('file', file);
+      const res = await uploadCampaignImage(uploadForm);
       if (res.success && res.url) {
         setFormData(prev => ({ ...prev, imageUrl: res.url }));
-        toast.success('Imagine încărcată cu succes!');
+        toast.success('Image uploaded!');
       }
     } catch (err) {
       console.error(err);
-      toast.error('Eroare la încărcarea imaginii.');
+      toast.error('Error uploading image.');
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
-  const handleDeleteCampaign = async (id: number, imageUrl?: string) => {
+  const handleDeleteCampaign = async (id: string, imageUrl?: string) => {
     try {
       const res = await deleteMarketingCampaign(id, imageUrl);
       if (res.success) {
         setCampaigns(prev => prev.filter(c => c.id !== id));
-        toast.success('Campania a fost ștearsă.');
+        toast.success('Campaign deleted.');
       } else {
-        toast.error('Eroare la ștergere.');
+        toast.error('Error deleting campaign.');
       }
     } catch (err) {
       console.error(err);
-      toast.error('Eroare la ștergere.');
+      toast.error('Error deleting campaign.');
     }
   };
 
@@ -162,9 +157,9 @@ export default function BroadcastPage() {
     <div className="animate-in fade-in zoom-in-95 duration-700 pb-20 text-slate-900 max-w-7xl mx-auto space-y-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h1 className="text-2xl tracking-tight font-bold text-slate-900">Campanii Marketing</h1>
+          <h1 className="text-2xl tracking-tight font-bold text-slate-900">Marketing Broadcasts</h1>
           <p className="text-sm text-slate-500 mt-1">
-            {activeTab === 'campaigns' ? 'Istoric campanii și performanță newsletter' : 'Editor vizual de email-uri'}
+            {activeTab === 'campaigns' ? 'Campaign history & newsletter performance' : 'Visual email campaign builder'}
           </p>
         </div>
 
@@ -174,18 +169,14 @@ export default function BroadcastPage() {
               onClick={() => setActiveTab('campaigns')}
               className="h-10 px-4 bg-white border border-slate-200 text-slate-600 rounded-lg text-sm font-bold hover:bg-slate-50 transition-all flex-1 md:flex-none"
             >
-              Anulează
+              Cancel
             </button>
           )}
           <button 
             onClick={() => setActiveTab('editor')}
-            className={`h-10 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 flex-1 md:flex-none ${
-              activeTab === 'editor' 
-              ? 'bg-secondary text-black shadow-sm' 
-              : 'bg-secondary text-black hover:bg-[#3B4A1C] shadow-sm'
-            }`}
+            className="h-10 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 flex-1 md:flex-none bg-[#5E1724] text-white hover:bg-[#3D0E17] shadow-sm"
           >
-            <Plus size={16} /> {activeTab === 'editor' ? 'Editor Activ' : 'Campanie Nouă'}
+            <Plus size={16} /> {activeTab === 'editor' ? 'Active Editor' : 'New Campaign'}
           </button>
         </div>
       </div>
@@ -193,20 +184,20 @@ export default function BroadcastPage() {
       {activeTab === 'campaigns' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in slide-in-from-bottom-4 duration-500">
           {campaigns.map((camp) => (
-            <div key={camp.title} className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm group hover:shadow-md transition-shadow relative overflow-hidden">
+            <div key={camp.id || camp.title} className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm group hover:shadow-md transition-shadow relative overflow-hidden">
               <div className="flex items-start justify-between mb-6 gap-4">
                 <div className="flex flex-col">
                   <h3 className="text-xl font-black text-slate-900 leading-tight">{camp.title}</h3>
-                  <span className="text-xs text-slate-500 font-bold mt-2">Creat în {camp.date}</span>
+                  <span className="text-xs text-slate-500 font-bold mt-2">Created on {camp.date}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shrink-0 ${camp.status === 'sent' ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'}`}>
-                    {camp.status === 'sent' ? 'Trimis' : 'Ciornă'}
+                    {camp.status === 'sent' ? 'Sent' : 'Draft'}
                   </span>
                   <button 
                     onClick={() => handleDeleteCampaign(camp.id, camp.imageUrl)}
                     className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                    title="Șterge Campania"
+                    title="Delete Campaign"
                   >
                     <Trash2 size={16} />
                   </button>
@@ -215,12 +206,12 @@ export default function BroadcastPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100">
-                  <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest flex items-center gap-1 mb-2"><Users size={12} /> Destinatari</p>
+                  <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest flex items-center gap-1 mb-2"><Users size={12} /> Recipients</p>
                   <p className="text-lg font-black text-slate-900">{camp.recipients}</p>
                 </div>
                 <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100">
                   <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest flex items-center gap-1 mb-2"><MousePointer2 size={12} /> Open Rate</p>
-                  <p className="text-lg font-black text-secondary">{camp.openRate}</p>
+                  <p className="text-lg font-black text-[#5E1724]">{camp.openRate}</p>
                 </div>
               </div>
             </div>
@@ -228,40 +219,35 @@ export default function BroadcastPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 animate-in slide-in-from-bottom-4 duration-500">
-          
-          {/* 📝 EDITOR SECTION */}
           <div className="lg:col-span-3 bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden flex flex-col h-[850px]">
              <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
                <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                  <Mail className="text-secondary" size={20} /> Setări Campanie
+                  <Mail className="text-[#5E1724]" size={20} /> Campaign Settings
                </h2>
              </div>
              
              <div className="p-6 flex-1 overflow-y-auto space-y-8 custom-scrollbar">
-                
-                {/* Subject */}
                 <div>
-                   <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">Subiect Email (Invizibil în preview) *</label>
+                   <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">Email Subject *</label>
                    <div className="relative">
                       <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
                       <input 
                         type="text" 
                         value={formData.subject}
                         onChange={(e) => setFormData({...formData, subject: e.target.value})}
-                        placeholder="Ex: Oferta verii a sosit..."
+                        placeholder="e.g. New Grands Crus release..."
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 pl-12 pr-6 text-sm focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-all"
                       />
                    </div>
                 </div>
 
-                {/* Content */}
                 <div className="pt-6 border-t border-slate-100 space-y-6">
                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
-                     <Type size={14} /> Conținut Vizual
+                     <Type size={14} /> Visual Content
                    </h3>
 
                    <div>
-                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">Titlu H1 *</label>
+                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">Heading H1 *</label>
                       <input 
                         type="text" 
                         value={formData.title}
@@ -271,7 +257,7 @@ export default function BroadcastPage() {
                    </div>
 
                    <div>
-                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">Imagine Principală</label>
+                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">Hero Image</label>
                       <div className="flex items-center gap-4">
                         {formData.imageUrl ? (
                           <div className="relative w-20 h-20 bg-slate-100 rounded-xl overflow-hidden border border-slate-200">
@@ -295,10 +281,10 @@ export default function BroadcastPage() {
                             <button
                               onClick={() => fileInputRef.current?.click()}
                               disabled={isUploading}
-                              className="w-full h-12 border-2 border-dashed border-slate-200 rounded-xl flex items-center justify-center gap-2 text-sm font-bold text-slate-500 hover:border-[#4A5D23] hover:text-secondary transition-colors disabled:opacity-50"
+                              className="w-full h-12 border-2 border-dashed border-slate-200 rounded-xl flex items-center justify-center gap-2 text-sm font-bold text-slate-500 hover:border-[#5E1724] hover:text-[#5E1724] transition-colors disabled:opacity-50"
                             >
                               {isUploading ? <Loader2 className="animate-spin" size={16} /> : <ImageIcon size={16} />}
-                              {isUploading ? 'Se încarcă...' : 'Alege Imagine'}
+                              {isUploading ? 'Uploading...' : 'Choose Image'}
                             </button>
                           </div>
                         )}
@@ -306,19 +292,19 @@ export default function BroadcastPage() {
                    </div>
 
                    <div>
-                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">Mesaj Principal *</label>
+                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">Main Message *</label>
                       <textarea 
                         value={formData.message}
                         onChange={(e) => setFormData({...formData, message: e.target.value})}
                         rows={6}
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl py-4 px-5 text-sm focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-all min-h-[150px] leading-relaxed"
                       />
-                      <p className="text-[10px] text-slate-400 mt-2">Folosește &lt;br/&gt; sau Enter pentru rând nou, și &lt;b&gt;text&lt;/b&gt; pentru bold.</p>
+                      <p className="text-[10px] text-slate-400 mt-2">Use &lt;br/&gt; or Enter for line breaks, and &lt;b&gt;text&lt;/b&gt; for bold.</p>
                    </div>
 
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">Text Buton CTA</label>
+                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">CTA Button Text</label>
                         <input 
                           type="text" 
                           value={formData.ctaText}
@@ -327,7 +313,7 @@ export default function BroadcastPage() {
                         />
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">Link CTA</label>
+                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">CTA Link</label>
                         <div className="relative">
                           <LinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
                           <input 
@@ -341,29 +327,28 @@ export default function BroadcastPage() {
                    </div>
                 </div>
 
-                {/* Audience Segment */}
                 <div className="pt-6 border-t border-slate-100">
                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 flex items-center gap-2">
-                     <Users size={14} /> Segment Audiență
+                     <Users size={14} /> Audience Segment
                    </h3>
                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                       <button 
                         onClick={() => setFormData({...formData, segment: 'subscribers'})}
-                        className={`py-3 px-2 rounded-xl border text-[10px] font-bold uppercase tracking-wider transition-colors ${formData.segment === 'subscribers' ? 'bg-secondary/10 text-secondary border-[#4A5D23]/30' : 'bg-slate-50 text-slate-500 border-slate-200 hover:border-slate-300'}`}
+                        className={`py-3 px-2 rounded-xl border text-[10px] font-bold uppercase tracking-wider transition-colors ${formData.segment === 'subscribers' ? 'bg-[#5E1724]/10 text-[#5E1724] border-[#5E1724]/30' : 'bg-slate-50 text-slate-500 border-slate-200 hover:border-slate-300'}`}
                       >
-                        Abonați
+                        Subscribers
                       </button>
                       <button 
                         onClick={() => setFormData({...formData, segment: 'customers'})}
-                        className={`py-3 px-2 rounded-xl border text-[10px] font-bold uppercase tracking-wider transition-colors ${formData.segment === 'customers' ? 'bg-secondary/10 text-secondary border-[#4A5D23]/30' : 'bg-slate-50 text-slate-500 border-slate-200 hover:border-slate-300'}`}
+                        className={`py-3 px-2 rounded-xl border text-[10px] font-bold uppercase tracking-wider transition-colors ${formData.segment === 'customers' ? 'bg-[#5E1724]/10 text-[#5E1724] border-[#5E1724]/30' : 'bg-slate-50 text-slate-500 border-slate-200 hover:border-slate-300'}`}
                       >
-                        Clienți Activi
+                        Active Customers
                       </button>
                       <button 
                         onClick={() => setFormData({...formData, segment: 'test'})}
                         className={`py-3 px-2 rounded-xl border text-[10px] font-bold uppercase tracking-wider transition-colors ${formData.segment === 'test' ? 'bg-indigo-50 text-indigo-500 border-indigo-200' : 'bg-slate-50 text-slate-500 border-slate-200 hover:border-slate-300'}`}
                       >
-                        Test Admin
+                        Admin Test
                       </button>
                       <button 
                         onClick={() => setFormData({...formData, segment: 'custom'})}
@@ -373,23 +358,22 @@ export default function BroadcastPage() {
                       </button>
                    </div>
                    
-                   {/* Custom Recipients Selector */}
                    {formData.segment === 'custom' && (
                      <div className="mt-4 bg-slate-50 border border-slate-200 rounded-xl p-4 animate-in fade-in slide-in-from-top-2 flex flex-col h-[350px]">
                        <div className="flex items-center justify-between mb-3 shrink-0">
-                         <span className="text-xs font-bold text-slate-500 uppercase">Selectează Destinatarii ({customRecipients.length})</span>
+                         <span className="text-xs font-bold text-slate-500 uppercase">Select Recipients ({customRecipients.length})</span>
                          <div className="flex gap-3">
                            <button 
                               onClick={handleSelectAllFiltered} 
-                              className="text-[10px] text-secondary font-bold uppercase hover:underline"
+                              className="text-[10px] text-[#5E1724] font-bold uppercase hover:underline"
                            >
-                             Selectează toți
+                             Select All
                            </button>
                            <button 
                               onClick={handleDeselectAllFiltered} 
                               className="text-[10px] text-slate-400 font-bold uppercase hover:underline hover:text-slate-600"
                            >
-                             Deselectează toți
+                             Deselect All
                            </button>
                          </div>
                        </div>
@@ -398,16 +382,16 @@ export default function BroadcastPage() {
                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
                          <input 
                             type="text" 
-                            placeholder="Caută email..." 
+                            placeholder="Search email..." 
                             value={emailSearch}
                             onChange={(e) => setEmailSearch(e.target.value)}
-                            className="w-full bg-white border border-slate-200 rounded-lg py-2 pl-9 pr-3 text-xs focus:outline-none focus:border-[#4A5D23]"
+                            className="w-full bg-white border border-slate-200 rounded-lg py-2 pl-9 pr-3 text-xs focus:outline-none focus:border-[#5E1724]"
                          />
                        </div>
 
                        <div className="flex-1 overflow-y-auto space-y-1 custom-scrollbar pr-2">
                          {filteredEmails.length === 0 ? (
-                           <div className="text-xs text-slate-400 text-center py-8">Niciun email găsit</div>
+                           <div className="text-xs text-slate-400 text-center py-8">No emails found</div>
                          ) : (
                            paginatedEmails.map(item => (
                              <div 
@@ -417,39 +401,38 @@ export default function BroadcastPage() {
                              >
                                <div className="flex items-center gap-3">
                                  {customRecipients.includes(item.email) ? (
-                                   <CheckSquare className="text-secondary shrink-0" size={18} />
+                                   <CheckSquare className="text-[#5E1724] shrink-0" size={18} />
                                  ) : (
                                    <Square className="text-slate-300 shrink-0 group-hover:text-slate-400 transition-colors" size={18} />
                                  )}
                                  <span className="text-xs font-bold text-slate-700">{item.email}</span>
                                </div>
                                <div className="flex gap-1.5 shrink-0">
-                                 {item.isSubscriber && <span className="px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-secondary/10 text-secondary">Abonat</span>}
-                                 {item.isCustomer && <span className="px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-purple-100 text-purple-600">Comandă</span>}
+                                 {item.isSubscriber && <span className="px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-[#5E1724]/10 text-[#5E1724]">Subscriber</span>}
+                                 {item.isCustomer && <span className="px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-purple-100 text-purple-600">Order</span>}
                                </div>
                              </div>
                            ))
                          )}
                        </div>
                        
-                       {/* Pagination */}
                        {totalPages > 1 && (
                          <div className="flex items-center justify-between pt-3 mt-3 border-t border-slate-200 shrink-0">
-                           <span className="text-[10px] font-bold text-slate-400">Pagina {currentPage} din {totalPages}</span>
+                           <span className="text-[10px] font-bold text-slate-400">Page {currentPage} of {totalPages}</span>
                            <div className="flex gap-2">
                              <button 
                                disabled={currentPage === 1}
                                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                                className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider bg-white border border-slate-200 rounded text-slate-600 disabled:opacity-50 hover:bg-slate-50 transition-colors"
                              >
-                               Înapoi
+                               Previous
                              </button>
                              <button 
                                disabled={currentPage === totalPages}
                                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                                className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider bg-white border border-slate-200 rounded text-slate-600 disabled:opacity-50 hover:bg-slate-50 transition-colors"
                              >
-                               Înainte
+                               Next
                              </button>
                            </div>
                          </div>
@@ -471,12 +454,11 @@ export default function BroadcastPage() {
                  disabled={sending || (formData.segment === 'custom' && customRecipients.length === 0)}
                  className="w-full h-12 bg-black text-white rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-black/90 transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50"
                >
-                 {sending ? <Loader2 className="animate-spin" size={18} /> : <><Send size={18} /> Trimite Campania Acum</>}
+                 {sending ? <Loader2 className="animate-spin" size={18} /> : <><Send size={18} /> Send Campaign Now</>}
                </button>
              </div>
           </div>
 
-          {/* 📱 LIVE PREVIEW SECTION */}
           <div className="lg:col-span-2">
             <div className="sticky top-8">
               <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 flex items-center gap-2">
@@ -484,34 +466,31 @@ export default function BroadcastPage() {
               </h3>
               <div className="bg-[#f9f9f9] border-[8px] border-[#222] rounded-[40px] overflow-hidden shadow-2xl h-[750px] overflow-y-auto custom-scrollbar">
                  <div className="bg-white min-h-full pb-10">
-                    
-                    {/* Dark Header (New Design) */}
-                    <div className="bg-[#000] p-6 text-center">
-                      <img src="/images/logos/logo_primera_mass.webp" alt="Primera Top" className="h-[60px] object-contain mx-auto" />
+                    <div className="bg-[#190D10] p-6 text-center border-b-2 border-[#C8A253]">
+                      <span className="text-[#FAF6F0] text-2xl font-extrabold tracking-[0.25em] uppercase">WEVINO</span>
                     </div>
 
-                    {/* Hero Image */}
                     {formData.imageUrl && (
                       <div className="w-full bg-[#111]">
                         <img src={formData.imageUrl} alt="Hero" className="w-full h-auto object-contain max-h-[300px]" onError={(e) => (e.currentTarget.style.display = 'none')} />
                       </div>
                     )}
 
-                    {/* Content (New Design) */}
                     <div className="p-8 space-y-6 text-center">
                       <h2 className="text-2xl font-black text-[#000] leading-tight uppercase tracking-tight">
-                        {formData.title || 'Titlu Campanie'}
+                        {formData.title || 'Campaign Title'}
                       </h2>
                       <div 
                         className="text-[#333] text-[15px] leading-relaxed whitespace-pre-wrap font-medium max-w-[90%] mx-auto"
-                        dangerouslySetInnerHTML={{ __html: formData.message.replace(/\n/g, '<br />') || 'Scrie un mesaj emoționant pentru comunitatea ta...' }}
-                      />
+                      >
+                        {formData.message || 'Write your message here...'}
+                      </div>
 
                       {formData.ctaText && (
                         <div className="pt-6">
                           <a 
                             href={formData.ctaLink || '#'} 
-                            className="inline-block px-8 py-4 bg-[#000] text-white font-black uppercase tracking-widest text-[11px] rounded-lg text-center shadow-lg"
+                            className="inline-block px-8 py-4 bg-[#190D10] text-white font-black uppercase tracking-widest text-[11px] rounded-lg text-center shadow-lg"
                           >
                             {formData.ctaText}
                           </a>
@@ -519,12 +498,10 @@ export default function BroadcastPage() {
                       )}
                     </div>
 
-                    {/* Dark Footer (New Design) */}
-                    <div className="bg-[#000] p-8 text-center mt-6">
-                      <img src="/images/logos/logo_primera_mass.webp" alt="Primera Top" className="h-[40px] object-contain mx-auto mb-4 opacity-50" />
-                      <p className="text-[9px] uppercase font-bold text-gray-500 tracking-widest">© 2026 PRIMERATOP | ROMÂNIA</p>
+                    <div className="bg-[#190D10] p-8 text-center mt-6 border-t-2 border-[#C8A253]">
+                      <span className="text-[#FAF6F0] text-sm font-bold tracking-[0.25em] uppercase block mb-2">WEVINO</span>
+                      <p className="text-[9px] uppercase font-bold text-[#C8A253] tracking-widest">© {new Date().getFullYear()} WEVINO | 1770 LIEDEKERKE, BELGIUM</p>
                     </div>
-
                  </div>
               </div>
             </div>

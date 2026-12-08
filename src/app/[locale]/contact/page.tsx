@@ -1,27 +1,28 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   ArrowRight,
   CheckCircle2,
+  Clock,
   ExternalLink,
   Loader2,
   Mail,
   MapPin,
-  MessageCircle,
-  Phone,
   Send,
   Truck,
 } from "lucide-react";
 import { Link } from "@/i18n/routing";
-import { useWeVinoStore, buildWhatsAppUrl } from "@/store/useWeVinoStore";
+import { useLocale } from "next-intl";
+import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
 import { LocationLauncher } from "@/components/ui/LocationLauncher";
 import { WeVinoSelect } from "@/components/ui/WeVinoSelect";
 
 type ContactSubject = "general" | "shipping_quote" | "pickup" | "advice";
 
 export default function ContactPage() {
-  const { lang, shippingConfig } = useWeVinoStore();
+  const { shippingConfig, businessConfig } = useWeVinoStore();
+  const lang = useLocale() as WeVinoLang;
   const formRef = useRef<HTMLDivElement | null>(null);
 
   const threshold = shippingConfig.freeShippingThresholdEur;
@@ -45,12 +46,11 @@ export default function ContactPage() {
     fr: {
       eyebrow: "CONTACT",
       title: "Nous contacter",
-      sub: "Cave à Liedekerke · Réponse directe de Jurgen De Weghe.",
-      directEyebrow: "CAVE & CONTACT DIRECT",
-      directName: "Jurgen De Weghe · WeVino",
+      sub: "Cave à Liedekerke · Réponse rapide de l'équipe WeVino.",
+      directEyebrow: "CAVE & SERVICE CLIENT",
+      directName: "Équipe Sommelier WeVino",
       directPickup: "Liedekerke (sur RDV)",
-      waBtn: "WhatsApp",
-      waMsg: "Bonjour Jurgen, j'ai une question concernant WeVino.",
+      responseNote: "Réponse sous 24h ouvrées par notre équipe sommelier.",
       routeBtn: "Itinéraire",
       shippingTitle: "Livraison DPD & Retrait",
       shippingPickup: "Retrait Liedekerke : Gratuit (sur RDV)",
@@ -71,7 +71,7 @@ export default function ContactPage() {
       namePh: "Votre nom",
       emailLabel: "E-mail *",
       emailPh: "nom@exemple.be",
-      phoneLabel: "Téléphone",
+      phoneLabel: "Téléphone (optionnel)",
       phonePh: "+32 ...",
       countryLabel: "Pays *",
       countryPh: "Suisse, Italie, Royaume-Uni...",
@@ -81,23 +81,23 @@ export default function ContactPage() {
       msgPh: "Votre question, cuvées souhaitées ou créneau de retrait...",
       msgQuoteDefault:
         "Bonjour, je souhaite un devis de livraison pour ma sélection de bouteilles.",
-      submitBtn: "Envoyer",
+      submitBtn: "Envoyer le message",
       sending: "Envoi...",
       missingErr: "Indiquez votre nom, un e-mail valide et votre message.",
-      genericErr: "Erreur d'envoi. Contactez jdeweghe@wevino.be.",
+      countryMissingErr: "Indiquez le pays de destination pour votre devis.",
+      genericErr: `Erreur d'envoi. Contactez ${businessConfig.contactEmail}.`,
       okTitle: "Message envoyé",
-      okBody: "Merci {name}. Nous vous répondons rapidement.",
+      okBody: "Merci {name}. Notre équipe vous répondra rapidement par e-mail.",
       okAgain: "Nouveau message",
     },
     nl: {
       eyebrow: "CONTACT",
       title: "Contacteer WeVino",
-      sub: "Wijnkelder te Liedekerke · Rechtstreeks antwoord van Jurgen De Weghe.",
-      directEyebrow: "KELDER & DIRECT CONTACT",
-      directName: "Jurgen De Weghe · WeVino",
+      sub: "Wijnkelder te Liedekerke · Snel antwoord van het WeVino-team.",
+      directEyebrow: "KELDER & KLANTENSERVICE",
+      directName: "WeVino Sommelierteam",
       directPickup: "Liedekerke (op afspraak)",
-      waBtn: "WhatsApp",
-      waMsg: "Dag Jurgen, ik heb een vraag over WeVino.",
+      responseNote: "Antwoord binnen 24 uur op werkdagen door ons sommelierteam.",
       routeBtn: "Route",
       shippingTitle: "DPD-levering & Afhaling",
       shippingPickup: "Afhaling Liedekerke: Gratis (op afspraak)",
@@ -118,7 +118,7 @@ export default function ContactPage() {
       namePh: "Uw naam",
       emailLabel: "E-mail *",
       emailPh: "naam@voorbeeld.be",
-      phoneLabel: "Telefoon",
+      phoneLabel: "Telefoon (optioneel)",
       phonePh: "+32 ...",
       countryLabel: "Land *",
       countryPh: "Zwitserland, Italië, VK...",
@@ -128,23 +128,23 @@ export default function ContactPage() {
       msgPh: "Uw vraag, gewenste wijnen of afhaalmoment...",
       msgQuoteDefault:
         "Dag, ik wens graag een verzendofferte voor mijn selectie flessen.",
-      submitBtn: "Versturen",
+      submitBtn: "Bericht versturen",
       sending: "Verzenden...",
       missingErr: "Vul uw naam, geldig e-mailadres en bericht in.",
-      genericErr: "Verzenden mislukt. Mail naar jdeweghe@wevino.be.",
+      countryMissingErr: "Vul het land van bestemming in voor uw offerte.",
+      genericErr: `Verzenden mislukt. Mail naar ${businessConfig.contactEmail}.`,
       okTitle: "Bericht verzonden",
-      okBody: "Bedankt {name}. We nemen spoedig contact met u op.",
+      okBody: "Bedankt {name}. Ons team neemt spoedig per e-mail contact met u op.",
       okAgain: "Nieuw bericht",
     },
     en: {
       eyebrow: "CONTACT",
       title: "Get in touch",
-      sub: "Liedekerke cellar · Direct reply from Jurgen De Weghe.",
-      directEyebrow: "CELLAR & DIRECT CONTACT",
-      directName: "Jurgen De Weghe · WeVino",
+      sub: "Liedekerke cellar · Prompt reply from the WeVino team.",
+      directEyebrow: "CELLAR & CLIENT SERVICE",
+      directName: "WeVino Sommelier Team",
       directPickup: "Liedekerke (by appointment)",
-      waBtn: "WhatsApp",
-      waMsg: "Hello Jurgen, I have a question regarding WeVino.",
+      responseNote: "Reply within 24 business hours from our sommelier team.",
       routeBtn: "Directions",
       shippingTitle: "DPD Shipping & Pickup",
       shippingPickup: "Liedekerke pickup: Free (by appointment)",
@@ -165,7 +165,7 @@ export default function ContactPage() {
       namePh: "Your name",
       emailLabel: "Email *",
       emailPh: "name@example.com",
-      phoneLabel: "Phone",
+      phoneLabel: "Phone (optional)",
       phonePh: "+32 ...",
       countryLabel: "Country *",
       countryPh: "Switzerland, Italy, UK...",
@@ -178,20 +178,20 @@ export default function ContactPage() {
       submitBtn: "Send message",
       sending: "Sending...",
       missingErr: "Please enter your name, valid email and message.",
-      genericErr: "Failed to send. Email jdeweghe@wevino.be directly.",
+      countryMissingErr: "Please specify the destination country for your quote.",
+      genericErr: `Failed to send. Email ${businessConfig.contactEmail} directly.`,
       okTitle: "Message sent",
-      okBody: "Thank you {name}. We will reply shortly.",
+      okBody: "Thank you {name}. Our team will reply to you shortly by email.",
       okAgain: "New message",
     },
     de: {
       eyebrow: "KONTAKT",
       title: "Kontakt aufnehmen",
-      sub: "Weinkeller Liedekerke · Direkte Antwort von Jurgen De Weghe.",
-      directEyebrow: "WEINKELLER & DIREKTKONTAKT",
-      directName: "Jurgen De Weghe · WeVino",
+      sub: "Weinkeller Liedekerke · Schnelle Antwort vom WeVino-Team.",
+      directEyebrow: "WEINKELLER & KUNDENSERVICE",
+      directName: "WeVino Sommelier-Team",
       directPickup: "Liedekerke (nach Termin)",
-      waBtn: "WhatsApp",
-      waMsg: "Hallo Jurgen, ich habe eine Frage zu WeVino.",
+      responseNote: "Antwort innerhalb von 24 Std. werktags durch unser Sommelier-Team.",
       routeBtn: "Anfahrt",
       shippingTitle: "DPD-Versand & Abholung",
       shippingPickup: "Abholung Liedekerke: Kostenlos (nach Termin)",
@@ -212,7 +212,7 @@ export default function ContactPage() {
       namePh: "Ihr Name",
       emailLabel: "E-Mail *",
       emailPh: "name@beispiel.de",
-      phoneLabel: "Telefon",
+      phoneLabel: "Telefon (optional)",
       phonePh: "+32 / +49 ...",
       countryLabel: "Land *",
       countryPh: "Schweiz, Österreich, Italien...",
@@ -222,15 +222,29 @@ export default function ContactPage() {
       msgPh: "Ihre Frage, gewünschte Weine oder Abholtermin...",
       msgQuoteDefault:
         "Hallo, ich hätte gerne ein Versandangebot für meine Weinauswahl.",
-      submitBtn: "Senden",
+      submitBtn: "Nachricht senden",
       sending: "Wird gesendet...",
       missingErr: "Bitte Name, gültige E-Mail und Nachricht angeben.",
-      genericErr: "Fehler beim Senden. Mail an jdeweghe@wevino.be.",
+      countryMissingErr: "Bitte geben Sie das Zielland für Ihr Angebot an.",
+      genericErr: `Fehler beim Senden. Mail an ${businessConfig.contactEmail}.`,
       okTitle: "Nachricht gesendet",
-      okBody: "Vielen Dank {name}. Wir melden uns umgehend.",
+      okBody: "Vielen Dank {name}. Unser Team meldet sich in Kürze per E-Mail bei Ihnen.",
       okAgain: "Neue Nachricht",
     },
   }[lang];
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const param = new URLSearchParams(window.location.search).get("subject");
+    if (
+      param === "general" ||
+      param === "shipping_quote" ||
+      param === "pickup" ||
+      param === "advice"
+    ) {
+      setSubject(param);
+    }
+  }, []);
 
   const handleRequestInternationalQuote = () => {
     setSubject("shipping_quote");
@@ -254,6 +268,11 @@ export default function ContactPage() {
       !message.trim()
     ) {
       setError(copy.missingErr);
+      return;
+    }
+
+    if (subject === "shipping_quote" && !country.trim()) {
+      setError(copy.countryMissingErr);
       return;
     }
 
@@ -325,6 +344,7 @@ export default function ContactPage() {
                   type="button"
                   onClick={() => {
                     setSuccess(false);
+                    setError(null);
                     setMessage("");
                   }}
                   className="inline-flex items-center justify-center h-10 px-5 rounded-lg bg-[#5E1724] hover:bg-[#3D0E17] text-white text-xs font-bold cursor-pointer transition-colors"
@@ -426,6 +446,7 @@ export default function ContactPage() {
                         <input
                           id="contact-country"
                           type="text"
+                          required
                           value={country}
                           onChange={(e) => setCountry(e.target.value)}
                           placeholder={copy.countryPh}
@@ -497,9 +518,9 @@ export default function ContactPage() {
             )}
           </div>
 
-          {/* Left Column: Direct Concierge + Compact Shipping Summary */}
+          {/* Left Column: Cellar Service + Compact Shipping Summary */}
           <aside className="lg:col-span-5 lg:order-1 space-y-4">
-            {/* Concierge Card */}
+            {/* Cellar & Client Service Card */}
             <div className="rounded-xl bg-[#4A0D18] border border-[#C8A253]/20 p-5 text-[#FAF6F0] space-y-4">
               <div>
                 <p className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#DFC078]">
@@ -512,41 +533,27 @@ export default function ContactPage() {
 
               <div className="space-y-2 text-xs sm:text-sm border-y border-white/10 py-3">
                 <a
-                  href="tel:+32475398755"
-                  className="flex items-center gap-2 text-[#FAF6F0] hover:text-[#DFC078] transition-colors font-semibold no-underline"
-                >
-                  <Phone className="w-3.5 h-3.5 text-[#DFC078] shrink-0" />
-                  <span className="font-mono">+32 475 39 87 55</span>
-                </a>
-                <a
-                  href="mailto:jdeweghe@wevino.be"
+                  href={`mailto:${businessConfig.contactEmail}`}
                   className="flex items-center gap-2 text-[#FAF6F0] hover:text-[#DFC078] transition-colors font-medium no-underline"
                 >
                   <Mail className="w-3.5 h-3.5 text-[#DFC078] shrink-0" />
-                  <span>jdeweghe@wevino.be</span>
+                  <span>{businessConfig.contactEmail}</span>
                 </a>
                 <div className="flex items-start gap-2 text-[#EFE8DC]/85">
                   <MapPin className="w-3.5 h-3.5 text-[#DFC078] shrink-0 mt-0.5" />
-                  <span>{copy.directPickup}</span>
+                  <span>{businessConfig.city} · {copy.directPickup}</span>
+                </div>
+                <div className="flex items-start gap-2 text-[#EFE8DC]/85">
+                  <Clock className="w-3.5 h-3.5 text-[#DFC078] shrink-0 mt-0.5" />
+                  <span>{copy.responseNote}</span>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <a
-                  href={buildWhatsAppUrl(copy.waMsg)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-lg bg-[#C8A253] hover:bg-[#DFC078] text-[#190D10] text-xs font-extrabold transition-colors no-underline"
-                >
-                  <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span>{copy.waBtn}</span>
-                </a>
-                <LocationLauncher
-                  variant="button"
-                  label={copy.routeBtn}
-                  className="w-full h-10 sm:h-10 px-3 rounded-lg bg-white/10 hover:bg-white/18 border border-white/20 text-white text-xs font-bold shadow-none"
-                />
-              </div>
+              <LocationLauncher
+                variant="button"
+                label={copy.routeBtn}
+                className="w-full h-10 sm:h-10 px-3 rounded-lg bg-white/10 hover:bg-white/18 border border-white/20 text-white text-xs font-bold shadow-none"
+              />
             </div>
 
             {/* Compact Live Shipping & Pickup Card */}

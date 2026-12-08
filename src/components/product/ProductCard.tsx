@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
+import { useLocale } from "next-intl";
 import type { Product } from "@/lib/api";
 import { useCartStore } from "@/store/useCartStore";
 import { Link } from "@/i18n/routing";
-import { motion, AnimatePresence } from "framer-motion";
-import { ShoppingBag, Check, Loader2 } from "lucide-react";
+import { ShoppingBag, Check } from "lucide-react";
 import { formatRawPrice } from "@/utils/currency";
 import { getProductPrice, getExclVatPrice } from "@/utils/pricing";
 import { cn } from "@/lib/utils";
@@ -13,6 +14,7 @@ import { useWeVinoStore } from "@/store/useWeVinoStore";
 import { WEVINO_COPY } from "@/lib/i18n-wevino";
 import { WineBottleVisual } from "./WineBottleVisual";
 import type { WineColor } from "@/lib/data/wines";
+import { isRealWineImage } from "@/lib/data/wine-media";
 
 interface ProductCardProps {
   product: Product;
@@ -30,7 +32,7 @@ const DE_CARD_CATALOG = {
   outOfStock: "Ausverkauft",
   addToCart: "In den Warenkorb",
   added: "Hinzugefügt",
-  orderWhatsApp: "1-Klick WhatsApp",
+  orderWhatsApp: "Beratung anfragen",
 };
 
 const DE_COLORS: Record<string, string> = {
@@ -41,10 +43,10 @@ const DE_COLORS: Record<string, string> = {
   rose: "Rosé",
 };
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, priority = false }: ProductCardProps) {
   const { items, addItem } = useCartStore();
-  const { lang: rawLang, vatMode } = useWeVinoStore();
-  const lang = rawLang as "fr" | "nl" | "en" | "de";
+  const { vatMode } = useWeVinoStore();
+  const lang = useLocale() as "fr" | "nl" | "en" | "de";
   const copyMap = WEVINO_COPY as Record<string, (typeof WEVINO_COPY)["fr"]>;
   const localizedCopy = copyMap[lang];
   const t =
@@ -52,7 +54,7 @@ export function ProductCard({ product }: ProductCardProps) {
   const colorLabels =
     localizedCopy?.colors ?? (lang === "de" ? DE_COLORS : WEVINO_COPY.fr.colors);
 
-  const [cartStatus, setCartStatus] = useState<"idle" | "loading" | "success">("idle");
+  const [cartStatus, setCartStatus] = useState<"idle" | "success">("idle");
 
   const meta = product.metadata || {};
   const name =
@@ -77,68 +79,64 @@ export function ProductCard({ product }: ProductCardProps) {
 
   const handleAdd = (e: React.MouseEvent) => {
     e.preventDefault();
-    if (cartStatus !== "idle" || isUnavailable) return;
-    setCartStatus("loading");
-    setTimeout(() => {
-      addItem(product);
-      setCartStatus("success");
-      setTimeout(() => setCartStatus("idle"), 1500);
-    }, 200);
+    if (isUnavailable) return;
+    addItem(product);
+    setCartStatus("success");
+    setTimeout(() => setCartStatus("idle"), 1300);
   };
 
   const mobileAddLabel =
     lang === "nl"
       ? "Bestel"
       : lang === "en"
-      ? "Add"
-      : lang === "de"
-      ? "Bestellen"
-      : "Ajouter";
+        ? "Add"
+        : lang === "de"
+          ? "Bestellen"
+          : "Ajouter";
   const maxDesktopLabel =
     lang === "nl"
       ? "Stock max"
       : lang === "en"
-      ? "Max in bag"
-      : lang === "de"
-      ? "Max. Bestand"
-      : "Stock max";
+        ? "Max in bag"
+        : lang === "de"
+          ? "Max. Bestand"
+          : "Stock max";
 
   const vatInclShort =
     lang === "nl"
       ? "Incl. btw"
       : lang === "en"
-      ? "Incl. VAT"
-      : lang === "de"
-      ? "MwSt. inkl."
-      : "TVAC";
+        ? "Incl. VAT"
+        : lang === "de"
+          ? "MwSt. inkl."
+          : "TVAC";
   const vatExclShort =
     lang === "nl"
       ? "Excl. btw"
       : lang === "en"
-      ? "Excl. VAT"
-      : lang === "de"
-      ? "Exkl. MwSt."
-      : "HTVA";
+        ? "Excl. VAT"
+        : lang === "de"
+          ? "Exkl. MwSt."
+          : "HTVA";
 
   const stockNote =
     stock <= 0
       ? t.outOfStock
       : stock === 1
-      ? lang === "nl"
-        ? "Laatste fles"
-        : lang === "en"
-        ? "Final bottle"
-        : lang === "de"
-        ? "Letzte Flasche"
-        : "Dernier flacon"
-      : `${stock} ${
-          lang === "nl"
-            ? "op stock"
-            : lang === "en"
+        ? lang === "nl"
+          ? "Laatste fles"
+          : lang === "en"
+            ? "Final bottle"
+            : lang === "de"
+              ? "Letzte Flasche"
+              : "Dernier flacon"
+        : `${stock} ${lang === "nl"
+          ? "op stock"
+          : lang === "en"
             ? "in stock"
             : lang === "de"
-            ? "auf Lager"
-            : "en cave"
+              ? "auf Lager"
+              : "en cave"
         }`;
 
   return (
@@ -147,16 +145,28 @@ export function ProductCard({ product }: ProductCardProps) {
       <Link
         prefetch={false}
         href={`/product/${product.slug}`}
-        className="relative aspect-[4/3.6] sm:aspect-[4/4.1] w-full overflow-hidden block"
+        className="relative aspect-[3/4] w-full overflow-hidden block bg-[#ECE6DD]"
       >
-        <WineBottleVisual
-          name={String(name)}
-          region={region}
-          appellation={appellation}
-          vintage={vintage}
-          color={color}
-          format={format}
-        />
+        {isRealWineImage(product.image) ? (
+          <Image
+            src={product.image}
+            alt={`${String(name)}${appellation ? ` — ${appellation}` : ""}`}
+            fill
+            loading={priority ? "eager" : undefined}
+            fetchPriority={priority ? "high" : undefined}
+            sizes="(max-width: 640px) 50vw, 25vw"
+            className="object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
+          />
+        ) : (
+          <WineBottleVisual
+            name={String(name)}
+            region={region}
+            appellation={appellation}
+            vintage={vintage}
+            color={color}
+            format={format}
+          />
+        )}
       </Link>
 
       {/* Details Body */}
@@ -193,8 +203,8 @@ export function ProductCard({ product }: ProductCardProps) {
                 stock <= 0
                   ? "text-zinc-500"
                   : stock <= 3
-                  ? "text-[#8E4B10]"
-                  : "text-[#4A3D40]"
+                    ? "text-[#8E4B10]"
+                    : "text-[#4A3D40]"
               )}
             >
               {stockNote}
@@ -230,39 +240,29 @@ export function ProductCard({ product }: ProductCardProps) {
                 isUnavailable
                   ? "bg-zinc-200 text-zinc-600 cursor-not-allowed"
                   : cartStatus === "success"
-                  ? "bg-[#176B4A] text-white cursor-pointer"
-                  : "bg-[#5E1724] hover:bg-[#3D0E17] text-white active:scale-[0.98] cursor-pointer"
+                    ? "bg-[#176B4A] text-white cursor-pointer"
+                    : "bg-[#5E1724] hover:bg-[#3D0E17] text-white active:scale-[0.98] cursor-pointer"
               )}
             >
-              <AnimatePresence mode="wait">
-                {cartStatus === "success" ? (
-                  <motion.span
-                    key="ok"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="flex items-center gap-1"
-                  >
-                    <Check className="w-3.5 h-3.5 shrink-0" />
-                    <span>{t.added}</span>
-                  </motion.span>
-                ) : cartStatus === "loading" ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : stock <= 0 ? (
-                  <span>{t.outOfStock}</span>
-                ) : atLimit ? (
-                  <span>
-                    <span className="sm:hidden">Max</span>
-                    <span className="hidden sm:inline">{maxDesktopLabel}</span>
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-1.5">
-                    <ShoppingBag className="w-3.5 h-3.5 text-[#DFC078] shrink-0" />
-                    <span className="sm:hidden">{mobileAddLabel}</span>
-                    <span className="hidden sm:inline">{t.addToCart}</span>
-                  </span>
-                )}
-              </AnimatePresence>
+              {cartStatus === "success" ? (
+                <span className="flex items-center gap-1">
+                  <Check className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t.added}</span>
+                </span>
+              ) : stock <= 0 ? (
+                <span>{t.outOfStock}</span>
+              ) : atLimit ? (
+                <span>
+                  <span className="sm:hidden">Max</span>
+                  <span className="hidden sm:inline">{maxDesktopLabel}</span>
+                </span>
+              ) : (
+                <span className="flex items-center gap-1.5">
+                  <ShoppingBag className="w-3.5 h-3.5 text-[#DFC078] shrink-0" />
+                  <span className="sm:hidden">{mobileAddLabel}</span>
+                  <span className="hidden sm:inline">{t.addToCart}</span>
+                </span>
+              )}
             </button>
           </div>
         </div>

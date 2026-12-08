@@ -3,35 +3,50 @@ import { recordStoreEvent, AnalyticsEventType, StoreEventMetadata } from '@/lib/
 
 export const runtime = 'edge';
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const BOT_UA_REGEX =
+  /bot|crawl|spider|slurp|mediapartners|bingpreview|facebookexternalhit|facebot|ia_archiver|lighthouse|pagespeed|headless|phantom|playwright|puppeteer|curl|wget|python-requests|go-http-client|scrapy|semrush|ahrefs|mj12bot|dotbot|bytespider|gptbot|claudebot|anthropic|applebot|yandex|baiduspider|duckduckbot/i;
+
 export async function POST(req: NextRequest) {
   try {
+    // Reject obvious bot/crawler/cross-site probe requests before any DB write
+    const rawUserAgent = req.headers.get('user-agent') || '';
+    const secFetchSite = req.headers.get('sec-fetch-site');
+    if (!rawUserAgent || BOT_UA_REGEX.test(rawUserAgent) || secFetchSite === 'cross-site') {
+      return NextResponse.json({ success: true, ignored: true });
+    }
+
     const body = await req.json().catch(() => ({}));
+    const reqPath = String(body?.path || '');
+    if (reqPath.startsWith('/admin') || reqPath.startsWith('/api') || reqPath.startsWith('/auth')) {
+      return NextResponse.json({ success: true, ignored: true });
+    }
+
     const eventType: AnalyticsEventType = ['pageview', 'cart', 'checkout'].includes(body?.event)
       ? body.event
       : 'pageview';
 
     // 1. Manage persistent Visitor ID (1 year)
-    let visitorId = req.cookies.get('primera_vid')?.value;
+    let visitorId = req.cookies.get('wevino_vid')?.value;
     let isNewVisitor = false;
-    if (!visitorId || visitorId.length < 10) {
+    if (!visitorId || !UUID_REGEX.test(visitorId)) {
       visitorId = crypto.randomUUID();
       isNewVisitor = true;
     }
 
     // 2. Manage Session ID (30-minute sliding window)
-    let sessionId = req.cookies.get('primera_sid')?.value;
+    let sessionId = req.cookies.get('wevino_sid')?.value;
     let isNewSession = false;
-    if (!sessionId || sessionId.length < 10) {
+    if (!sessionId || !UUID_REGEX.test(sessionId)) {
       sessionId = crypto.randomUUID();
       isNewSession = true;
     }
 
-    // 3. Extract Country from Vercel / Cloudflare Geo Headers
+    // 3. Extract Country from Vercel / Cloudflare Geo Headers (never trust body)
     const country = 
       req.headers.get('x-vercel-ip-country') || 
       req.headers.get('cf-ipcountry') || 
-      body?.country || 
-      'RO';
+      'BE';
 
     // 4. Extract Device from User-Agent
     const userAgent = (req.headers.get('user-agent') || '').toLowerCase();
@@ -43,9 +58,9 @@ export async function POST(req: NextRequest) {
     }
 
     // 5. Extract Source from UTM parameters, Document Referrer, or Headers
-    const bodyReferrer = (body?.referrer || '').toLowerCase();
-    const headerReferer = (req.headers.get('referer') || '').toLowerCase();
-    const fullUrl = (body?.url || body?.search || '').toLowerCase();
+    const bodyReferrer = String(body?.referrer || '').slice(0, 500).toLowerCase();
+    const headerReferer = String(req.headers.get('referer') || '').slice(0, 500).toLowerCase();
+    const fullUrl = String(body?.url || body?.search || '').slice(0, 500).toLowerCase();
 
     // Check external referrer first, then headers, then fullUrl
     let source = 'direct';
@@ -75,7 +90,7 @@ export async function POST(req: NextRequest) {
       source = 'email';
     } else {
       // B) Document / HTTP Referrer check
-      const ref = bodyReferrer || (headerReferer.includes('primeratop') ? '' : headerReferer);
+      const ref = bodyReferrer || (headerReferer.includes('wevino.be') ? '' : headerReferer);
 
       if (ref.includes('google.') || ref.includes('bing.') || ref.includes('yahoo.') || ref.includes('duckduckgo.')) {
         source = 'google';
@@ -93,7 +108,7 @@ export async function POST(req: NextRequest) {
         source = 'social';
       } else if (ref.includes('mail.') || ref.includes('webmail') || ref.includes('newsletter')) {
         source = 'email';
-      } else if (ref && !ref.includes('primera') && !ref.includes('localhost')) {
+      } else if (ref && !ref.includes('wevino') && !ref.includes('localhost')) {
         source = 'other';
       }
     }
@@ -119,7 +134,7 @@ export async function POST(req: NextRequest) {
 
     // Set visitor cookie (1 year)
     res.cookies.set({
-      name: 'primera_vid',
+      name: 'wevino_vid',
       value: visitorId,
       maxAge: 365 * 24 * 60 * 60,
       path: '/',
@@ -129,7 +144,7 @@ export async function POST(req: NextRequest) {
 
     // Set session cookie (30 minutes sliding window)
     res.cookies.set({
-      name: 'primera_sid',
+      name: 'wevino_sid',
       value: sessionId,
       maxAge: 30 * 60,
       path: '/',

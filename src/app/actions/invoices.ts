@@ -6,7 +6,7 @@ import { issueOblioInvoice, isOblioConfigured, testOblioConnection } from '@/lib
 
 export async function checkOblioStatusAction() {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) return { success: false, error: 'Neautorizat' };
+  if (!isAuthorized) return { success: false, error: 'Unauthorized' };
 
   const configured = isOblioConfigured();
   let connectionStatus: { success: boolean; companyName?: string; error?: string } | null = null;
@@ -19,7 +19,7 @@ export async function checkOblioStatusAction() {
     success: true,
     configured: configured,
     cif: process.env.OBLIO_CIF ? `${process.env.OBLIO_CIF.substring(0, 4)}****` : null,
-    series: process.env.OBLIO_SERIES_NAME || 'PRIMERA',
+    series: process.env.OBLIO_SERIES_NAME || 'WEVINO',
     connected: connectionStatus?.success || false,
     companyName: connectionStatus?.companyName || null,
     connectionError: connectionStatus?.error || null,
@@ -28,12 +28,12 @@ export async function checkOblioStatusAction() {
 
 export async function emitOblioInvoiceAction(orderId: string) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) return { success: false, error: 'Neautorizat' };
+  if (!isAuthorized) return { success: false, error: 'Unauthorized' };
 
   if (!isOblioConfigured()) {
     return {
       success: false,
-      error: 'Oblio nu este configurat. Adaugă OBLIO_EMAIL, OBLIO_SECRET și OBLIO_CIF în variabilele de mediu (.env.local).',
+      error: 'Oblio is not configured. Add OBLIO_EMAIL, OBLIO_SECRET and OBLIO_CIF to environment variables (.env.local).',
     };
   }
 
@@ -44,19 +44,21 @@ export async function emitOblioInvoiceAction(orderId: string) {
     if (isUuid) {
       query = query.eq('id', orderId);
     } else {
-      query = query.or(`payment_intent_id.eq.${orderId},receipt_url.ilike.%${orderId}%`);
+      const safeRef = String(orderId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+      if (!safeRef) return { success: false, error: 'Invalid order reference.' };
+      query = query.or(`payment_intent_id.eq.${safeRef},receipt_url.ilike.%${safeRef}%`);
     }
 
     const { data: order, error: fetchErr } = await query.maybeSingle();
 
     if (fetchErr || !order) {
-      return { success: false, error: 'Comanda nu a fost găsită în baza de date.' };
+      return { success: false, error: 'Order not found in database.' };
     }
 
     const result = await issueOblioInvoice(order);
 
     if (result.success) {
-      // Salvează referința facturii Oblio în baza de date
+      // Save Oblio invoice reference to database
       const existingMeta = (order.tracking_metadata || {}) as Record<string, any>;
       const oblioInfo = {
         seriesName: result.seriesName,
@@ -86,11 +88,11 @@ export async function emitOblioInvoiceAction(orderId: string) {
     } else {
       return {
         success: false,
-        error: result.error || 'Eroare la emiterea facturii în Oblio.',
+        error: result.error || 'Error issuing invoice in Oblio.',
       };
     }
   } catch (err: any) {
     console.error('emitOblioInvoiceAction error:', err);
-    return { success: false, error: err.message || 'Eroare necunoscută.' };
+    return { success: false, error: err.message || 'Unknown error.' };
   }
 }

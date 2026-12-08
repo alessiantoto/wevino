@@ -2,10 +2,10 @@
 
 import { ArrowRight } from "lucide-react";
 import { Link } from "@/i18n/routing";
-import { useWeVinoStore } from "@/store/useWeVinoStore";
+import { useLocale } from "next-intl";
 
 export function RelatedRegionHeader({ region }: { region: string }) {
-  const lang = useWeVinoStore((s) => s.lang) as "fr" | "nl" | "en" | "de";
+  const lang = useLocale() as "fr" | "nl" | "en" | "de";
 
   const heading =
     lang === "nl"

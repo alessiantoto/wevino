@@ -3,15 +3,15 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export type Currency = "EUR" | "RON";
-export type Locale = "fr" | "nl" | "en" | "ro";
+export type Currency = "EUR";
+export type Locale = "fr" | "nl" | "en" | "de";
 
 interface RegionState {
   currency: Currency;
   hasDetectedIP: boolean;
   setCurrency: (currency: Currency) => void;
   setHasDetectedIP: (val: boolean) => void;
-  initializeFromIP: () => Promise<{ currency: Currency; isRO: boolean }>;
+  initializeFromIP: () => Promise<{ currency: Currency }>;
   detectInitialRegion: (locale: string) => void;
 }
 
@@ -24,7 +24,7 @@ export const useRegionStore = create<RegionState>()(
       setHasDetectedIP: (hasDetectedIP) => set({ hasDetectedIP }),
       initializeFromIP: async () => {
         set({ currency: "EUR", hasDetectedIP: true });
-        return { currency: "EUR", isRO: false };
+        return { currency: "EUR" };
       },
       detectInitialRegion: () => {
         set({ currency: "EUR", hasDetectedIP: true });

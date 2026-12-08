@@ -1,11 +1,13 @@
 "use client";
 
 import { Link } from "@/i18n/routing";
+import { useLocale } from "next-intl";
 import { ArrowRight, Building2, FileDown } from "lucide-react";
-import { useWeVinoStore } from "@/store/useWeVinoStore";
+import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
 
 export function HomeHorecaBanner() {
-  const { lang, vatMode } = useWeVinoStore();
+  const lang = useLocale() as WeVinoLang;
+  const vatMode = useWeVinoStore((s) => s.vatMode);
 
   const copy = {
     fr: {
@@ -14,8 +16,6 @@ export function HomeHorecaBanner() {
       sub: "Tarifs HTVA clairs, facturation belge et allocations sur mesure pour restaurants et entreprises.",
       ctaPrimary: "Découvrir l'offre HoReCa",
       ctaPdf: "Télécharger la carte (PDF)",
-      ctaWa: "Devis WhatsApp",
-      waText: "Bonjour, je souhaite obtenir des informations pour une commande HoReCa / B2B WeVino.",
     },
     nl: {
       badge: "HORECA · SOMMELIERS · B2B",
@@ -23,8 +23,6 @@ export function HomeHorecaBanner() {
       sub: "Transparante prijzen excl. BTW, Belgische facturatie en maatwerkallocaties voor horeca en bedrijven.",
       ctaPrimary: "Bekijk HoReCa-aanbod",
       ctaPdf: "Wijnlijst downloaden (PDF)",
-      ctaWa: "B2B Offerte",
-      waText: "Dag, ik wens informatie over het HoReCa / B2B-aanbod en exclusieve BTW-prijzen bij WeVino.",
     },
     en: {
       badge: "HORECA · SOMMELIERS · TRADE",
@@ -32,8 +30,6 @@ export function HomeHorecaBanner() {
       sub: "Transparent Excl. VAT pricing, Belgian B2B invoicing and bespoke cellar allocations.",
       ctaPrimary: "Explore Trade & HoReCa",
       ctaPdf: "Download wine list (PDF)",
-      ctaWa: "B2B Quote",
-      waText: "Hello, I would like information regarding WeVino HoReCa / B2B trade pricing.",
     },
     de: {
       badge: "HORECA · SOMMELIERS · B2B",
@@ -41,8 +37,6 @@ export function HomeHorecaBanner() {
       sub: "Transparente Preise Exkl. MwSt., belgische B2B-Rechnungsstellung und maßgeschneiderte Allokationen.",
       ctaPrimary: "HoReCa & B2B entdecken",
       ctaPdf: "Weinkarte (PDF)",
-      ctaWa: "B2B-Angebot",
-      waText: "Hallo, ich möchte Informationen zu den HoReCa- / B2B-Preisen bei WeVino.",
     },
   }[lang];
 

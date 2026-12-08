@@ -134,12 +134,15 @@ export const rateLimiters = {
 
 // Fallback config when Redis is not available
 const FALLBACK_CONFIGS: Record<string, { limit: number; windowMs: number }> = {
-  checkout: { limit: 5, windowMs: 60 * 1000 },
-  checkoutUpdate: { limit: 10, windowMs: 60 * 1000 },
+  checkout: { limit: 10, windowMs: 60 * 1000 },
+  "wevino-order": { limit: 10, windowMs: 60 * 1000 },
+  checkoutUpdate: { limit: 15, windowMs: 60 * 1000 },
   webhook: { limit: 100, windowMs: 60 * 1000 },
   admin: { limit: 50, windowMs: 60 * 1000 },
+  adminLogin: { limit: 6, windowMs: 5 * 60 * 1000 },
+  analytics: { limit: 60, windowMs: 60 * 1000 },
   reviews: { limit: 5, windowMs: 5 * 60 * 1000 },
-  contact: { limit: 3, windowMs: 5 * 60 * 1000 },
+  contact: { limit: 5, windowMs: 5 * 60 * 1000 },
   newsletter: { limit: 5, windowMs: 5 * 60 * 1000 },
   returns: { limit: 5, windowMs: 10 * 60 * 1000 },
   affiliate: { limit: 3, windowMs: 10 * 60 * 1000 },
@@ -148,35 +151,43 @@ const FALLBACK_CONFIGS: Record<string, { limit: number; windowMs: number }> = {
 };
 
 /**
- * Extract client IP from request
- * Respects X-Forwarded-For for proxies (Vercel, CloudFlare)
+ * Extract client IP from request.
+ * Prefers platform-verified headers before X-Forwarded-For to prevent trivial IP spoofing.
  */
 export function getClientIp(request: Request): string {
+  const verifiedIp =
+    request.headers.get('x-vercel-forwarded-for') ||
+    request.headers.get('cf-connecting-ip') ||
+    request.headers.get('x-real-ip');
+  if (verifiedIp) {
+    return verifiedIp.split(',')[0].trim();
+  }
+
   const xForwardedFor = request.headers.get('x-forwarded-for');
   if (xForwardedFor) {
     return xForwardedFor.split(',')[0].trim();
   }
 
-  return (
-    request.headers.get('x-real-ip') ||
-    request.headers.get('cf-connecting-ip') ||
-    '127.0.0.1'
-  );
+  return '127.0.0.1';
 }
 
 /**
  * Extract client IP from Headers object (useful in Server Actions)
  */
 export function getClientIpFromHeaders(headersList: { get: (name: string) => string | null }): string {
+  const verifiedIp =
+    headersList.get('x-vercel-forwarded-for') ||
+    headersList.get('cf-connecting-ip') ||
+    headersList.get('x-real-ip');
+  if (verifiedIp) {
+    return verifiedIp.split(',')[0].trim();
+  }
+
   const xForwardedFor = headersList.get('x-forwarded-for');
   if (xForwardedFor) {
     return xForwardedFor.split(',')[0].trim();
   }
-  return (
-    headersList.get('x-real-ip') ||
-    headersList.get('cf-connecting-ip') ||
-    '127.0.0.1'
-  );
+  return '127.0.0.1';
 }
 
 /**
@@ -187,13 +198,35 @@ export async function checkRateLimit(
   ip: string,
   fallbackType: keyof typeof FALLBACK_CONFIGS = 'checkout'
 ): Promise<{ allowed: boolean; retryAfter?: number; headers?: Record<string, string> }> {
+  const runMemoryFallback = () => {
+    const config = FALLBACK_CONFIGS[fallbackType] || { limit: 10, windowMs: 60000 };
+    const { success, limit, reset } = memoryLimit(`${fallbackType}:${ip}`, config.limit, config.windowMs);
+
+    if (!success) {
+      const now = Date.now();
+      const retryAfter = Math.max(1, Math.ceil((reset - now) / 1000));
+      return {
+        allowed: false,
+        retryAfter,
+        headers: {
+          'Retry-After': retryAfter.toString(),
+          'X-RateLimit-Limit': limit.toString(),
+          'X-RateLimit-Remaining': '0',
+          'X-RateLimit-Reset': reset.toString(),
+        },
+      };
+    }
+
+    return { allowed: true };
+  };
+
   try {
     if (limiter) {
       const { success, limit, reset } = await limiter.limit(ip);
 
       if (!success) {
         const now = Date.now();
-        const retryAfter = Math.ceil((reset - now) / 1000);
+        const retryAfter = Math.max(1, Math.ceil((reset - now) / 1000));
 
         return {
           allowed: false,
@@ -210,29 +243,9 @@ export async function checkRateLimit(
       return { allowed: true };
     }
 
-    // In-memory fallback
-    const config = FALLBACK_CONFIGS[fallbackType] || { limit: 10, windowMs: 60000 };
-    const { success, limit, reset } = memoryLimit(`${fallbackType}:${ip}`, config.limit, config.windowMs);
-
-    if (!success) {
-      const now = Date.now();
-      const retryAfter = Math.ceil((reset - now) / 1000);
-      return {
-        allowed: false,
-        retryAfter,
-        headers: {
-          'Retry-After': retryAfter.toString(),
-          'X-RateLimit-Limit': limit.toString(),
-          'X-RateLimit-Remaining': '0',
-          'X-RateLimit-Reset': reset.toString(),
-        },
-      };
-    }
-
-    return { allowed: true };
+    return runMemoryFallback();
   } catch (err) {
-    console.error('Rate limiter error:', err);
-    // Fail open: allow request if rate limiter fails
-    return { allowed: true };
+    console.error('Rate limiter error (falling back to in-memory limiter):', err);
+    return runMemoryFallback();
   }
 }

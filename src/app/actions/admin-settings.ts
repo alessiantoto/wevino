@@ -1,33 +1,42 @@
 'use server';
 
-import { supabaseAdmin } from '@/lib/supabase-admin';
+import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabase-admin';
 import { isAdminAuthorized } from './admin-auth';
 import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
+import { rateLimiters, getClientIpFromHeaders, checkRateLimit } from '@/lib/ratelimit';
+import { signScopedToken, timingSafeEqualStrings } from '@/lib/security';
 
 const getCachedGlobalSettings = unstable_cache(
   async (): Promise<{ maintenance_mode: boolean; maintenance_end_date: string | null; exchange_rates: Record<string, number> | null }> => {
-    const { data, error } = await supabaseAdmin
-      .from('global_settings')
-      .select('maintenance_mode, maintenance_end_date, exchange_rates')
-      .eq('id', 1)
-      .single();
-
-    if (error) {
-      if (error.code === 'PGRST116') return { maintenance_mode: false, maintenance_end_date: null, exchange_rates: null };
-      console.error('Error fetching global settings:', error);
+    if (!isSupabaseAdminConfigured) {
       return { maintenance_mode: false, maintenance_end_date: null, exchange_rates: null };
     }
+    try {
+      const { data, error } = await supabaseAdmin
+        .from('global_settings')
+        .select('maintenance_mode, maintenance_end_date, exchange_rates')
+        .eq('id', 1)
+        .single();
 
-    return {
-      maintenance_mode: data?.maintenance_mode || false,
-      maintenance_end_date: data?.maintenance_end_date || null,
-      exchange_rates: data?.exchange_rates || null
-    };
+      if (error) {
+        if (error.code === 'PGRST116') return { maintenance_mode: false, maintenance_end_date: null, exchange_rates: null };
+        console.error('Error fetching global settings:', error);
+        return { maintenance_mode: false, maintenance_end_date: null, exchange_rates: null };
+      }
+
+      return {
+        maintenance_mode: data?.maintenance_mode || false,
+        maintenance_end_date: data?.maintenance_end_date || null,
+        exchange_rates: data?.exchange_rates || null
+      };
+    } catch {
+      return { maintenance_mode: false, maintenance_end_date: null, exchange_rates: null };
+    }
   },
   ['global-settings-public'],
   {
-    revalidate: 300, // 5 minutes cache
+    revalidate: 86400, // 24h; invalidated immediately via revalidateTag('global_settings') on admin edits
     tags: ['global_settings']
   }
 );
@@ -48,7 +57,7 @@ export async function getMaintenanceEndDate() {
 
 export async function toggleMaintenanceMode(isActive: boolean) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const { error } = await supabaseAdmin
     .from('global_settings')
@@ -68,7 +77,7 @@ export async function toggleMaintenanceMode(isActive: boolean) {
 
 export async function setMaintenanceEndDate(endDate: string | null) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const { error } = await supabaseAdmin
     .from('global_settings')
@@ -86,7 +95,7 @@ export async function setMaintenanceEndDate(endDate: string | null) {
 
 export async function setMaintenancePassword(password: string) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const { error } = await supabaseAdmin
     .from('global_settings')
@@ -102,30 +111,41 @@ export async function setMaintenancePassword(password: string) {
 }
 
 export async function verifyMaintenancePassword(password: string) {
+  const headersList = await headers();
+  const ip = getClientIpFromHeaders(headersList);
+  const { allowed } = await checkRateLimit(rateLimiters.affiliateLogin, ip, 'affiliateLogin');
+  if (!allowed) {
+    return { success: false, error: 'Too many attempts. Please wait a minute.' };
+  }
+
+  if (!password || typeof password !== 'string') {
+    return { success: false, error: 'Incorrect password' };
+  }
+
   const { data, error } = await supabaseAdmin
     .from('global_settings')
     .select('maintenance_password')
     .eq('id', 1)
     .single();
 
-  if (error || !data) return { success: false, error: 'Parolă incorectă' };
+  if (error || !data || !data.maintenance_password) {
+    return { success: false, error: 'Incorrect password' };
+  }
 
-  if (data.maintenance_password === password) {
-    // Set a secure httpOnly cookie to bypass maintenance
+  if (timingSafeEqualStrings(data.maintenance_password, password)) {
     const cookieStore = await cookies();
-    cookieStore.set('maintenance_bypass', 'true', {
+    cookieStore.set('maintenance_bypass', signScopedToken('maintenance', 'bypass'), {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       path: '/',
-      maxAge: 60 * 60 * 24 * 7 // 1 week
+      maxAge: 60 * 60 * 24 * 7
     });
 
-    // Refresh to apply bypass
     return { success: true };
   }
 
-  return { success: false, error: 'Parolă incorectă' };
+  return { success: false, error: 'Incorrect password' };
 }
 
 export async function getExchangeRates() {
@@ -135,7 +155,7 @@ export async function getExchangeRates() {
 
 export async function setExchangeRates(rates: Record<string, number>) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const { error } = await supabaseAdmin
     .from('global_settings')
@@ -156,21 +176,22 @@ export async function getOrderPrefixSetting(): Promise<string> {
     .select('value')
     .eq('key', 'order_prefix')
     .maybeSingle();
-  return (data?.value as string) || 'PRIMERA';
+  return (data?.value as string) || 'WEVINO';
 }
 
 export async function setOrderPrefixSetting(prefix: string) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const clean = prefix.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
-  if (!clean) throw new Error('Prefix invalid');
+  if (!clean) throw new Error('Invalid prefix');
 
   const { error } = await supabaseAdmin
     .from('store_settings')
     .upsert({ key: 'order_prefix', value: clean });
 
   if (error) throw new Error(error.message);
+  revalidateTag('store_settings', 'max');
   return { success: true };
 }
 
@@ -184,31 +205,50 @@ export interface PopupSettingsConfig {
 
 const getCachedPopupSettings = unstable_cache(
   async (): Promise<PopupSettingsConfig> => {
-    const { data, error } = await supabaseAdmin
-      .from('store_settings')
-      .select('value')
-      .eq('key', 'popup_config')
-      .maybeSingle();
-
-    if (error || !data?.value) {
+    if (!isSupabaseAdminConfigured) {
       return {
-        enabled: true,
-        coupon_code: 'PRIMERA5',
-        pdf_url: '/guides/ghid-uleiuri-primera.pdf',
-        pdf_name: 'Ghidul de Rețete Culinare (PDF)',
-        delay_seconds: 7
+        enabled: false,
+        coupon_code: '',
+        pdf_url: '/api/wine-list',
+        pdf_name: 'WeVino-Carte-des-Vins.pdf',
+        delay_seconds: 15
       };
     }
+    try {
+      const { data, error } = await supabaseAdmin
+        .from('store_settings')
+        .select('value')
+        .eq('key', 'popup_config')
+        .maybeSingle();
 
-    return {
-      enabled: data.value.enabled !== false,
-      coupon_code: data.value.coupon_code || 'PRIMERA5',
-      pdf_url: data.value.pdf_url || '/guides/ghid-uleiuri-primera.pdf',
-      pdf_name: data.value.pdf_name || 'Ghidul de Rețete Culinare (PDF)',
-      delay_seconds: data.value.delay_seconds || 7
-    };
+      if (error || !data?.value) {
+        return {
+          enabled: false,
+          coupon_code: '',
+          pdf_url: '/api/wine-list',
+          pdf_name: 'WeVino-Carte-des-Vins.pdf',
+          delay_seconds: 15
+        };
+      }
+
+      return {
+        enabled: data.value.enabled === true,
+        coupon_code: data.value.coupon_code || '',
+        pdf_url: data.value.pdf_url || '/api/wine-list',
+        pdf_name: data.value.pdf_name || 'WeVino-Carte-des-Vins.pdf',
+        delay_seconds: data.value.delay_seconds || 15
+      };
+    } catch {
+      return {
+        enabled: false,
+        coupon_code: '',
+        pdf_url: '/api/wine-list',
+        pdf_name: 'WeVino-Carte-des-Vins.pdf',
+        delay_seconds: 15
+      };
+    }
   },
-  ['popup-settings-v1'],
+  ['popup-settings-v2'],
   {
     revalidate: 86400,
     tags: ['store_settings', 'popup_config']
@@ -221,7 +261,7 @@ export async function getPopupSettings(): Promise<PopupSettingsConfig> {
 
 export async function updatePopupSettings(config: PopupSettingsConfig) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const { error } = await supabaseAdmin
     .from('store_settings')
@@ -238,19 +278,28 @@ export async function updatePopupSettings(config: PopupSettingsConfig) {
 
   revalidateTag('popup_config', 'max');
   revalidateTag('store_settings', 'max');
-  revalidatePath('/ro', 'page');
+  revalidatePath('/fr', 'page');
+  revalidatePath('/nl', 'page');
   revalidatePath('/en', 'page');
+  revalidatePath('/de', 'page');
   return { success: true };
 }
 
 export async function uploadGuidePdfFile(formData: FormData) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const file = formData.get('file') as File;
-  if (!file) throw new Error('Niciun fișier selectat.');
+  if (!file) throw new Error('No file selected.');
+  if (file.size <= 0 || file.size > 20 * 1024 * 1024) {
+    throw new Error('PDF file exceeds 20 MB limit.');
+  }
+  const buf = Buffer.from(await file.arrayBuffer());
+  if (buf.subarray(0, 5).toString('ascii') !== '%PDF-') {
+    throw new Error('Invalid PDF file.');
+  }
 
-  const fileName = `ghid-${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
+  const fileName = `guide-${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
   const filePath = `guides/${fileName}`;
 
   try {
@@ -278,7 +327,7 @@ export async function uploadGuidePdfFile(formData: FormData) {
     return { success: true, url: data.publicUrl, fileName: file.name };
   } catch (err: any) {
     console.error('Upload PDF error:', err);
-    throw new Error(err.message || 'Eroare la încărcarea fișierului PDF.');
+    throw new Error(err.message || 'Error uploading PDF file.');
   }
 }
 
@@ -295,61 +344,59 @@ export interface CheckoutControlsConfig {
   disabled_intl_countries?: string[];
 }
 
-export async function getCheckoutControls(): Promise<CheckoutControlsConfig> {
-  try {
-    const { data, error } = await supabaseAdmin
-      .from('store_settings')
-      .select('value')
-      .eq('key', 'checkout_controls')
-      .maybeSingle();
+const DEFAULT_CHECKOUT_CONTROLS: CheckoutControlsConfig = {
+  enable_home_delivery: true,
+  enable_locker: true,
+  enable_cod: true,
+  enable_card: false,
+  enable_ro_sameday: true,
+  enable_ro_sameday_locker: true,
+  enable_ro_fan: true,
+  enable_ro_fanbox: true,
+  enable_ro_cargus: true,
+  disabled_intl_countries: [],
+};
 
-    if (error || !data?.value) {
+const getCachedCheckoutControls = unstable_cache(
+  async (): Promise<CheckoutControlsConfig> => {
+    if (!isSupabaseAdminConfigured) return DEFAULT_CHECKOUT_CONTROLS;
+    try {
+      const { data, error } = await supabaseAdmin
+        .from('store_settings')
+        .select('value')
+        .eq('key', 'checkout_controls')
+        .maybeSingle();
+
+      if (error || !data?.value) return DEFAULT_CHECKOUT_CONTROLS;
+
       return {
-        enable_home_delivery: true,
-        enable_locker: true,
-        enable_cod: true,
-        enable_card: false,
-        enable_ro_sameday: true,
-        enable_ro_sameday_locker: true,
-        enable_ro_fan: true,
-        enable_ro_fanbox: true,
-        enable_ro_cargus: true,
-        disabled_intl_countries: [],
+        enable_home_delivery: data.value.enable_home_delivery !== false,
+        enable_locker: data.value.enable_locker !== false,
+        enable_cod: data.value.enable_cod !== false,
+        enable_card: Boolean(data.value.enable_card),
+        enable_ro_sameday: data.value.enable_ro_sameday !== false,
+        enable_ro_sameday_locker: data.value.enable_ro_sameday_locker !== false,
+        enable_ro_fan: data.value.enable_ro_fan !== false,
+        enable_ro_fanbox: data.value.enable_ro_fanbox !== false,
+        enable_ro_cargus: data.value.enable_ro_cargus !== false,
+        disabled_intl_countries: Array.isArray(data.value.disabled_intl_countries) ? data.value.disabled_intl_countries : [],
       };
+    } catch (err) {
+      console.error('Error fetching checkout controls:', err);
+      return DEFAULT_CHECKOUT_CONTROLS;
     }
+  },
+  ['checkout-controls-v1'],
+  { revalidate: 86400, tags: ['store_settings'] }
+);
 
-    return {
-      enable_home_delivery: data.value.enable_home_delivery !== false,
-      enable_locker: data.value.enable_locker !== false,
-      enable_cod: data.value.enable_cod !== false,
-      enable_card: Boolean(data.value.enable_card),
-      enable_ro_sameday: data.value.enable_ro_sameday !== false,
-      enable_ro_sameday_locker: data.value.enable_ro_sameday_locker !== false,
-      enable_ro_fan: data.value.enable_ro_fan !== false,
-      enable_ro_fanbox: data.value.enable_ro_fanbox !== false,
-      enable_ro_cargus: data.value.enable_ro_cargus !== false,
-      disabled_intl_countries: Array.isArray(data.value.disabled_intl_countries) ? data.value.disabled_intl_countries : [],
-    };
-  } catch (err) {
-    console.error('Error fetching checkout controls:', err);
-    return {
-      enable_home_delivery: true,
-      enable_locker: true,
-      enable_cod: true,
-      enable_card: false,
-      enable_ro_sameday: true,
-      enable_ro_sameday_locker: true,
-      enable_ro_fan: true,
-      enable_ro_fanbox: true,
-      enable_ro_cargus: true,
-      disabled_intl_countries: [],
-    };
-  }
+export async function getCheckoutControls(): Promise<CheckoutControlsConfig> {
+  return getCachedCheckoutControls();
 }
 
 export async function updateCheckoutControls(config: CheckoutControlsConfig) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const { error } = await supabaseAdmin
     .from('store_settings')
@@ -365,8 +412,10 @@ export async function updateCheckoutControls(config: CheckoutControlsConfig) {
   }
 
   revalidateTag('store_settings', 'max');
-  revalidatePath('/ro/checkout', 'page');
+  revalidatePath('/fr/checkout', 'page');
+  revalidatePath('/nl/checkout', 'page');
   revalidatePath('/en/checkout', 'page');
+  revalidatePath('/de/checkout', 'page');
   revalidatePath('/checkout', 'page');
   return { success: true };
 }

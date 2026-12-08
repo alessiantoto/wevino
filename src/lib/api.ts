@@ -83,16 +83,7 @@ export interface ProductVideo {
 // Compatibility alias
 export type InfluencerVideo = ProductVideo;
 
-const MOCK_VARIANTS: Record<string, any> = {
-  "creta-lichida": {
-    label: { ro: "Parfum", en: "Scent" },
-    options: [
-      { name: { ro: "Lămâie", en: "Lemon" }, imageIndex: 2 },
-      { name: { ro: "Portocală", en: "Orange" }, imageIndex: 1 },
-      { name: { ro: "Mentă", en: "Mint" }, imageIndex: 3 }
-    ]
-  }
-};
+const MOCK_VARIANTS: Record<string, any> = {};
 
 // Helper to parse JSONB if it comes as a string (happens in some environments)
 const parseJSONB = (val: any) => {
@@ -119,7 +110,7 @@ const mapProduct = (p: any): Product => {
     return val;
   };
 
-  const DEFAULT_IMAGE = '/images/placeholder.jpg';
+  const DEFAULT_IMAGE = '/images/wine/red-wine-cutout.png';
   const mainImage = p.main_image || DEFAULT_IMAGE;
   const allImages = p.images && p.images.length > 0 ? p.images : [mainImage];
 
@@ -145,7 +136,7 @@ const mapProduct = (p: any): Product => {
     height_mm: p.height_mm || 50,
     image: mainImage,
     images: allImages,
-    brand: p.brand || p.metadata?.producer || 'Aceites Peset',
+    brand: p.brand || p.metadata?.producer || 'WeVino Selection',
     metadata: typeof p.metadata === 'string' ? parseJSONB(p.metadata) : p.metadata
   };
 };
@@ -186,7 +177,7 @@ export interface Review {
   created_at: string;
 }
 
-// Obține recenziile pentru un produs anume
+// Fetch reviews for a specific product
 export async function getReviewsByProductId(productId: string): Promise<Review[]> {
   const { data, error } = await supabase
     .from('reviews')
@@ -202,7 +193,7 @@ export async function getReviewsByProductId(productId: string): Promise<Review[]
   return data as Review[];
 }
 
-// Obține recenzii "featured" pentru prima pagină
+// Fetch featured reviews for the storefront home page
 export async function getFeaturedReviews(limit: number = 6): Promise<(Review & { product: { name: string, slug: string, image: string } })[]> {
   const { data, error } = await supabase
     .from('reviews')
@@ -219,14 +210,14 @@ export async function getFeaturedReviews(limit: number = 6): Promise<(Review & {
   return (data as any[]).map(r => ({
     ...r,
     product: {
-      name: r.product?.name || 'Produs Primera Top',
+      name: r.product?.name || 'WeVino Selection',
       slug: r.product?.slug || '#',
       image: r.product?.main_image || ''
     }
   }));
 }
 
-// Obține TOATE recenziile aprobate
+// Fetch all approved reviews
 export async function getAllReviews(): Promise<(Review & { product: { name: string, slug: string, image: string } })[]> {
   const { data, error } = await supabase
     .from('reviews')
@@ -242,7 +233,7 @@ export async function getAllReviews(): Promise<(Review & { product: { name: stri
   return (data as any[]).map(r => ({
     ...r,
     product: {
-      name: r.product?.name || 'Produs Primera Top',
+      name: r.product?.name || 'WeVino Selection',
       slug: r.product?.slug || '#',
       image: r.product?.main_image || ''
     }
@@ -250,7 +241,7 @@ export async function getAllReviews(): Promise<(Review & { product: { name: stri
 }
 
 
-// Obține statisticile globale ale recenziilor (Count & Average)
+// Fetch global review statistics (count & average)
 export async function getReviewsStats(): Promise<{ count: number; average: number }> {
   try {
     const { count, error } = await supabase

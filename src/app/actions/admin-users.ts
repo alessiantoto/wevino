@@ -23,12 +23,18 @@ export async function addAdminUser(email: string, fullName: string) {
   const isAuth = await isAdminAuthorized();
   if (!isAuth) throw new Error("Unauthorized");
 
+  const normalizedEmail = String(email || "").trim().toLowerCase();
+  if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    throw new Error("Invalid email address.");
+  }
+
   const { data, error } = await supabaseAdmin
     .from('admin_users')
     .insert({
-      email,
-      full_name: fullName,
-      role: 'admin'
+      email: normalizedEmail,
+      full_name: String(fullName || "").trim(),
+      role: 'admin',
+      is_active: true
     })
     .select()
     .single();
@@ -44,15 +50,20 @@ export async function removeAdminUser(id: string) {
   const isAuth = await isAdminAuthorized();
   if (!isAuth) throw new Error("Unauthorized");
 
+  const primaryAdmin = (process.env.ADMIN_PRIMARY_EMAIL || 'jdeweghe@wevino.be').trim().toLowerCase();
+
   // Safeguard: Do not allow deleting the master admin
   const { data: targetUser } = await supabaseAdmin
     .from('admin_users')
-    .select('email')
+    .select('email, role')
     .eq('id', id)
     .maybeSingle();
 
-  if (targetUser?.email?.toLowerCase() === 'office@primeratop.ro') {
-    throw new Error("Contul principal office@primeratop.ro nu poate fi șters.");
+  if (
+    targetUser?.role === 'super_admin' ||
+    targetUser?.email?.toLowerCase() === primaryAdmin
+  ) {
+    throw new Error(`Primary admin account ${primaryAdmin} cannot be deleted.`);
   }
 
   const { error } = await supabaseAdmin

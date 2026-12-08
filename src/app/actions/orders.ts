@@ -6,31 +6,34 @@ import { sendReviewEmail } from '@/lib/resend-service';
 
 export async function sendReviewRequestAction(orderId: string) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) return { success: false, error: 'Neautorizat' };
+  if (!isAuthorized) return { success: false, error: 'Unauthorized' };
 
   try {
-    // 1. Fetch order details from DB (support both UUID and PRIMERA-xxxx)
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId);
+    // 1. Fetch order details from DB (support both UUID and WEVINO-xxxx)
+    const safeOrderId = String(orderId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(safeOrderId);
     let query = supabaseAdmin.from('orders').select('*');
     if (isUuid) {
-      query = query.eq('id', orderId);
+      query = query.eq('id', safeOrderId);
+    } else if (safeOrderId) {
+      query = query.or(`payment_intent_id.eq.${safeOrderId},receipt_url.ilike.%${safeOrderId}%`);
     } else {
-      query = query.or(`payment_intent_id.eq.${orderId},receipt_url.ilike.%${orderId}%`);
+      throw new Error("Order not found.");
     }
     const { data: order, error } = await query.maybeSingle();
 
     if (error || !order) {
       console.error("Error fetching order:", error);
-      throw new Error("Comanda nu a fost gasită.");
+      throw new Error("Order not found.");
     }
 
     // 2. Format orderData for the email template
     // The sendReviewEmail expects orderData to have: id, locale, customer.name, items
     const orderData = {
-      id: order.receipt_url?.match(/PRIMERA-[A-Za-z0-9-]+/)?.[0] || order.payment_intent_id || order.id,
-      locale: order.locale || 'ro',
+      id: order.receipt_url?.match(/(?:WEVINO|ORD)-[A-Za-z0-9-]+/)?.[0] || order.payment_intent_id || order.id,
+      locale: order.locale || 'fr',
       customer: {
-        name: order.customer_name || 'Primera Top'
+        name: order.customer_name || 'WeVino Customer'
       },
       items: typeof order.items === 'string' ? JSON.parse(order.items) : (order.items || [])
     };
@@ -38,7 +41,7 @@ export async function sendReviewRequestAction(orderId: string) {
     // 3. Send email via Resend
     const customerEmail = order.customer_email;
     if (!customerEmail) {
-      throw new Error("Clientul nu are adresa de email validă.");
+      throw new Error("Customer does not have a valid email address.");
     }
 
     await sendReviewEmail(customerEmail, orderData);
@@ -52,21 +55,24 @@ export async function sendReviewRequestAction(orderId: string) {
 
 export async function deleteOrderAction(orderId: string) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) return { success: false, error: 'Neautorizat' };
+  if (!isAuthorized) return { success: false, error: 'Unauthorized' };
 
   try {
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId);
+    const safeOrderId = String(orderId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(safeOrderId);
     let query = supabaseAdmin.from('orders').delete();
     if (isUuid) {
-      query = query.eq('id', orderId);
+      query = query.eq('id', safeOrderId);
+    } else if (safeOrderId) {
+      query = query.or(`payment_intent_id.eq.${safeOrderId},receipt_url.ilike.%${safeOrderId}%`);
     } else {
-      query = query.or(`payment_intent_id.eq.${orderId},receipt_url.ilike.%${orderId}%`);
+      throw new Error("Invalid order ID.");
     }
     const { error } = await query;
 
     if (error) {
       console.error("Error deleting order:", error);
-      throw new Error("Eroare la ștergerea comenzii.");
+      throw new Error("Error deleting order.");
     }
 
     return { success: true };
@@ -91,7 +97,7 @@ export async function updateOrderShippingAction(
   }
 ) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) return { success: false, error: 'Neautorizat' };
+  if (!isAuthorized) return { success: false, error: 'Unauthorized' };
 
   try {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId);
@@ -105,19 +111,21 @@ export async function updateOrderShippingAction(
     if (data.addrLine2 !== undefined) updatePayload.addr_line2 = data.addrLine2.trim();
     if (data.addrCity !== undefined) updatePayload.addr_city = data.addrCity.trim();
     if (data.addrZip !== undefined) updatePayload.addr_zip = data.addrZip.trim();
-    // Țara comenzii este fixă (nu se poate modifica pentru a nu invalida tarifele și rutele de transport)
+    // Order country is locked so shipping rates and routes are not invalidated
 
     let query = supabaseAdmin.from('orders').update(updatePayload);
     if (isUuid) {
       query = query.eq('id', orderId);
     } else {
-      query = query.or(`payment_intent_id.eq.${orderId},receipt_url.ilike.%${orderId}%`);
+      const safeRef = orderId.replace(/[^a-zA-Z0-9_-]/g, '');
+      if (!safeRef) throw new Error('Invalid order reference.');
+      query = query.or(`payment_intent_id.eq.${safeRef},receipt_url.ilike.%${safeRef}%`);
     }
 
     const { error } = await query;
     if (error) {
       console.error("Error updating order shipping:", error);
-      throw new Error(error.message || "Eroare la actualizarea comenzii.");
+      throw new Error(error.message || "Error updating order shipping details.");
     }
 
     return { success: true };
@@ -129,7 +137,7 @@ export async function updateOrderShippingAction(
 
 export async function updateOrderStatusAction(orderId: string, status: string) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) return { success: false, error: 'Neautorizat' };
+  if (!isAuthorized) return { success: false, error: 'Unauthorized' };
 
   try {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId);
@@ -141,13 +149,15 @@ export async function updateOrderStatusAction(orderId: string, status: string) {
     if (isUuid) {
       query = query.eq('id', orderId);
     } else {
-      query = query.or(`payment_intent_id.eq.${orderId},receipt_url.ilike.%${orderId}%`);
+      const safeRef = orderId.replace(/[^a-zA-Z0-9_-]/g, '');
+      if (!safeRef) throw new Error('Invalid order reference.');
+      query = query.or(`payment_intent_id.eq.${safeRef},receipt_url.ilike.%${safeRef}%`);
     }
 
     const { error } = await query;
     if (error) {
       console.error("Error updating order status:", error);
-      throw new Error(error.message || "Eroare la actualizarea statusului comenzii.");
+      throw new Error(error.message || "Error updating order status.");
     }
 
     return { success: true };
@@ -161,7 +171,7 @@ export async function updateOrderStatusAction(orderId: string, status: string) {
 
 export async function updateOrderCarrierAction(orderId: string, carrierId: string) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) return { success: false, error: 'Neautorizat' };
+  if (!isAuthorized) return { success: false, error: 'Unauthorized' };
 
   try {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId);
@@ -169,7 +179,9 @@ export async function updateOrderCarrierAction(orderId: string, carrierId: strin
     if (isUuid) {
       query = query.eq('id', orderId);
     } else {
-      query = query.or(`payment_intent_id.eq.${orderId},receipt_url.ilike.%${orderId}%`);
+      const safeRef = orderId.replace(/[^a-zA-Z0-9_-]/g, '');
+      if (!safeRef) throw new Error('Invalid order reference.');
+      query = query.or(`payment_intent_id.eq.${safeRef},receipt_url.ilike.%${safeRef}%`);
     }
 
     const { error } = await query;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { 
   Package, 
   CreditCard, 
@@ -21,7 +21,8 @@ import {
   AlertCircle,
   Truck,
   FileText,
-  BarChart2
+  BarChart2,
+  RefreshCw
 } from 'lucide-react';
 import Link from 'next/link';
 import { getDashboardStats, getAdminRecentOrders } from '@/app/actions/admin-data';
@@ -40,14 +41,13 @@ import {
 } from 'recharts';
 
 const AVAILABLE_CURRENCIES = [
-  { code: 'RON', label: 'RON (lei)', symbol: 'RON', flag: '🇷🇴' },
   { code: 'EUR', label: 'EUR (€)', symbol: '€', flag: '🇪🇺' },
 ];
 
 export default function AdminDashboard() {
-  const [datePreset, setDatePreset] = useState('Ultimele 30 zile');
+  const [datePreset, setDatePreset] = useState('Last 30 days');
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
-  const [selectedCurrency, setSelectedCurrency] = useState('RON');
+  const [selectedCurrency, setSelectedCurrency] = useState('EUR');
   const [isCurrencyDropdownOpen, setIsCurrencyDropdownOpen] = useState(false);
   
   // Initialize with last 30 days
@@ -63,11 +63,11 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
 
   const presets = [
-    { label: 'Astăzi', getRange: () => { const d = new Date(); return [d, d]; } },
-    { label: 'Ieri', getRange: () => { const d = new Date(); d.setDate(d.getDate() - 1); return [d, d]; } },
-    { label: 'Ultimele 7 zile', getRange: () => { const e = new Date(); const s = new Date(); s.setDate(s.getDate() - 7); return [s, e]; } },
-    { label: 'Ultimele 30 zile', getRange: () => { const e = new Date(); const s = new Date(); s.setDate(s.getDate() - 30); return [s, e]; } },
-    { label: 'Luna curentă', getRange: () => { const e = new Date(); const s = new Date(e.getFullYear(), e.getMonth(), 1); return [s, e]; } },
+    { label: 'Today', getRange: () => { const d = new Date(); return [d, d]; } },
+    { label: 'Yesterday', getRange: () => { const d = new Date(); d.setDate(d.getDate() - 1); return [d, d]; } },
+    { label: 'Last 7 days', getRange: () => { const e = new Date(); const s = new Date(); s.setDate(s.getDate() - 7); return [s, e]; } },
+    { label: 'Last 30 days', getRange: () => { const e = new Date(); const s = new Date(); s.setDate(s.getDate() - 30); return [s, e]; } },
+    { label: 'This month', getRange: () => { const e = new Date(); const s = new Date(e.getFullYear(), e.getMonth(), 1); return [s, e]; } },
   ];
 
   const handlePresetSelect = (preset: any) => {
@@ -78,46 +78,36 @@ export default function AdminDashboard() {
     setIsDatePickerOpen(false);
   };
 
-  const formatMoney = (ronAmount: number) => {
-    const num = Number(ronAmount) || 0;
-    if (selectedCurrency === 'RON') {
-      return {
-        value: num,
-        formatted: num.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-        symbol: 'RON',
-        display: `${num.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} RON`
-      };
-    }
-    const rate = stats?.exchangeRates?.[selectedCurrency] || 0.1852;
-    const converted = num * rate;
-    const cfg = AVAILABLE_CURRENCIES.find(c => c.code === selectedCurrency);
-    const symbol = cfg?.symbol || selectedCurrency;
+  const formatMoney = (eurAmount: number) => {
+    const num = Number(eurAmount) || 0;
+    const formatted = num.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     return {
-      value: converted,
-      formatted: converted.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-      symbol: symbol,
-      display: `${converted.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${symbol}`
+      value: num,
+      formatted,
+      symbol: '€',
+      display: `€${formatted}`
     };
   };
 
-  useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      try {
-        const [statsData, ordersData] = await Promise.all([
-          getDashboardStats(startDate, endDate).catch((e) => { console.error('[Admin] getDashboardStats failed:', e); return null; }),
-          getAdminRecentOrders(10).catch((e) => { console.error('[Admin] getAdminRecentOrders failed:', e); return []; })
-        ]);
-        if (statsData) setStats(statsData);
-        setRecentOrders(ordersData || []);
-      } catch (err) {
-        console.error('[Admin] fetchData error:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [statsData, ordersData] = await Promise.all([
+        getDashboardStats(startDate, endDate).catch((e) => { console.error('[Admin] getDashboardStats failed:', e); return null; }),
+        getAdminRecentOrders(10).catch((e) => { console.error('[Admin] getAdminRecentOrders failed:', e); return []; })
+      ]);
+      if (statsData) setStats(statsData);
+      setRecentOrders(ordersData || []);
+    } catch (err) {
+      console.error('[Admin] fetchData error:', err);
+    } finally {
+      setLoading(false);
+    }
   }, [startDate, endDate]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   const displayTimeseries = useMemo(() => {
     if (!stats?.timeseries) return [];
@@ -132,34 +122,34 @@ export default function AdminDashboard() {
     if (['paid', 'completed', 'finalizata', 'livrata'].includes(s)) {
       return (
         <span className="inline-flex items-center gap-1 text-[11px] font-black px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-          <CheckCircle2 size={12} /> Plătită
+          <CheckCircle2 size={12} /> Paid
         </span>
       );
     }
     if (['processing', 'in procesare'].includes(s)) {
       return (
         <span className="inline-flex items-center gap-1 text-[11px] font-black px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-          <Clock size={12} /> În Procesare
+          <Clock size={12} /> Processing
         </span>
       );
     }
     if (['shipped', 'expediata'].includes(s)) {
       return (
         <span className="inline-flex items-center gap-1 text-[11px] font-black px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200">
-          <Truck size={12} /> Expediată
+          <Truck size={12} /> Shipped
         </span>
       );
     }
     if (['pending', 'in asteptare'].includes(s)) {
       return (
         <span className="inline-flex items-center gap-1 text-[11px] font-black px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-          <Clock size={12} /> În Așteptare
+          <Clock size={12} /> Pending
         </span>
       );
     }
     return (
       <span className="inline-flex items-center gap-1 text-[11px] font-black px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 uppercase">
-        {status || 'NECUNOSCUT'}
+        {status || 'UNKNOWN'}
       </span>
     );
   };
@@ -179,20 +169,20 @@ export default function AdminDashboard() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-3xl border border-slate-100 shadow-sm">
         <div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Dashboard Vânzări
+            Sales Dashboard
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Cifra de afaceri, activitate comenzi și operațiuni în magazinul Primera Top.
+            Revenue, order activity, and operations across the WeVino cellar store.
           </p>
         </div>
         
         <div className="flex items-center gap-2.5 flex-wrap">
-          {/* 💱 Currency Switcher (Strictly RON and EUR) */}
+          {/* Currency Switcher */}
           <div className="relative z-20">
             <button 
               onClick={() => setIsCurrencyDropdownOpen(!isCurrencyDropdownOpen)}
               className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-all focus:outline-none cursor-pointer"
-              title="Schimbă moneda"
+              title="Currency"
             >
               <span className="text-[11px] font-black px-1.5 py-0.5 rounded bg-white text-slate-800 border border-slate-200">
                 {selectedCurrency}
@@ -208,7 +198,7 @@ export default function AdminDashboard() {
                 <div className="fixed inset-0 z-10" onClick={() => setIsCurrencyDropdownOpen(false)} />
                 <div className="absolute top-full mt-1.5 right-0 w-44 bg-white border border-slate-200 rounded-xl shadow-xl p-1.5 z-20 animate-in fade-in zoom-in-95 duration-150">
                   <div className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-slate-400">
-                    Monedă Magazin
+                    Store Currency
                   </div>
                   {AVAILABLE_CURRENCIES.map(c => {
                     const isSelected = selectedCurrency === c.code;
@@ -230,7 +220,7 @@ export default function AdminDashboard() {
                           <span>{c.code}</span>
                         </div>
                         <span className={`text-[11px] ${isSelected ? 'text-emerald-600 font-extrabold' : 'text-slate-400 font-medium'}`}>
-                          {c.code === 'RON' ? 'Principal' : c.symbol}
+                          {c.code === 'EUR' ? 'Primary' : c.symbol}
                         </span>
                       </button>
                     );
@@ -267,7 +257,7 @@ export default function AdminDashboard() {
                     ))}
                   </div>
                   <div className="border-t border-slate-100 pt-4">
-                    <p className="text-xs font-bold text-slate-500 mb-2">Interval Custom</p>
+                    <p className="text-xs font-bold text-slate-500 mb-2">Custom Range</p>
                     <ModernDateRangePicker 
                       startDate={startDate} 
                       endDate={endDate} 
@@ -283,13 +273,24 @@ export default function AdminDashboard() {
             )}
           </div>
 
-          {/* Link direct la Statistici Detaliate */}
-          <Link
-            href="/admin/statistici"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-black transition-all shadow-xs"
+          {/* Manual Refresh */}
+          <button
+            onClick={fetchData}
+            disabled={loading}
+            title="Refresh dashboard metrics"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700 transition-colors cursor-pointer disabled:opacity-50"
           >
-            <BarChart2 size={14} className="text-emerald-400" />
-            <span className="hidden md:inline">Statistici & Trafic</span>
+            <RefreshCw size={14} className={loading ? 'animate-spin text-[#5E1724]' : 'text-slate-500'} />
+            <span className="hidden sm:inline">Refresh</span>
+          </button>
+
+          {/* Direct link to detailed analytics */}
+          <Link
+            href="/admin/analytics"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#190D10] hover:bg-[#5E1724] text-white text-xs font-black transition-all shadow-xs"
+          >
+            <BarChart2 size={14} className="text-[#DFC078]" />
+            <span className="hidden md:inline">Analytics &amp; Traffic</span>
             <ArrowUpRight size={13} className="text-slate-400" />
           </Link>
         </div>
@@ -297,11 +298,11 @@ export default function AdminDashboard() {
 
       {/* 📊 KEY SALES METRICS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        {/* 1. VÂNZĂRI TOTALE */}
+        {/* 1. TOTAL REVENUE */}
         <div className="bg-white border border-slate-100 rounded-3xl p-5 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-              Vânzări Totale
+              Total Revenue
             </span>
             <div className="w-9 h-9 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <Banknote size={18} />
@@ -312,17 +313,17 @@ export default function AdminDashboard() {
               {formatMoney(stats?.revenue || 0).formatted} <span className="text-sm font-bold text-emerald-500">{formatMoney(stats?.revenue || 0).symbol}</span>
             </div>
             <div className="mt-2 text-[11px] font-bold text-slate-400 space-y-0.5">
-              <div>💳 Card: {formatMoney(stats?.cardRevenue || 0).formatted} {formatMoney(stats?.cardRevenue || 0).symbol}</div>
-              <div>📦 Ramburs: {formatMoney(stats?.rambursRevenue || 0).formatted} {formatMoney(stats?.rambursRevenue || 0).symbol}</div>
+              <div>Card / Online: {formatMoney(stats?.cardRevenue || 0).formatted} {formatMoney(stats?.cardRevenue || 0).symbol}</div>
+              <div>SEPA / Pickup: {formatMoney(stats?.rambursRevenue || 0).formatted} {formatMoney(stats?.rambursRevenue || 0).symbol}</div>
             </div>
           </div>
         </div>
 
-        {/* 2. COMENZI */}
+        {/* 2. ORDERS */}
         <div className="bg-white border border-slate-100 rounded-3xl p-5 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-              Comenzi Finalizate
+              Completed Orders
             </span>
             <div className="w-9 h-9 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
               <ShoppingCart size={18} />
@@ -333,16 +334,16 @@ export default function AdminDashboard() {
               {stats?.orders || 0}
             </div>
             <p className="text-xs text-slate-500 mt-2 font-medium">
-              Clienți unici: <span className="font-bold text-slate-800">{stats?.customers || 0}</span>
+              Unique customers: <span className="font-bold text-slate-800">{stats?.customers || 0}</span>
             </p>
           </div>
         </div>
 
-        {/* 3. AOV (Valoare Medie Coș) */}
+        {/* 3. AOV */}
         <div className="bg-white border border-slate-100 rounded-3xl p-5 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-              Valoare Medie (AOV)
+              Average Order (AOV)
             </span>
             <div className="w-9 h-9 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
               <TrendingUp size={18} />
@@ -353,16 +354,16 @@ export default function AdminDashboard() {
               {formatMoney(stats?.aov || 0).formatted} <span className="text-sm text-slate-500">{formatMoney(stats?.aov || 0).symbol}</span>
             </div>
             <p className="text-xs text-slate-400 mt-2 font-medium">
-              Medie per comandă plasată
+              Average per placed order
             </p>
           </div>
         </div>
 
-        {/* 4. ABANDON COȘ */}
+        {/* 4. CART ABANDONMENT */}
         <div className="bg-white border border-slate-100 rounded-3xl p-5 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-              Rată Abandon Coș
+              Cart Abandonment Rate
             </span>
             <div className="w-9 h-9 rounded-2xl bg-orange-50 text-orange-600 flex items-center justify-center">
               <PackageX size={18} />
@@ -373,16 +374,16 @@ export default function AdminDashboard() {
               {stats?.abandonmentRate || '0'}%
             </div>
             <p className="text-xs text-slate-500 mt-2 font-bold">
-              {stats?.abandonedCarts || 0} coșuri abandonate
+              {stats?.abandonedCarts || 0} abandoned carts
             </p>
           </div>
         </div>
 
-        {/* 5. RETURURI */}
+        {/* 5. RETURNS */}
         <div className="bg-white border border-slate-100 rounded-3xl p-5 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-              Rată Retururi
+              Return Rate
             </span>
             <div className="w-9 h-9 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
               <RotateCcw size={18} />
@@ -393,23 +394,23 @@ export default function AdminDashboard() {
               {stats?.returnRate || '0'}%
             </div>
             <p className="text-xs text-slate-500 mt-2 font-bold">
-              {stats?.returnsCount || 0} colete returnate
+              {stats?.returnsCount || 0} returned parcels
             </p>
           </div>
         </div>
       </div>
 
-      {/* 📈 GRAFIC VÂNZĂRI ÎN TIMP */}
+      {/* 📈 REVENUE OVER TIME CHART */}
       <div className="bg-white border border-slate-100 rounded-3xl p-5 sm:p-7 shadow-sm">
         <div className="flex items-center justify-between mb-6">
           <div>
             <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
-              Evoluție Cifră de Afaceri
+              Revenue Over Time
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">Vânzările zilnice din perioada selectată</p>
+            <p className="text-xs text-slate-400 mt-0.5">Daily sales for the selected date range</p>
           </div>
           <span className="text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1 rounded-full">
-            Monedă: {selectedCurrency}
+            Currency: {selectedCurrency}
           </span>
         </div>
         <div className="h-[280px] sm:h-[320px] w-full">
@@ -430,7 +431,7 @@ export default function AdminDashboard() {
                   tick={{fontSize: 12, fill: '#94a3b8'}} 
                   tickFormatter={(val) => {
                     const d = new Date(val);
-                    return `${d.getDate()} ${d.toLocaleString('ro', {month:'short'})}`;
+                    return `${d.getDate()} ${d.toLocaleString('en-GB', {month:'short'})}`;
                   }}
                   dy={10}
                 />
@@ -444,12 +445,12 @@ export default function AdminDashboard() {
                 <Tooltip 
                   contentStyle={{ borderRadius: '16px', border: '1px solid #e2e8f0', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.08)' }}
                   formatter={(value: any) => [
-                    `${Number(value).toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${formatMoney(0).symbol}`, 
-                    'Vânzări'
+                    `€${Number(value).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 
+                    'Revenue'
                   ]}
                   labelFormatter={(label) => {
                     const d = new Date(label as string);
-                    return d.toLocaleDateString('ro-RO', { weekday: 'short', month: 'short', day: 'numeric' });
+                    return d.toLocaleDateString('en-GB', { weekday: 'short', month: 'short', day: 'numeric' });
                   }}
                 />
                 <Area type="monotone" dataKey="displayRevenue" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorRev)" />
@@ -457,13 +458,13 @@ export default function AdminDashboard() {
             </ResponsiveContainer>
           ) : (
             <div className="flex h-full items-center justify-center text-slate-400 font-medium">
-              Nu există date de vânzări pentru perioada selectată.
+              No sales data available for the selected period.
             </div>
           )}
         </div>
       </div>
 
-      {/* 📦 ULTIMELE 10 COMENZI RECENTE (UI / UX Superior PC & Mobil) */}
+      {/* 📦 LAST 10 RECENT ORDERS */}
       <div className="bg-white border border-slate-100 rounded-3xl p-5 sm:p-7 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
           <div className="flex items-center gap-2.5">
@@ -472,9 +473,9 @@ export default function AdminDashboard() {
             </div>
             <div>
               <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
-                Ultimele 10 Comenzi Recente
+                Latest 10 Recent Orders
               </h2>
-              <p className="text-xs text-slate-400">Cele mai recente achiziții din magazinul online</p>
+              <p className="text-xs text-slate-400">Most recent purchases from the online store</p>
             </div>
           </div>
 
@@ -482,7 +483,7 @@ export default function AdminDashboard() {
             href="/admin/orders"
             className="inline-flex items-center gap-1.5 text-xs font-black text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100/70 border border-emerald-200 px-3.5 py-2 rounded-xl transition-all"
           >
-            <span>Gestionează Toate Comenzile ({stats?.orders || recentOrders.length})</span>
+            <span>Manage All Orders ({stats?.orders || recentOrders.length})</span>
             <ArrowUpRight size={14} />
           </Link>
         </div>
@@ -494,27 +495,27 @@ export default function AdminDashboard() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-100 text-[11px] font-black uppercase tracking-wider text-slate-400">
-                    <th className="pb-3 px-3">Comandă</th>
-                    <th className="pb-3 px-3">Client</th>
-                    <th className="pb-3 px-3">Dată & Oră</th>
-                    <th className="pb-3 px-3">Metodă Plată</th>
-                    <th className="pb-3 px-3">Valoare Totală</th>
+                    <th className="pb-3 px-3">Order</th>
+                    <th className="pb-3 px-3">Customer</th>
+                    <th className="pb-3 px-3">Date &amp; Time</th>
+                    <th className="pb-3 px-3">Payment Method</th>
+                    <th className="pb-3 px-3">Total Value</th>
                     <th className="pb-3 px-3">Status</th>
-                    <th className="pb-3 px-3 text-right">Acțiuni</th>
+                    <th className="pb-3 px-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50 text-xs">
                   {recentOrders.map((o: any) => {
                     const isCod = (o.payment_method || '').toLowerCase() === 'cod';
                     const isCard = !isCod;
-                    const dateStr = o.created_at ? new Date(o.created_at).toLocaleDateString('ro-RO', {
+                    const dateStr = o.created_at ? new Date(o.created_at).toLocaleDateString('en-GB', {
                       day: '2-digit',
                       month: 'short',
                       year: 'numeric',
                       hour: '2-digit',
                       minute: '2-digit'
                     }) : '-';
-                    const customerName = `${o.customer_firstname || ''} ${o.customer_lastname || ''}`.trim() || o.customer || 'Client anonim';
+                    const customerName = `${o.customer_firstname || ''} ${o.customer_lastname || ''}`.trim() || o.customer || 'Guest Customer';
 
                     return (
                       <tr key={o.id} className="hover:bg-slate-50/60 transition-colors">
@@ -537,11 +538,11 @@ export default function AdminDashboard() {
                         <td className="py-3.5 px-3">
                           {isCard ? (
                             <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-                              <CreditCard size={12} /> Card Online
+                              <CreditCard size={12} /> Online Card
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
-                              <Truck size={12} /> Ramburs (COD)
+                              <Truck size={12} /> Cash on Delivery
                             </span>
                           )}
                         </td>
@@ -558,7 +559,7 @@ export default function AdminDashboard() {
                             href={`/admin/orders?search=${o.id}`}
                             className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-emerald-700 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg transition-colors"
                           >
-                            <span>Detalii</span>
+                            <span>Details</span>
                             <ArrowUpRight size={12} />
                           </Link>
                         </td>
@@ -574,13 +575,13 @@ export default function AdminDashboard() {
               {recentOrders.map((o: any) => {
                 const isCod = (o.payment_method || '').toLowerCase() === 'cod';
                 const isCard = !isCod;
-                const dateStr = o.created_at ? new Date(o.created_at).toLocaleDateString('ro-RO', {
+                const dateStr = o.created_at ? new Date(o.created_at).toLocaleDateString('en-GB', {
                   day: '2-digit',
                   month: 'short',
                   hour: '2-digit',
                   minute: '2-digit'
                 }) : '-';
-                const customerName = `${o.customer_firstname || ''} ${o.customer_lastname || ''}`.trim() || o.customer || 'Client anonim';
+                const customerName = `${o.customer_firstname || ''} ${o.customer_lastname || ''}`.trim() || o.customer || 'Guest Customer';
 
                 return (
                   <div key={o.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-3">
@@ -611,11 +612,11 @@ export default function AdminDashboard() {
                     <div className="pt-2.5 border-t border-slate-200/60 flex items-center justify-between text-xs">
                       {isCard ? (
                         <span className="inline-flex items-center gap-1 font-bold text-emerald-700">
-                          <CreditCard size={12} /> Card Online
+                          <CreditCard size={12} /> Online Card
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 font-bold text-amber-700">
-                          <Truck size={12} /> Ramburs
+                          <Truck size={12} /> Cash on Delivery
                         </span>
                       )}
 
@@ -623,7 +624,7 @@ export default function AdminDashboard() {
                         href={`/admin/orders?search=${o.id}`}
                         className="inline-flex items-center gap-1 font-black text-emerald-700 bg-white px-3 py-1.5 rounded-lg border border-slate-200"
                       >
-                        <span>Vezi Comanda</span>
+                        <span>View Order</span>
                         <ArrowUpRight size={12} />
                       </Link>
                     </div>
@@ -635,27 +636,27 @@ export default function AdminDashboard() {
         ) : (
           <div className="py-12 text-center">
             <ShoppingBag size={36} className="text-slate-300 mx-auto mb-2" />
-            <p className="text-sm font-bold text-slate-500">Nicio comandă înregistrată încă.</p>
-            <p className="text-xs text-slate-400 mt-1">Comenzile clienților vor apărea automat aici în timp real.</p>
+            <p className="text-sm font-bold text-slate-500">No orders recorded yet.</p>
+            <p className="text-xs text-slate-400 mt-1">Customer orders will appear here automatically in real time.</p>
           </div>
         )}
       </div>
 
-      {/* 🏆 TOP SELLING OLIVE OILS */}
+      {/* 🏆 TOP SELLING WINES */}
       <div className="bg-white border border-slate-100 rounded-3xl p-5 sm:p-7 shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Package size={20} className="text-emerald-600"/>
             <div>
               <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
-                Vânzări pe Sortimente & Variante
+                Sales by Cuvée &amp; Format
               </h2>
-              <p className="text-xs text-slate-400">Performanța sticlelor și aromelor de ulei Primera Top</p>
+              <p className="text-xs text-slate-400">Performance across WeVino bottles and cellar selections</p>
             </div>
           </div>
           {stats?.topProducts && stats.topProducts.length > 0 && (
             <span className="text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1 rounded-full">
-              Total: {stats.topProducts.reduce((sum: number, p: any) => sum + (p.quantity || 0), 0)} buc.
+              Total: {stats.topProducts.reduce((sum: number, p: any) => sum + (p.quantity || 0), 0)} pcs.
             </span>
           )}
         </div>
@@ -684,8 +685,8 @@ export default function AdminDashboard() {
                     </Pie>
                     <Tooltip 
                       formatter={(value: any, name: any, props: any) => [
-                        `${Number(value)} buc. (${formatMoney(props.payload.revenue).display})`, 
-                        'Vânzări'
+                        `${Number(value)} pcs. (${formatMoney(props.payload.revenue).display})`, 
+                        'Sales'
                       ]}
                       contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1)' }}
                     />
@@ -696,7 +697,7 @@ export default function AdminDashboard() {
                     {stats.topProducts.reduce((sum: number, p: any) => sum + (p.quantity || 0), 0)}
                   </span>
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-0.5">
-                    sticle vândute
+                    bottles sold
                   </span>
                 </div>
               </div>
@@ -726,7 +727,7 @@ export default function AdminDashboard() {
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
                             <span className="text-xs font-black text-slate-900 bg-white px-2 py-0.5 rounded-md border border-slate-200">
-                              {p.quantity} buc
+                              {p.quantity} pcs
                             </span>
                             <span className="text-xs font-black text-slate-700 min-w-[75px] text-right">
                               {money.formatted} {money.symbol}
@@ -755,8 +756,8 @@ export default function AdminDashboard() {
           ) : (
             <div className="flex h-[200px] flex-col items-center justify-center text-center">
               <Package size={32} className="text-slate-300 mb-2" />
-              <p className="text-sm font-bold text-slate-500">Nu există date suficiente pentru sortimente.</p>
-              <p className="text-xs text-slate-400 max-w-xs mt-1">Produsele vor apărea aici după primele vânzări din perioada selectată.</p>
+              <p className="text-sm font-bold text-slate-500">Not enough product data yet.</p>
+              <p className="text-xs text-slate-400 max-w-xs mt-1">Products will appear here after the first sales in the selected period.</p>
             </div>
           )}
         </div>

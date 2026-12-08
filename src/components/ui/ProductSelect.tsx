@@ -12,7 +12,7 @@ interface ProductSelectProps {
   placeholder?: string;
 }
 
-export function ProductSelect({ products, value, onChange, placeholder = "Selectează un produs..." }: ProductSelectProps) {
+export function ProductSelect({ products, value, onChange, placeholder = "Select a wine..." }: ProductSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -30,8 +30,8 @@ export function ProductSelect({ products, value, onChange, placeholder = "Select
   const sortedProducts = [...products].sort((a, b) => {
     const nameA = String(a.name).toLowerCase();
     const nameB = String(b.name).toLowerCase();
-    const isACollection = nameA.includes("colecți") || nameA.includes("colecti") || nameA.includes("set");
-    const isBCollection = nameB.includes("colecți") || nameB.includes("colecti") || nameB.includes("set");
+    const isACollection = nameA.includes("collection") || nameA.includes("coffret") || nameA.includes("set");
+    const isBCollection = nameB.includes("collection") || nameB.includes("coffret") || nameB.includes("set");
 
     if (isACollection && !isBCollection) return 1;
     if (!isACollection && isBCollection) return -1;
@@ -54,7 +54,7 @@ export function ProductSelect({ products, value, onChange, placeholder = "Select
             <>
               <div className="relative w-8 h-10 sm:w-10 sm:h-12 bg-white/50 rounded-lg overflow-hidden shrink-0 border border-black/5 shadow-inner p-1">
                 <Image
-                  src={selectedProduct.image || "/images/placeholder.jpg"}
+                  src={selectedProduct.image || "/images/wine/red-wine-cutout.png"}
                   alt={selectedProduct.name as string}
                   fill
                   className="object-contain"
@@ -70,7 +70,7 @@ export function ProductSelect({ products, value, onChange, placeholder = "Select
               <div className="w-8 h-10 sm:w-10 sm:h-12 bg-[#3A4D13]/10 rounded-lg flex items-center justify-center shrink-0 border border-[#3A4D13]/20">
                 <span className="text-[#3A4D13] font-black text-lg">+</span>
               </div>
-              <span className="text-sm font-black text-[#3A4D13] truncate">Alt produs / Cerință specială...</span>
+              <span className="text-sm font-black text-[#3A4D13] truncate">Other bottle / Special request...</span>
             </div>
           ) : (
             <span className="text-sm font-medium text-zinc-600/80">{placeholder}</span>
@@ -96,7 +96,7 @@ export function ProductSelect({ products, value, onChange, placeholder = "Select
                 >
                   <div className="relative w-10 h-12 bg-white rounded-lg overflow-hidden shrink-0 border border-black/5 p-1 shadow-sm">
                     <Image
-                      src={p.image || "/images/placeholder.jpg"}
+                      src={p.image || "/images/wine/red-wine-cutout.png"}
                       alt={p.name as string}
                       fill
                       className="object-contain"
@@ -125,7 +125,7 @@ export function ProductSelect({ products, value, onChange, placeholder = "Select
                   <span className="text-zinc-500 font-bold">+</span>
                 </div>
                 <span className={`text-sm text-left truncate ${value === "custom" ? "font-black text-[#3A4D13]" : "font-semibold text-zinc-700"}`}>
-                  Alt produs / Cerință specială...
+                  Other bottle / Special request...
                 </span>
                 {value === "custom" && <Check className="w-4 h-4 text-[#3A4D13] ml-auto shrink-0" />}
               </button>

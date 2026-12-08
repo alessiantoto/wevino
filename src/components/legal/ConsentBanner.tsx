@@ -3,12 +3,13 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "@/i18n/routing";
+import { useLocale } from "next-intl";
 import { ShieldCheck, Settings, MoveRight, X, ArrowUpRight, Check } from "lucide-react";
 import { useConsent, ConsentSettings } from "@/hooks/useConsent";
-import { useWeVinoStore } from "@/store/useWeVinoStore";
+import type { WeVinoLang } from "@/store/useWeVinoStore";
 
 export function ConsentBanner() {
-  const lang = useWeVinoStore((s) => s.lang);
+  const lang = useLocale() as WeVinoLang;
   const { consent, isLoaded, updateConsent, acceptAll, declineAll } = useConsent();
   const [showDetails, setShowDetails] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
@@ -23,7 +24,7 @@ export function ConsentBanner() {
     fr: {
       badge: "Confidentialité WeVino",
       title: "Vos préférences de cave",
-      body: "Nous utilisons des cookies essentiels pour mémoriser votre langue (FR/NL/EN), votre affichage HTVA/TVAC, votre vérification +18 ans et votre sélection de vins sur wevino.be.",
+      body: "Nous utilisons des cookies essentiels pour mémoriser votre langue (FR/NL/EN/DE), votre affichage HTVA/TVAC, votre vérification +18 ans et votre sélection de vins sur wevino.be.",
       acceptAll: "Tout accepter",
       decline: "Refuser",
       customize: "Personnaliser",
@@ -41,7 +42,7 @@ export function ConsentBanner() {
     nl: {
       badge: "WeVino Privacy",
       title: "Uw cookievoorkeuren",
-      body: "Wij gebruiken essentiële cookies om uw taal (NL/FR/EN), btw-weergave (incl./excl. 21% btw), +18-leeftijdscontrole en wijnselectie op wevino.be te onthouden.",
+      body: "Wij gebruiken essentiële cookies om uw taal (NL/FR/EN/DE), btw-weergave (incl./excl. 21% btw), +18-leeftijdscontrole en wijnselectie op wevino.be te onthouden.",
       acceptAll: "Alles accepteren",
       decline: "Weigeren",
       customize: "Aanpassen",

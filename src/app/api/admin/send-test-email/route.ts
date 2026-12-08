@@ -1,23 +1,32 @@
-import React from 'react';
 import { NextRequest, NextResponse } from 'next/server';
 import { renderToStaticMarkup } from 'react-dom/server.edge';
-import { resend, DEFAULT_FROM_EMAIL, DEFAULT_REPLY_TO } from '@/lib/resend-service';
+import { resend } from '@/lib/resend-service';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { isAdminAuthorized } from '@/app/actions/admin-auth';
-import { WelcomeDiscountEmail } from '@/components/email/WelcomeDiscountEmail';
-import { EmailTemplate as OrderEmailTemplate } from '@/components/email/EmailTemplate';
-import { AwbEmailTemplate } from '@/components/email/AwbEmailTemplate';
-import { ReviewEmailTemplate } from '@/components/email/ReviewEmailTemplate';
-import { AbandonedCartEmail } from '@/components/email/AbandonedCartEmail';
 import { generateInvoicePdf } from '@/lib/invoice';
-import { getProductsServer } from '@/app/actions/products';
+import { formatSenderAddress, getWeVinoFullConfig } from '@/lib/wevino-settings';
+import { buildEmailPreview, PREVIEW_ORDER_ID, type EmailPreviewCoupon } from '@/lib/email-preview';
+import { INVOICE_FILE_WORD, type EmailLocale } from '@/lib/email-i18n';
+
+const SUCCESS_MESSAGE: Record<EmailLocale, (email: string) => string> = {
+  fr: (e) => `E-mail de test envoyé avec succès à ${e} !`,
+  nl: (e) => `Test-e-mail succesvol verzonden naar ${e}!`,
+  en: (e) => `Test email sent successfully to ${e}!`,
+  de: (e) => `Test-E-Mail erfolgreich an ${e} gesendet!`,
+};
+
+async function lookupCoupon(code: unknown): Promise<EmailPreviewCoupon | null> {
+  if (typeof code !== 'string' || !code) return null;
+  const { data } = await supabaseAdmin.from('coupons').select('code, value').eq('code', code).maybeSingle();
+  return data ? { code: String(data.code), value: Number(data.value) || 0 } : null;
+}
 
 export async function POST(req: NextRequest) {
   try {
     const isAuthorized = await isAdminAuthorized();
     if (!isAuthorized) {
       return NextResponse.json(
-        { success: false, error: 'Neautorizat: Sesiune de administrator invalidă.' },
+        { success: false, error: 'Unauthorized: invalid administrator session.' },
         { status: 401 }
       );
     }
@@ -26,7 +35,7 @@ export async function POST(req: NextRequest) {
     const {
       templateId,
       recipientEmail,
-      lang = 'ro',
+      lang = 'fr',
       customTemplate,
       selectedWelcomeCoupon,
       selectedAbandoned72hCoupon
@@ -36,19 +45,19 @@ export async function POST(req: NextRequest) {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!targetEmail || !emailRegex.test(targetEmail)) {
       return NextResponse.json(
-        { success: false, error: 'Te rugăm să introduci o adresă de e-mail validă.' },
+        { success: false, error: 'Please enter a valid email address.' },
         { status: 400 }
       );
     }
 
     if (!templateId) {
       return NextResponse.json(
-        { success: false, error: 'Identificatorul șablonului lipsește.' },
+        { success: false, error: 'Missing template identifier.' },
         { status: 400 }
       );
     }
 
-    // Fetch template from database to merge with any live unsaved fields
+    // Fetch template from database and merge with any live unsaved edits
     const { data: dbTemplate } = await supabaseAdmin
       .from('email_templates')
       .select('*')
@@ -60,257 +69,75 @@ export async function POST(req: NextRequest) {
       ...(customTemplate || {})
     };
 
-    const isEn = lang === 'en';
-    const localOrigin = 'https://primeratop.ro';
+    const biz = await getWeVinoFullConfig();
 
-    const mockCustomer = {
-      name: 'Alexandru Popescu',
-      email: targetEmail,
-      orderId: 'PT-89421'
-    };
+    const { element, subject, locale, customerName } = await buildEmailPreview({
+      templateId: String(templateId),
+      lang,
+      template: mergedTemplate,
+      baseUrl: biz.siteUrl,
+      assetOrigin: biz.siteUrl,
+      userEmail: targetEmail,
+      welcomeCoupon: await lookupCoupon(selectedWelcomeCoupon),
+      abandoned72hCoupon: await lookupCoupon(selectedAbandoned72hCoupon),
+    });
 
-    let mockItems: any[] = [];
-    let mockUpsell: any[] = [];
-    
-    try {
-      const allProducts = await getProductsServer();
-      const SUPABASE_BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://primeratop.ro';
-      
-      if (allProducts && allProducts.length > 0) {
-        // Use the first product for cart/order
-        const p1 = allProducts[0];
-        mockItems = [{
-          id: p1.id,
-          name: typeof p1.name === 'object' ? (isEn ? p1.name.en : p1.name.ro) : p1.name,
-          quantity: 1,
-          price: p1.price,
-          image: p1.image?.startsWith('http') ? p1.image : `${SUPABASE_BASE}${p1.image}`,
-          slug: p1.slug
-        }];
-        
-        // Use up to 2 other products for upsell
-        const upsellPool = allProducts.slice(1, 3);
-        if (upsellPool.length > 0) {
-          mockUpsell = upsellPool.map(p => ({
-            name: typeof p.name === 'object' ? (isEn ? p.name.en : p.name.ro) : p.name,
-            price: p.price,
-            slug: p.slug,
-            image: p.image?.startsWith('http') ? p.image : `${SUPABASE_BASE}${p.image}`
-          }));
-        }
-      }
-    } catch (err) {
-      console.warn("Failed to fetch products for test email:", err);
-    }
-    
-    // Fallback if no products found
-    if (mockItems.length === 0) {
-      mockItems = [
-        {
-          id: 'prod-traditional-500',
-          name: isEn
-            ? 'Primera Top Extra Virgin Olive Oil 500ml'
-            : 'Ulei de Măsline Extravirgin Primera Top 500ml',
-          quantity: 2,
-          price: '89.00',
-          image: 'https://media.primeratop.ro/products/main/ulei_500.jpg',
-          slug: 'ulei-extravirgin'
-        }
-      ];
-    }
-    if (mockUpsell.length === 0) {
-      mockUpsell = []; // Don't show broken hardcoded upsells
-    }
-
-    let contentToRender: React.ReactElement | null = null;
-    let rawSubject = '';
-    let attachmentsList: any[] = [];
-
-    if (templateId === 'welcome-discount') {
-      const couponCode = selectedWelcomeCoupon || 'PRIMERA5';
-      let couponVal = 5;
-      try {
-        const { data: cData } = await supabaseAdmin.from('coupons').select('value').eq('code', couponCode).maybeSingle();
-        if (cData && cData.value) couponVal = cData.value;
-      } catch (e) {}
-
-      rawSubject = isEn
-        ? mergedTemplate.subject_en || 'Welcome to Primera Top! Here is your gift 🎁'
-        : mergedTemplate.subject_ro || 'Bine ai venit la Primera Top! Iată cadoul tău 🎁';
-
-      contentToRender = React.createElement(WelcomeDiscountEmail, {
-        customerName: mockCustomer.name,
-        locale: lang,
-        templateData: mergedTemplate,
-        baseUrl: localOrigin,
-        couponCode: couponCode,
-        couponValue: couponVal,
-        pdfUrl: '/guides/ghid-uleiuri-primera.pdf',
-        userEmail: targetEmail
-      });
-    } else if (templateId === 'order-confirmation') {
-      rawSubject = isEn
-        ? mergedTemplate.subject_en || 'Order #{{id}} Confirmed - Welcome to Primera Top!'
-        : mergedTemplate.subject_ro || 'Comanda ta Primera Top #{{id}} a fost confirmată! 🏆';
-
-      contentToRender = React.createElement(OrderEmailTemplate, {
-        orderId: mockCustomer.orderId,
-        customerName: mockCustomer.name,
-        totalAmount: '192.00',
-        subtotal: '178.00',
-        shipping: '19.00',
-        cardDiscount: '5.00',
-        items: mockItems,
-        locale: lang,
-        currency: 'RON',
-        trackingNumber: 'AWB-SAMEDAY-982341',
-        templateData: mergedTemplate,
-        baseUrl: localOrigin,
-        userEmail: targetEmail,
-        upsellProducts: mockUpsell
-      });
-
-      // 📄 Generate fiscal invoice PDF for test order-confirmation
-      try {
-        const mockInvoiceData = {
-          id: mockCustomer.orderId,
-          date: new Date().toLocaleDateString('ro-RO'),
-          locale: lang,
-          currency: 'RON',
-          subtotal: 178.00,
-          shipping: 19.00,
-          discount: 0,
-          cardDiscount: 5.00,
-          total: 192.00,
-          customer: {
-            name: mockCustomer.name,
-            email: targetEmail,
-            phone: '+40 774 660 885',
-            address: 'Str. Oneștilor Nr. 13A, Oradea, Bihor, România'
-          },
-          items: [
-            {
-              name: isEn
-                ? 'Primera Top Extra Virgin Olive Oil 500ml'
-                : 'Ulei de Măsline Extravirgin Primera Top 500ml',
-              quantity: 2,
-              price: 89.00,
-              image: 'https://media.primeratop.ro/products/main/ulei_500.jpg'
-            }
-          ]
-        };
-        const pdfBuf = await generateInvoicePdf(mockInvoiceData);
-        if (pdfBuf && pdfBuf.length > 0) {
-          attachmentsList.push({
-            filename: `Factura-${mockCustomer.orderId}-Alexandru_Popescu.pdf`,
-            content: pdfBuf
-          });
-          console.log(`[TEST EMAIL] Attached invoice PDF (${(pdfBuf.length / 1024).toFixed(2)} KB)`);
-        }
-      } catch (pdfErr) {
-        console.error('[TEST EMAIL] Invoice generation failed:', pdfErr);
-      }
-    } else if (templateId === 'awb-tracking') {
-      rawSubject = isEn
-        ? mergedTemplate.subject_en || 'Your Primera Top order #{{id}} has been shipped! 🚚'
-        : mergedTemplate.subject_ro || 'Comanda ta Primera Top #{{id}} a fost expediată! 🚚';
-
-      contentToRender = React.createElement(AwbEmailTemplate, {
-        orderId: mockCustomer.orderId,
-        customerName: mockCustomer.name,
-        trackingNumber: 'AWB-SAMEDAY-982341',
-        courier: 'sameday',
-        locale: lang,
-        templateData: mergedTemplate,
-        baseUrl: localOrigin,
-        userEmail: targetEmail
-      });
-    } else if (templateId === 'review-request') {
-      rawSubject = isEn
-        ? mergedTemplate.subject_en || 'How do you like your Primera Top products? Leave a review! ⭐'
-        : mergedTemplate.subject_ro || 'Cum ți se par produsele Primera Top? Oferă o recenzie! ⭐';
-
-      contentToRender = React.createElement(ReviewEmailTemplate, {
-        orderId: mockCustomer.orderId,
-        customerName: mockCustomer.name,
-        items: mockItems,
-        locale: lang,
-        templateData: mergedTemplate,
-        baseUrl: localOrigin,
-        userEmail: targetEmail
-      });
-    } else if (templateId === 'review-discount') {
-      rawSubject = isEn
-        ? mergedTemplate.subject_en || 'Thank you for your review! Here is your 10% discount 🎁'
-        : mergedTemplate.subject_ro || 'Mulțumim pentru recenzie! Iată reducerea ta de 10% 🎁';
-
-      contentToRender = React.createElement(WelcomeDiscountEmail, {
-        customerName: mockCustomer.name,
-        locale: lang,
-        templateData: mergedTemplate,
-        baseUrl: localOrigin,
-        couponCode: 'REVIEW10',
-        couponValue: 10,
-        userEmail: targetEmail,
-        isReview: true
-      });
-    } else if (templateId.startsWith('abandoned')) {
-      const couponCode = templateId === 'abandoned_72h' ? (selectedAbandoned72hCoupon || 'PRIMERATOP5') : undefined;
-      const couponValue = templateId === 'abandoned_72h' ? 5 : undefined;
-
-      if (templateId === 'abandoned_1h') {
-        rawSubject = isEn
-          ? mergedTemplate.subject_en || 'You left something in your cart at Primera Top! 🛒'
-          : mergedTemplate.subject_ro || 'Ai uitat ceva în coș la Primera Top! 🛒';
-      } else if (templateId === 'abandoned_24h') {
-        rawSubject = isEn
-          ? mergedTemplate.subject_en || 'Your Primera Top products are still reserved!'
-          : mergedTemplate.subject_ro || 'Produsele tale Primera Top sunt încă rezervate!';
-      } else {
-        rawSubject = isEn
-          ? mergedTemplate.subject_en || 'Last chance! Special discount for your Primera Top cart 🎉'
-          : mergedTemplate.subject_ro || 'Ultima șansă! Ai o reducere specială la coșul tău Primera Top 🎉';
-      }
-
-      contentToRender = React.createElement(AbandonedCartEmail, {
-        customerName: mockCustomer.name,
-        items: mockItems,
-        locale: lang,
-        cartUrl: `${localOrigin}/${lang}/checkout`,
-        templateData: mergedTemplate,
-        baseUrl: localOrigin,
-        userEmail: targetEmail,
-        couponCode: couponCode,
-        couponValue: couponValue
-      });
-    }
-
-    if (!contentToRender) {
+    if (!element) {
       return NextResponse.json(
-        { success: false, error: `Șablonul necunoscut: ${templateId}` },
+        { success: false, error: `Unknown template: ${templateId}` },
         { status: 400 }
       );
     }
 
-    const cleanSubject = (rawSubject || 'Notificare Primera Top').replace(/\{\{id\}\}/gi, mockCustomer.orderId);
-    const finalSubject = `[TEST] ${cleanSubject}`;
+    const attachmentsList: any[] = [];
 
-    const htmlBody = renderToStaticMarkup(contentToRender);
+    // Attach a sample invoice to the order confirmation test
+    if (templateId === 'order-confirmation') {
+      try {
+        const pdfBuf = await generateInvoicePdf({
+          id: PREVIEW_ORDER_ID,
+          date: new Date().toISOString(),
+          locale,
+          currency: 'EUR',
+          subtotal: 125.0,
+          shipping: 12.0,
+          discount: 0,
+          cardDiscount: 6.0,
+          total: 131.0,
+          customer: {
+            name: customerName,
+            email: targetEmail,
+            phone: biz.phone,
+            address: [biz.street, `${biz.postalCode} ${biz.city}`.trim(), biz.country].filter(Boolean).join(', '),
+          },
+          items: [{ name: 'WeVino', quantity: 1, price: 125.0 }],
+        });
+        if (pdfBuf && pdfBuf.length > 0) {
+          attachmentsList.push({
+            filename: `${INVOICE_FILE_WORD[locale]}-${PREVIEW_ORDER_ID}.pdf`,
+            content: pdfBuf,
+          });
+        }
+      } catch (pdfErr) {
+        console.error('[TEST EMAIL] Invoice generation failed:', pdfErr);
+      }
+    }
 
-    const fromEmail = process.env.RESEND_FROM_EMAIL || DEFAULT_FROM_EMAIL || 'Primera Top <noreply@primeratop.ro>';
-    const replyTo = process.env.RESEND_REPLY_TO || DEFAULT_REPLY_TO || 'office@primeratop.ro';
+    const finalSubject = `[TEST] ${subject || biz.brandName}`;
+    const htmlBody = renderToStaticMarkup(element);
+    const fromEmail = formatSenderAddress(biz);
 
-    console.log(`[TEST EMAIL] Sending test "${templateId}" (${lang}) to ${targetEmail} from ${fromEmail}...`);
+    console.log(`[TEST EMAIL] Sending test "${templateId}" (${locale}) to ${targetEmail} from ${fromEmail}...`);
 
     const emailPayload: any = {
       from: fromEmail,
-      reply_to: replyTo,
+      reply_to: biz.replyToEmail,
       to: [targetEmail],
       subject: finalSubject,
       html: htmlBody
     };
 
-    if (attachmentsList && attachmentsList.length > 0) {
+    if (attachmentsList.length > 0) {
       emailPayload.attachments = attachmentsList;
     }
 
@@ -319,12 +146,11 @@ export async function POST(req: NextRequest) {
     if (result.error) {
       console.error('[TEST EMAIL] Resend rejection:', result.error);
       return NextResponse.json(
-        { success: false, error: result.error.message || 'Eroare la livrarea prin Resend.' },
+        { success: false, error: result.error.message || 'Email delivery failed via Resend.' },
         { status: 500 }
       );
     }
 
-    // Log to Supabase email_logs
     try {
       await supabaseAdmin.from('email_logs').insert([{
         recipient: targetEmail,
@@ -333,7 +159,7 @@ export async function POST(req: NextRequest) {
         status: 'sent',
         metadata: {
           templateId,
-          lang,
+          lang: locale,
           resendId: result.data?.id,
           sentAt: new Date().toISOString()
         }
@@ -344,13 +170,13 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: `E-mail de test trimis cu succes către ${targetEmail}!`,
+      message: SUCCESS_MESSAGE[locale](targetEmail),
       resendId: result.data?.id
     });
   } catch (error: any) {
     console.error('[TEST EMAIL] Unhandled exception:', error);
     return NextResponse.json(
-      { success: false, error: error?.message || 'A apărut o eroare neașteptată la server.' },
+      { success: false, error: error?.message || 'An unexpected server error occurred.' },
       { status: 500 }
     );
   }

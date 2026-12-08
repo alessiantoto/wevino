@@ -1,6 +1,7 @@
 "use client";
 
 import { Link, usePathname, useRouter } from "@/i18n/routing";
+import { useLocale } from "next-intl";
 import { X, ChevronRight, Phone } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { WeVinoLogo } from "./WeVinoLogo";
@@ -16,7 +17,8 @@ interface MobileMenuProps {
 export function MobileMenu({ isOpen, onOpenChange }: MobileMenuProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { lang, setLang, vatMode, setVatMode } = useWeVinoStore();
+  const lang = useLocale() as WeVinoLang;
+  const { setLang, vatMode, setVatMode, businessConfig } = useWeVinoStore();
   const t = WEVINO_COPY[lang].nav;
 
   const journalLabel =
@@ -195,7 +197,7 @@ export function MobileMenu({ isOpen, onOpenChange }: MobileMenuProps) {
         {/* Quiet Maison Footer */}
         <div className="px-6 py-4 border-t border-[#5E1724]/12 bg-[#EFE7DA]/70 flex flex-col gap-2.5 text-xs">
           <div className="flex items-center justify-between gap-2 text-[#2D2225] font-semibold">
-            <LocationLauncher variant="link" label="Liedekerke" />
+            <LocationLauncher variant="link" label={businessConfig.city} />
             <Link
               href="/orders"
               onClick={() => onOpenChange(false)}
@@ -205,11 +207,11 @@ export function MobileMenu({ isOpen, onOpenChange }: MobileMenuProps) {
             </Link>
           </div>
           <a
-            href="tel:+32475398755"
+            href={`tel:${businessConfig.phone.replace(/[^\d+]/g, "")}`}
             className="inline-flex items-center gap-2 text-sm font-bold text-[#5E1724] hover:underline py-1"
           >
             <Phone className="w-4 h-4 shrink-0" />
-            <span>+32 475 39 87 55</span>
+            <span>{businessConfig.phone}</span>
           </a>
         </div>
       </SheetContent>

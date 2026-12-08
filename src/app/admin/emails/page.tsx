@@ -7,14 +7,12 @@ import {
   RefreshCw,
   Eye,
   Code,
-  Languages,
   ChevronDown,
   Send,
   X,
   Check,
   CheckCircle2,
   AlertCircle,
-  Sparkles,
   AtSign,
   Layers,
   Globe
@@ -27,7 +25,21 @@ import {
 } from '@/app/actions/email-templates';
 import { getCoupons } from '@/app/actions/coupons';
 import { getSiteSetting, updateSiteSetting } from '@/app/actions/settings';
+import { getWeVinoAdminBusinessConfigAction } from '@/app/actions/wevino-settings';
 import toast from 'react-hot-toast';
+
+type EmailLang = 'fr' | 'nl' | 'en' | 'de';
+
+const LANG_OPTIONS: { code: EmailLang; label: string; short: string }[] = [
+  { code: 'fr', label: 'Français', short: 'FR' },
+  { code: 'nl', label: 'Nederlands', short: 'NL' },
+  { code: 'en', label: 'English', short: 'EN' },
+  { code: 'de', label: 'Deutsch', short: 'DE' },
+];
+
+function fieldKey(prefix: 'subject' | 'heading' | 'body' | 'cta', lang: EmailLang): keyof DBEmailTemplate {
+  return `${prefix}_${lang}` as keyof DBEmailTemplate;
+}
 
 function CustomSelect({
   value,
@@ -50,7 +62,7 @@ function CustomSelect({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full flex items-center justify-between px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 hover:border-[#4A5D23]/50 focus:outline-none focus:ring-2 focus:ring-[#4A5D23]/20 transition-all text-left ${className || ''}`}
+        className={`w-full flex items-center justify-between px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 hover:border-[#5E1724]/50 focus:outline-none focus:ring-2 focus:ring-[#5E1724]/20 transition-all text-left ${className || ''}`}
       >
         <span className="truncate pr-2">{selectedOption ? selectedOption.label : placeholder}</span>
         <ChevronDown
@@ -69,7 +81,7 @@ function CustomSelect({
           >
             <div className="max-h-60 overflow-y-auto p-1">
               {options.length === 0 ? (
-                <div className="px-4 py-3 text-sm text-slate-500">Nu s-au găsit opțiuni.</div>
+                <div className="px-4 py-3 text-sm text-slate-500">No options available.</div>
               ) : (
                 options.map((opt) => (
                   <button
@@ -81,7 +93,7 @@ function CustomSelect({
                     }}
                     className={`w-full text-left px-4 py-2.5 text-sm font-bold rounded-lg transition-colors ${
                       value === opt.value
-                        ? 'bg-secondary/10 text-secondary'
+                        ? 'bg-[#5E1724]/10 text-[#5E1724]'
                         : 'text-slate-700 hover:bg-slate-50'
                     }`}
                   >
@@ -102,7 +114,7 @@ export default function AdminEmailsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [lang, setLang] = useState<'ro' | 'en'>('ro');
+  const [lang, setLang] = useState<EmailLang>('fr');
   const [viewMode, setViewMode] = useState<'edit' | 'preview'>('edit');
   const [editedTemplate, setEditedTemplate] = useState<Partial<DBEmailTemplate>>({});
 
@@ -115,19 +127,27 @@ export default function AdminEmailsPage() {
   const [isTestModalOpen, setIsTestModalOpen] = useState(false);
   const [testTemplateId, setTestTemplateId] = useState<string>('');
   const [testRecipientEmail, setTestRecipientEmail] = useState<string>('');
-  const [testLang, setTestLang] = useState<'ro' | 'en'>('ro');
+  const [adminNotifEmail, setAdminNotifEmail] = useState<string>('jdeweghe@wevino.be');
+  const [adminFromEmail, setAdminFromEmail] = useState<string>('noreply@wevino.be');
+  const [testLang, setTestLang] = useState<EmailLang>('fr');
   const [isSendingTest, setIsSendingTest] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const savedEmail = localStorage.getItem('primera_last_test_email');
-      if (savedEmail) {
-        setTestRecipientEmail(savedEmail);
-      } else {
-        setTestRecipientEmail('office@primeratop.ro');
-      }
-    }
+    getWeVinoAdminBusinessConfigAction()
+      .then((cfg) => {
+        setAdminNotifEmail(cfg.notificationEmail);
+        setAdminFromEmail(cfg.fromEmail);
+        if (typeof window !== 'undefined') {
+          const savedEmail = localStorage.getItem('wevino_last_test_email');
+          setTestRecipientEmail(savedEmail || cfg.notificationEmail);
+        }
+      })
+      .catch(() => {
+        if (typeof window !== 'undefined') {
+          setTestRecipientEmail(localStorage.getItem('wevino_last_test_email') || '');
+        }
+      });
   }, []);
 
   useEffect(() => {
@@ -204,10 +224,10 @@ export default function AdminEmailsPage() {
       if (selectedId === 'abandoned_72h' && selectedAbandoned72hCoupon) {
         await updateSiteSetting('abandoned_72h_coupon', selectedAbandoned72hCoupon);
       }
-      toast.success('Template salvat cu succes!');
-      fetchTemplates(); // refresh
+      toast.success('Email template saved!');
+      fetchTemplates();
     } catch (err) {
-      toast.error('Eroare la salvare.');
+      toast.error('Failed to save template.');
     } finally {
       setSaving(false);
     }
@@ -225,7 +245,7 @@ export default function AdminEmailsPage() {
     const trimmedEmail = (testRecipientEmail || '').trim().toLowerCase();
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!trimmedEmail || !emailRegex.test(trimmedEmail)) {
-      toast.error('Te rugăm să introduci o adresă de e-mail validă');
+      toast.error('Please enter a valid email address.');
       return;
     }
 
@@ -234,10 +254,9 @@ export default function AdminEmailsPage() {
 
     try {
       if (typeof window !== 'undefined') {
-        localStorage.setItem('primera_last_test_email', trimmedEmail);
+        localStorage.setItem('wevino_last_test_email', trimmedEmail);
       }
 
-      // If testing current selected template, pass unsaved edits so admin can test preview immediately
       const isCurrentActive = testTemplateId === selectedId;
       const customTemplate = isCurrentActive ? editedTemplate : undefined;
 
@@ -257,23 +276,23 @@ export default function AdminEmailsPage() {
       const res = await response.json();
 
       if (res.success) {
-        toast.success(`E-mail de test expediat către ${trimmedEmail}!`);
+        toast.success(`Test email sent to ${trimmedEmail}!`);
         setTestResult({
           success: true,
-          message: res.message || `E-mail de test trimis cu succes către ${trimmedEmail}!`
+          message: res.message || `Test email successfully delivered to ${trimmedEmail}!`
         });
       } else {
-        toast.error(res.error || 'Eroare la trimiterea e-mailului');
+        toast.error(res.error || 'Error sending test email');
         setTestResult({
           success: false,
-          message: res.error || 'A apărut o eroare la expedierea e-mailului prin Resend.'
+          message: res.error || 'An error occurred while sending via Resend.'
         });
       }
     } catch (err: any) {
-      toast.error(err?.message || 'Eroare de conexiune la server');
+      toast.error(err?.message || 'Server connection error');
       setTestResult({
         success: false,
-        message: err?.message || 'Eroare de conexiune la server.'
+        message: err?.message || 'Server connection error.'
       });
     } finally {
       setIsSendingTest(false);
@@ -281,25 +300,20 @@ export default function AdminEmailsPage() {
   };
 
   const selectedTemplate = templates.find((t) => t.id === selectedId);
-
-  // Template currently selected in test modal
   const activeTestTemplate = templates.find((t) => t.id === testTemplateId) || selectedTemplate;
+  const subjKey = fieldKey('subject', testLang);
   const testSubjectPreview =
-    testLang === 'en'
-      ? (testTemplateId === selectedId ? editedTemplate.subject_en : null) ||
-        activeTestTemplate?.subject_en ||
-        'Order Confirmed - Primera Top'
-      : (testTemplateId === selectedId ? editedTemplate.subject_ro : null) ||
-        activeTestTemplate?.subject_ro ||
-        'Notificare Primera Top';
+    ((testTemplateId === selectedId ? editedTemplate[subjKey] : null) as string | undefined) ||
+    (activeTestTemplate?.[subjKey] as string | undefined) ||
+    'WeVino Cellar Notification';
 
-  const formattedTestSubject = `[TEST] ${testSubjectPreview.replace('{{id}}', 'PT-89421')}`;
+  const formattedTestSubject = `[TEST] ${testSubjectPreview.replace('{{id}}', 'WV-000123')}`;
 
   const renderPreview = () => {
     if (!iframeHtml) {
       return (
         <div className="flex items-center justify-center h-full text-slate-400 font-bold animate-pulse">
-          Încărcare Preview...
+          Loading preview...
         </div>
       );
     }
@@ -308,14 +322,15 @@ export default function AdminEmailsPage() {
         <iframe
           srcDoc={iframeHtml}
           className="w-full h-[800px] border-0"
-          sandbox="allow-same-origin allow-scripts"
+          sandbox=""
+          title="Email Template Preview"
         />
       </div>
     );
   };
 
   if (loading) {
-    return <div className="p-8 text-slate-500 animate-pulse">Se încarcă template-urile...</div>;
+    return <div className="p-8 text-slate-500 animate-pulse">Loading email templates...</div>;
   }
 
   return (
@@ -323,18 +338,18 @@ export default function AdminEmailsPage() {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight">E-mailuri Automate</h1>
+          <h1 className="text-3xl font-black text-slate-900 tracking-tight">Automated Emails</h1>
           <p className="text-slate-500 mt-1 font-medium">
-            Gestionează textele, șabloanele și testează livrarea notificărilor trimise clienților Primera Top.
+            Manage 4-language templates (FR · NL · EN · DE) and test transactional deliveries for WeVino.
           </p>
         </div>
         <button
           type="button"
           onClick={() => openTestModal(selectedId || undefined)}
-          className="self-start sm:self-auto flex items-center gap-2.5 bg-[#4A5D23] hover:bg-[#3B4A1C] text-white px-5 py-3 rounded-2xl font-bold transition-all shadow-lg shadow-[#4A5D23]/25 active:scale-95 text-sm cursor-pointer"
+          className="self-start sm:self-auto flex items-center gap-2.5 bg-[#5E1724] hover:bg-[#3D0E17] text-white px-5 py-3 rounded-2xl font-bold transition-all shadow-lg shadow-[#5E1724]/25 active:scale-95 text-sm cursor-pointer"
         >
           <Send size={16} />
-          <span>Trimite E-mail de Test</span>
+          <span>Send Test Email</span>
         </button>
       </div>
 
@@ -343,7 +358,7 @@ export default function AdminEmailsPage() {
         <div className="lg:col-span-1 space-y-2">
           <div className="flex items-center justify-between px-2 pb-2">
             <span className="text-xs font-black uppercase tracking-wider text-slate-400">
-              Șabloane Disponibile ({templates.length})
+              Available Templates ({templates.length})
             </span>
           </div>
 
@@ -351,15 +366,16 @@ export default function AdminEmailsPage() {
             const isSelected = selectedId === tmpl.id;
             const getTemplateStatusInfo = (id: string) => {
               switch(id) {
-                case 'abandoned_1h': return { text: "Dezactivat - Nu mai există", active: false };
-                case 'abandoned_24h': return { text: "Automat (Zilnic pt. coșuri de 24h)", active: true };
-                case 'abandoned_72h': return { text: "Automat (Zilnic pt. coșuri de 72h)", active: true };
-                case 'review-request': return { text: "Automat (La 7 zile după comandă)", active: true };
-                case 'awb-tracking': return { text: "Automat (La preluare curier)", active: true };
-                case 'order-confirmation': return { text: "Automat (La plasarea comenzii)", active: true };
-                case 'welcome-discount': return { text: "Automat (La abonare Newsletter)", active: true };
-                case 'review-discount': return { text: "Automat (La publicarea recenziei)", active: true };
-                default: return { text: "Stare necunoscută", active: true };
+                case 'abandoned_1h': return { text: 'Disabled (1h trigger paused)', active: false };
+                case 'abandoned_24h': return { text: 'Automated (24h abandoned carts)', active: true };
+                case 'abandoned_72h': return { text: 'Automated (72h abandoned carts)', active: true };
+                case 'review-request': return { text: 'Automated (7 days after order)', active: true };
+                case 'awb-tracking': return { text: 'Automated (On carrier handoff)', active: true };
+                case 'order-confirmation': return { text: 'Automated (On order placement)', active: true };
+                case 'welcome-discount': return { text: 'Automated (On newsletter signup)', active: true };
+                case 'review-discount': return { text: 'Automated (On review publish)', active: true };
+                case 'return-confirmation': return { text: 'Automated (On return request)', active: true };
+                default: return { text: 'Active template', active: true };
               }
             };
             const info = getTemplateStatusInfo(tmpl.id);
@@ -377,7 +393,7 @@ export default function AdminEmailsPage() {
                   }}
                   className={`w-full flex items-center justify-between p-4 rounded-2xl text-left transition-all cursor-pointer select-none ${
                     isSelected
-                      ? 'bg-secondary text-white font-bold shadow-lg shadow-[#4A5D23]/20'
+                      ? 'bg-[#5E1724] text-white font-bold shadow-lg shadow-[#5E1724]/20'
                       : 'bg-white text-slate-700 hover:bg-slate-50 border border-slate-100 hover:border-slate-200'
                   }`}
                 >
@@ -394,18 +410,17 @@ export default function AdminEmailsPage() {
                     </div>
                   </div>
 
-                  {/* Quick test button per template */}
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       openTestModal(tmpl.id);
                     }}
-                    title={`Trimite test pentru ${tmpl.name}`}
+                    title={`Send test email for ${tmpl.name}`}
                     className={`p-1.5 rounded-xl transition-all flex items-center gap-1 shrink-0 ${
                       isSelected
                         ? 'bg-white/20 hover:bg-white/30 text-white'
-                        : 'text-slate-400 hover:text-[#4A5D23] hover:bg-[#4A5D23]/10 opacity-70 group-hover:opacity-100'
+                        : 'text-slate-400 hover:text-[#5E1724] hover:bg-[#5E1724]/10 opacity-70 group-hover:opacity-100'
                     }`}
                   >
                     <Send size={13} />
@@ -423,35 +438,26 @@ export default function AdminEmailsPage() {
             <>
               {/* Toolbar */}
               <div className="flex flex-wrap items-center justify-between gap-4 mb-8 pb-6 border-b border-slate-100">
-                {/* Language Switcher */}
+                {/* 4-Language Switcher */}
                 <div className="flex bg-slate-100 p-1 rounded-xl">
-                  <button
-                    type="button"
-                    onClick={() => setLang('ro')}
-                    className={`px-4 py-2 text-sm font-bold rounded-lg transition-all ${
-                      lang === 'ro'
-                        ? 'bg-white text-slate-900 shadow-sm'
-                        : 'text-slate-500 hover:text-slate-700'
-                    }`}
-                  >
-                    Română
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLang('en')}
-                    className={`px-4 py-2 text-sm font-bold rounded-lg transition-all ${
-                      lang === 'en'
-                        ? 'bg-white text-slate-900 shadow-sm'
-                        : 'text-slate-500 hover:text-slate-700'
-                    }`}
-                  >
-                    Engleză
-                  </button>
+                  {LANG_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.code}
+                      type="button"
+                      onClick={() => setLang(opt.code)}
+                      className={`px-3.5 py-2 text-sm font-bold rounded-lg transition-all ${
+                        lang === opt.code
+                          ? 'bg-white text-slate-900 shadow-sm'
+                          : 'text-slate-500 hover:text-slate-700'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
 
                 {/* Right Actions */}
                 <div className="flex items-center gap-2.5">
-                  {/* View Mode Toggle */}
                   <div className="flex bg-slate-100 p-1 rounded-xl">
                     <button
                       type="button"
@@ -469,7 +475,7 @@ export default function AdminEmailsPage() {
                       onClick={() => setViewMode('preview')}
                       className={`flex items-center gap-2 px-4 py-2 text-sm font-bold rounded-lg transition-all ${
                         viewMode === 'preview'
-                          ? 'bg-white text-secondary shadow-sm'
+                          ? 'bg-white text-[#5E1724] shadow-sm'
                           : 'text-slate-500 hover:text-slate-700'
                       }`}
                     >
@@ -477,26 +483,24 @@ export default function AdminEmailsPage() {
                     </button>
                   </div>
 
-                  {/* Send Test Button */}
                   <button
                     type="button"
                     onClick={() => openTestModal(selectedId || undefined)}
-                    className="flex items-center gap-2 bg-[#4A5D23]/10 hover:bg-[#4A5D23]/20 text-[#4A5D23] border border-[#4A5D23]/25 px-4 py-2.5 rounded-xl font-bold transition-all shadow-sm active:scale-95 text-sm"
-                    title="Trimite un email de test cu acest șablon"
+                    className="flex items-center gap-2 bg-[#5E1724]/10 hover:bg-[#5E1724]/20 text-[#5E1724] border border-[#5E1724]/25 px-4 py-2.5 rounded-xl font-bold transition-all shadow-sm active:scale-95 text-sm"
+                    title="Send a test email using this template"
                   >
                     <Send size={15} />
-                    <span>Trimite Test</span>
+                    <span>Send Test</span>
                   </button>
 
-                  {/* Save Button */}
                   <button
                     type="button"
                     onClick={handleSave}
                     disabled={saving}
-                    className="flex items-center gap-2 bg-secondary hover:bg-[#3B4A1C] text-white px-6 py-2.5 rounded-xl font-bold transition-all disabled:opacity-50 text-sm shadow-sm"
+                    className="flex items-center gap-2 bg-[#5E1724] hover:bg-[#3D0E17] text-white px-6 py-2.5 rounded-xl font-bold transition-all disabled:opacity-50 text-sm shadow-sm"
                   >
                     {saving ? <RefreshCw size={17} className="animate-spin" /> : <Save size={17} />}
-                    Salvează
+                    Save
                   </button>
                 </div>
               </div>
@@ -506,73 +510,65 @@ export default function AdminEmailsPage() {
                 <div className="space-y-6 flex-1">
                   <div>
                     <label className="block text-sm font-bold text-slate-700 mb-2">
-                      Subiect E-mail ({lang.toUpperCase()})
+                      Email Subject ({lang.toUpperCase()})
                     </label>
                     <input
                       type="text"
-                      value={(lang === 'ro' ? editedTemplate.subject_ro : editedTemplate.subject_en) || ''}
-                      onChange={(e) =>
-                        handleChange(lang === 'ro' ? 'subject_ro' : 'subject_en', e.target.value)
-                      }
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4A5D23]/50 font-medium text-slate-800"
+                      value={(editedTemplate[fieldKey('subject', lang)] as string) || ''}
+                      onChange={(e) => handleChange(fieldKey('subject', lang), e.target.value)}
+                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#5E1724]/50 font-medium text-slate-800"
                     />
                   </div>
                   <div>
                     <label className="block text-sm font-bold text-slate-700 mb-2">
-                      Titlu Principal (Heading)
+                      Main Heading ({lang.toUpperCase()})
                     </label>
                     <input
                       type="text"
-                      value={(lang === 'ro' ? editedTemplate.heading_ro : editedTemplate.heading_en) || ''}
-                      onChange={(e) =>
-                        handleChange(lang === 'ro' ? 'heading_ro' : 'heading_en', e.target.value)
-                      }
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4A5D23]/50 font-medium text-slate-800"
+                      value={(editedTemplate[fieldKey('heading', lang)] as string) || ''}
+                      onChange={(e) => handleChange(fieldKey('heading', lang), e.target.value)}
+                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#5E1724]/50 font-medium text-slate-800"
                     />
                   </div>
                   <div>
                     <label className="block text-sm font-bold text-slate-700 mb-2">
-                      Mesaj Principal (Body)
+                      Main Message Body ({lang.toUpperCase()})
                     </label>
                     <textarea
                       rows={6}
-                      value={(lang === 'ro' ? editedTemplate.body_ro : editedTemplate.body_en) || ''}
-                      onChange={(e) =>
-                        handleChange(lang === 'ro' ? 'body_ro' : 'body_en', e.target.value)
-                      }
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4A5D23]/50 font-medium resize-none text-slate-800"
+                      value={(editedTemplate[fieldKey('body', lang)] as string) || ''}
+                      onChange={(e) => handleChange(fieldKey('body', lang), e.target.value)}
+                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#5E1724]/50 font-medium resize-none text-slate-800"
                     />
                   </div>
                   <div>
                     <label className="block text-sm font-bold text-slate-700 mb-2">
-                      Text Buton (CTA) - dacă există
+                      Button Label (CTA - {lang.toUpperCase()})
                     </label>
                     <input
                       type="text"
-                      value={(lang === 'ro' ? editedTemplate.cta_ro : editedTemplate.cta_en) || ''}
-                      onChange={(e) =>
-                        handleChange(lang === 'ro' ? 'cta_ro' : 'cta_en', e.target.value)
-                      }
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4A5D23]/50 font-medium text-slate-800"
+                      value={(editedTemplate[fieldKey('cta', lang)] as string) || ''}
+                      onChange={(e) => handleChange(fieldKey('cta', lang), e.target.value)}
+                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#5E1724]/50 font-medium text-slate-800"
                     />
                   </div>
 
                   {selectedId === 'welcome-discount' && (
                     <div className="pt-6 border-t border-slate-100">
                       <label className="block text-sm font-bold text-slate-700 mb-2">
-                        Cupon Reducere Atribuit (Welcome)
+                        Assigned Welcome Coupon
                       </label>
                       <CustomSelect
                         value={selectedWelcomeCoupon}
                         onChange={setSelectedWelcomeCoupon}
                         options={activeCoupons.map((c) => ({
                           value: c.code,
-                          label: `${c.code} (${c.type === 'percentage' ? `${c.value}%` : `${c.value} RON`})`
+                          label: `${c.code} (${c.type === 'percentage' ? `${c.value}%` : `${c.value} EUR`})`
                         }))}
-                        placeholder="Selectează un cupon existent..."
+                        placeholder="Select an existing coupon..."
                       />
                       <p className="text-xs text-slate-500 mt-2">
-                        Acest cupon va fi generat și trimis clienților care se abonează la newsletter.
+                        This coupon will be sent to new newsletter subscribers.
                       </p>
                     </div>
                   )}
@@ -580,19 +576,19 @@ export default function AdminEmailsPage() {
                   {selectedId === 'abandoned_72h' && (
                     <div className="pt-6 border-t border-slate-100">
                       <label className="block text-sm font-bold text-slate-700 mb-2">
-                        Cupon Reducere Atribuit (Coș Abandonat)
+                        Assigned Abandoned Cart Coupon (72h)
                       </label>
                       <CustomSelect
                         value={selectedAbandoned72hCoupon}
                         onChange={setSelectedAbandoned72hCoupon}
                         options={activeCoupons.map((c) => ({
                           value: c.code,
-                          label: `${c.code} (${c.type === 'percentage' ? `${c.value}%` : `${c.value} RON`})`
+                          label: `${c.code} (${c.type === 'percentage' ? `${c.value}%` : `${c.value} EUR`})`
                         }))}
-                        placeholder="Selectează un cupon existent..."
+                        placeholder="Select an existing coupon..."
                       />
                       <p className="text-xs text-slate-500 mt-2">
-                        Folosește {'{{coupon}}'} și {'{{value}}'} în corpul mail-ului, iar noi le vom înlocui automat cu valoarea acestui cupon.
+                        Use {'{{coupon}}'} and {'{{value}}'} in the body text to dynamically insert this coupon.
                       </p>
                     </div>
                   )}
@@ -610,11 +606,10 @@ export default function AdminEmailsPage() {
         </div>
       </div>
 
-      {/* MODERN TEST EMAIL MODAL */}
+      {/* TEST EMAIL MODAL */}
       <AnimatePresence>
         {isTestModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
-            {/* Backdrop with luxury dark blur */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -623,7 +618,6 @@ export default function AdminEmailsPage() {
               className="fixed inset-0 bg-slate-950/70 backdrop-blur-md cursor-pointer"
             />
 
-            {/* Modal Card */}
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -631,16 +625,15 @@ export default function AdminEmailsPage() {
               transition={{ type: 'spring', damping: 28, stiffness: 350 }}
               className="relative w-full max-w-xl bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden z-10"
             >
-              {/* Header */}
               <div className="px-6 pt-6 pb-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-b from-slate-50/80 to-white">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-[#4A5D23] text-white flex items-center justify-center shadow-md shadow-[#4A5D23]/25">
+                  <div className="w-11 h-11 rounded-2xl bg-[#5E1724] text-white flex items-center justify-center shadow-md shadow-[#5E1724]/25">
                     <Send size={18} className="translate-x-0.5 -translate-y-0.5" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="text-lg font-black text-slate-900 tracking-tight">
-                        Testare E-mail Live
+                        Live Email Test
                       </h3>
                       <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -648,7 +641,7 @@ export default function AdminEmailsPage() {
                       </span>
                     </div>
                     <p className="text-xs text-slate-500 font-medium mt-0.5">
-                      Expediază o simulare reală a notificării către căsuța ta poștală.
+                      Send a live sample email directly to your inbox.
                     </p>
                   </div>
                 </div>
@@ -663,16 +656,13 @@ export default function AdminEmailsPage() {
                 </button>
               </div>
 
-              {/* Body */}
               <div className="p-6 space-y-4 max-h-[calc(85vh-140px)] overflow-y-auto">
-                {/* 1. Config Section: Template & Language in a balanced grid */}
                 <div className="bg-slate-50/80 border border-slate-200/70 rounded-2xl p-4 space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                    {/* Template selector (7 cols) */}
-                    <div className="sm:col-span-7">
+                    <div className="sm:col-span-6">
                       <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600 mb-1.5">
-                        <Layers size={14} className="text-[#4A5D23]" />
-                        <span>Șablon e-mail</span>
+                        <Layers size={14} className="text-[#5E1724]" />
+                        <span>Email Template</span>
                       </label>
                       <CustomSelect
                         value={testTemplateId}
@@ -681,53 +671,43 @@ export default function AdminEmailsPage() {
                           setTestResult(null);
                         }}
                         options={templates.map((t) => ({ value: t.id, label: t.name }))}
-                        placeholder="Alege șablonul..."
+                        placeholder="Select template..."
                         className="h-[44px]"
                       />
                     </div>
 
-                    {/* Language segmented pill switch (5 cols) */}
-                    <div className="sm:col-span-5">
+                    <div className="sm:col-span-6">
                       <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600 mb-1.5">
-                        <Globe size={14} className="text-[#4A5D23]" />
-                        <span>Limbă</span>
+                        <Globe size={14} className="text-[#5E1724]" />
+                        <span>Language</span>
                       </label>
-                      <div className="grid grid-cols-2 gap-1 bg-white border border-slate-200 rounded-xl p-1 h-[44px] items-center">
-                        <button
-                          type="button"
-                          onClick={() => setTestLang('ro')}
-                          className={`h-full text-xs font-bold rounded-lg transition-all flex items-center justify-center ${
-                            testLang === 'ro'
-                              ? 'bg-[#4A5D23] text-white shadow-sm'
-                              : 'text-slate-500 hover:text-slate-800'
-                          }`}
-                        >
-                          RO
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setTestLang('en')}
-                          className={`h-full text-xs font-bold rounded-lg transition-all flex items-center justify-center ${
-                            testLang === 'en'
-                              ? 'bg-[#4A5D23] text-white shadow-sm'
-                              : 'text-slate-500 hover:text-slate-800'
-                          }`}
-                        >
-                          EN
-                        </button>
+                      <div className="grid grid-cols-4 gap-1 bg-white border border-slate-200 rounded-xl p-1 h-[44px] items-center">
+                        {LANG_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.code}
+                            type="button"
+                            onClick={() => setTestLang(opt.code)}
+                            className={`h-full text-xs font-bold rounded-lg transition-all flex items-center justify-center ${
+                              testLang === opt.code
+                                ? 'bg-[#5E1724] text-white shadow-sm'
+                                : 'text-slate-500 hover:text-slate-800'
+                            }`}
+                          >
+                            {opt.short}
+                          </button>
+                        ))}
                       </div>
                     </div>
                   </div>
                 </div>
 
-                {/* 2. Recipient Section: Clean input + highlighted interactive chips */}
                 <div className="bg-slate-50/80 border border-slate-200/70 rounded-2xl p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
-                      <AtSign size={14} className="text-[#4A5D23]" />
-                      <span>Destinatar e-mail</span>
+                      <AtSign size={14} className="text-[#5E1724]" />
+                      <span>Recipient Email</span>
                     </label>
-                    <span className="text-[11px] text-slate-400">Sugestii rapide</span>
+                    <span className="text-[11px] text-slate-400">Quick fill</span>
                   </div>
 
                   <div className="relative">
@@ -738,14 +718,13 @@ export default function AdminEmailsPage() {
                         setTestRecipientEmail(e.target.value);
                         setTestResult(null);
                       }}
-                      placeholder="exemplu@gmail.com"
-                      className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4A5D23]/30 font-semibold text-sm text-slate-900 shadow-sm"
+                      placeholder="name@wevino.be"
+                      className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#5E1724]/30 font-semibold text-sm text-slate-900 shadow-sm"
                     />
                   </div>
 
-                  {/* Quick-fill chips with active pill highlight */}
                   <div className="flex flex-wrap gap-1.5">
-                    {['office@primeratop.ro', 'alessiannew@gmail.com', 'fanbets@yahoo.com'].map((chip) => {
+                    {[adminNotifEmail].filter(Boolean).map((chip) => {
                       const isSelectedChip = testRecipientEmail.trim().toLowerCase() === chip.toLowerCase();
                       return (
                         <button
@@ -757,7 +736,7 @@ export default function AdminEmailsPage() {
                           }}
                           className={`text-xs font-bold px-3 py-1.5 rounded-xl transition-all border ${
                             isSelectedChip
-                              ? 'bg-[#4A5D23] text-white border-[#4A5D23] shadow-sm'
+                              ? 'bg-[#5E1724] text-white border-[#5E1724] shadow-sm'
                               : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200/80 shadow-xs'
                           }`}
                         >
@@ -768,24 +747,23 @@ export default function AdminEmailsPage() {
                   </div>
                 </div>
 
-                {/* 3. Realistic Email Preview Card (Inbox Style) */}
                 <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm space-y-2.5">
                   <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-100">
                     <div className="flex items-center gap-2">
-                      <div className="w-5 h-5 rounded-full bg-[#4A5D23]/10 text-[#4A5D23] font-black text-[9px] flex items-center justify-center">
-                        PT
+                      <div className="w-5 h-5 rounded-full bg-[#5E1724]/10 text-[#5E1724] font-black text-[9px] flex items-center justify-center">
+                        WV
                       </div>
-                      <span className="text-slate-500 font-medium">De la:</span>
-                      <span className="font-bold text-slate-800">noreply@primeratop.ro</span>
+                      <span className="text-slate-500 font-medium">From:</span>
+                      <span className="font-bold text-slate-800">{adminFromEmail}</span>
                     </div>
                     <div className="text-slate-400 text-[11px] font-medium truncate max-w-[170px]">
-                      Către: <span className="font-bold text-slate-600">{testRecipientEmail || '...'}</span>
+                      To: <span className="font-bold text-slate-600">{testRecipientEmail || '...'}</span>
                     </div>
                   </div>
 
                   <div>
                     <span className="text-[11px] uppercase tracking-wider font-bold text-slate-400 block mb-0.5">
-                      Subiect E-mail
+                      Email Subject
                     </span>
                     <p className="text-sm font-black text-slate-900 line-clamp-2">
                       {formattedTestSubject}
@@ -794,16 +772,15 @@ export default function AdminEmailsPage() {
 
                   <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 font-medium">
                     <span className="flex items-center gap-1 text-slate-500">
-                      <Check size={12} className="text-[#4A5D23]" />
-                      Date simulate: produse, AWB & cupoane
+                      <Check size={12} className="text-[#5E1724]" />
+                      Mock sample: WeVino catalog, tracking & coupons
                     </span>
                     <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                      Primera Top
+                      WeVino
                     </span>
                   </div>
                 </div>
 
-                {/* Feedback Result Banner */}
                 {testResult && (
                   <motion.div
                     initial={{ opacity: 0, y: -4 }}
@@ -823,7 +800,7 @@ export default function AdminEmailsPage() {
                       <div className="font-bold">{testResult.message}</div>
                       {testResult.success && (
                         <div className="text-[11px] text-emerald-700/80 font-normal mt-0.5">
-                          Verifică căsuța Inbox sau secțiunea Spam/Promoții.
+                          Check your Inbox or Spam/Promotions folder.
                         </div>
                       )}
                     </div>
@@ -831,7 +808,6 @@ export default function AdminEmailsPage() {
                 )}
               </div>
 
-              {/* Footer */}
               <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-3">
                 <button
                   type="button"
@@ -839,24 +815,24 @@ export default function AdminEmailsPage() {
                   onClick={() => setIsTestModalOpen(false)}
                   className="px-4 py-2.5 rounded-xl font-bold text-sm text-slate-600 hover:text-slate-800 hover:bg-slate-200/60 transition-colors disabled:opacity-50"
                 >
-                  Închide
+                  Close
                 </button>
 
                 <button
                   type="button"
                   disabled={isSendingTest || !testRecipientEmail}
                   onClick={handleSendTest}
-                  className="flex items-center gap-2 bg-[#4A5D23] hover:bg-[#3B4A1C] text-white px-6 py-3 rounded-2xl font-bold text-sm transition-all shadow-lg shadow-[#4A5D23]/25 active:scale-95 disabled:opacity-50 cursor-pointer"
+                  className="flex items-center gap-2 bg-[#5E1724] hover:bg-[#3D0E17] text-white px-6 py-3 rounded-2xl font-bold text-sm transition-all shadow-lg shadow-[#5E1724]/25 active:scale-95 disabled:opacity-50 cursor-pointer"
                 >
                   {isSendingTest ? (
                     <>
                       <RefreshCw size={16} className="animate-spin" />
-                      <span>Se expediază prin Resend...</span>
+                      <span>Sending via Resend...</span>
                     </>
                   ) : (
                     <>
                       <Send size={16} />
-                      <span>Trimite E-mail de Test</span>
+                      <span>Send Test Email</span>
                     </>
                   )}
                 </button>

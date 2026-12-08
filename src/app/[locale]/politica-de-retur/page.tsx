@@ -1,10 +1,12 @@
 "use client";
 
 import { LegalContent } from "@/components/legal/LegalContent";
-import { useWeVinoStore } from "@/store/useWeVinoStore";
+import { useLocale } from "next-intl";
+import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
 
 export default function ReturnPolicyPage() {
-  const lang = useWeVinoStore((s) => s.lang);
+  const lang = useLocale() as WeVinoLang;
+  const biz = useWeVinoStore((s) => s.businessConfig);
   const title =
     lang === "nl"
       ? "Retourbeleid"
@@ -25,7 +27,7 @@ export default function ReturnPolicyPage() {
         <h2>2. Transportschade via DPD</h2>
         <p>
           Bij breuk tijdens een DPD-levering vragen wij dit binnen 48 uur met foto&apos;s te melden via{" "}
-          <a href="mailto:jdeweghe@wevino.be">jdeweghe@wevino.be</a> of WhatsApp op +32 475 39 87 55 zodat wij meteen een vervanging of terugbetaling kunnen regelen.
+          <a href={`mailto:${biz.contactEmail}`}>{biz.contactEmail}</a> of WhatsApp op {biz.phone} zodat wij meteen een vervanging of terugbetaling kunnen regelen.
         </p>
       </LegalContent>
     );
@@ -42,7 +44,7 @@ export default function ReturnPolicyPage() {
         <h2>2. DPD Transit Damage</h2>
         <p>
           In the event of breakage during a DPD delivery, please report it within 48 hours with photos to{" "}
-          <a href="mailto:jdeweghe@wevino.be">jdeweghe@wevino.be</a> or via WhatsApp at +32 475 39 87 55 so we can arrange an immediate replacement or refund.
+          <a href={`mailto:${biz.contactEmail}`}>{biz.contactEmail}</a> or via WhatsApp at {biz.phone} so we can arrange an immediate replacement or refund.
         </p>
       </LegalContent>
     );
@@ -59,7 +61,7 @@ export default function ReturnPolicyPage() {
         <h2>2. DPD-Transportschäden</h2>
         <p>
           Sollte es bei einer DPD-Lieferung zu Glasbruch kommen, melden Sie dies bitte innerhalb von 48 Stunden mit Fotos an{" "}
-          <a href="mailto:jdeweghe@wevino.be">jdeweghe@wevino.be</a> oder per WhatsApp unter +32 475 39 87 55, damit wir umgehend Ersatz oder eine Erstattung veranlassen können.
+          <a href={`mailto:${biz.contactEmail}`}>{biz.contactEmail}</a> oder per WhatsApp unter {biz.phone}, damit wir umgehend Ersatz oder eine Erstattung veranlassen können.
         </p>
       </LegalContent>
     );
@@ -75,7 +77,7 @@ export default function ReturnPolicyPage() {
       <h2>2. Avaries de transport DPD</h2>
       <p>
         En cas de casse constatée lors d&apos;une livraison DPD, veuillez signaler l&apos;incident sous 48 heures avec photos à{" "}
-        <a href="mailto:jdeweghe@wevino.be">jdeweghe@wevino.be</a> ou par WhatsApp au +32 475 39 87 55 afin d&apos;organiser un remplacement ou remboursement immédiat.
+        <a href={`mailto:${biz.contactEmail}`}>{biz.contactEmail}</a> ou par WhatsApp au {biz.phone} afin d&apos;organiser un remplacement ou remboursement immédiat.
       </p>
     </LegalContent>
   );

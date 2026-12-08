@@ -1,27 +1,32 @@
 "use client";
 
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useMemo, useRef, useState } from "react";
+import Image from "next/image";
+import { useLocale } from "next-intl";
 import { Link } from "@/i18n/routing";
-import {
-  ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-  Wine,
-} from "lucide-react";
+import { Clock, ArrowRight, ChevronLeft, ChevronRight, Wine } from "lucide-react";
 import type {
   BlogCategoryKey,
   WeVinoBlogPost,
 } from "@/lib/data/wevino-blog-types";
-import type { BlogCategoryMeta } from "@/lib/data/wevino-blog";
-import { WEVINO_WINES, type WineEntry } from "@/lib/data/wines";
-import { WineBottleVisual } from "@/components/product/WineBottleVisual";
+import {
+  getWeVinoJournalCoverImage,
+  type BlogCategoryMeta,
+} from "@/lib/data/wevino-blog-meta";
+import type { WineEntry } from "@/lib/data/wines";
 import { calcReadTime } from "@/lib/blog-utils";
-import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
+import type { WeVinoLang } from "@/store/useWeVinoStore";
+
+export type BlogCardArticle = Omit<WeVinoBlogPost, "content"> & {
+  content?: WeVinoBlogPost["content"];
+  readMinutesByLang?: Record<WeVinoLang, string>;
+};
 
 interface BlogClientViewProps {
-  articles: WeVinoBlogPost[];
+  articles: BlogCardArticle[];
   initialLocale: WeVinoLang;
   categoriesMeta?: Record<BlogCategoryKey, BlogCategoryMeta>;
+  wines?: WineEntry[];
   initialPage?: number;
   initialCategory?: string;
 }
@@ -175,17 +180,12 @@ export function BlogClientView({
   articles,
   initialLocale,
   categoriesMeta: _categoriesMeta,
+  wines,
   initialPage = 1,
   initialCategory,
 }: BlogClientViewProps) {
-  const storeLang = useWeVinoStore((s) => s.lang);
-  const mounted = useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false
-  );
-
-  const lang: WeVinoLang = mounted ? storeLang : initialLocale;
+  const routeLang = useLocale() as WeVinoLang;
+  const lang: WeVinoLang = routeLang || initialLocale;
   const copy = JOURNAL_COPY[lang] ?? JOURNAL_COPY.fr;
 
   const [selectedCategory, setSelectedCategory] = useState<FilterCategory>(() =>
@@ -194,11 +194,6 @@ export function BlogClientView({
   const [sortBy, setSortBy] = useState<SortOption>("recent");
   const [currentPage, setCurrentPage] = useState<number>(initialPage);
   const gridTopRef = useRef<HTMLDivElement>(null);
-
-  const wineBySlug = useMemo(
-    () => new Map(WEVINO_WINES.map((w) => [w.slug, w])),
-    []
-  );
 
   const getCategoryLabel = (cat: FilterCategory): string =>
     SHORT_CATEGORY_LABELS[cat][lang];
@@ -300,12 +295,6 @@ export function BlogClientView({
     setSelectedCategory(cat);
     setCurrentPage(1);
   };
-
-  const getPostWines = (post: WeVinoBlogPost, max: number): WineEntry[] =>
-    post.featuredSlugs
-      .map((s) => wineBySlug.get(s))
-      .filter((w): w is WineEntry => Boolean(w))
-      .slice(0, max);
 
   return (
     <div className="flex flex-col min-h-screen bg-[#FAF6F0] relative z-10 overflow-x-hidden selection:bg-[#5E1724] selection:text-white">
@@ -412,65 +401,60 @@ export function BlogClientView({
             </div>
           </div>
 
-          {/* Featured Lead Essay (Clean Editorial Frame, zero overlay clutter) */}
+          {/* Featured Lead Essay (Editorial Full-Bleed Cover + Clean Copy) */}
           {featuredPost && (
-            <article className="mb-8 rounded-xl bg-white border border-[#5E1724]/15 hover:border-[#C8A253] overflow-hidden transition-colors grid grid-cols-1 lg:grid-cols-12">
-              <div className="lg:col-span-8 p-5 sm:p-8 flex flex-col justify-between gap-5">
+            <article className="mb-8 rounded-2xl bg-white border border-[#5E1724]/15 hover:border-[#C8A253] overflow-hidden shadow-[0_4px_18px_-6px_rgba(25,13,16,0.08)] transition-all grid grid-cols-1 lg:grid-cols-12 group">
+              <Link
+                href={`/blog/${featuredPost.slug}`}
+                className="lg:col-span-6 relative aspect-[16/10] lg:aspect-auto lg:min-h-[320px] bg-[#1C0B0F] overflow-hidden block no-underline"
+              >
+                <Image
+                  src={getWeVinoJournalCoverImage(featuredPost)}
+                  alt={featuredPost.title[lang]}
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 560px"
+                  className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                />
+                <span className="absolute top-3.5 left-3.5 inline-flex items-center px-3 py-1 rounded-full bg-white/95 backdrop-blur-xs text-[#5E1724] text-[10px] font-extrabold uppercase tracking-[0.14em] shadow-sm">
+                  {getCategoryLabel(featuredPost.category)}
+                </span>
+              </Link>
+
+              <div className="lg:col-span-6 p-5 sm:p-8 flex flex-col justify-between gap-5">
                 <div className="space-y-3">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#785719]">
-                    {getCategoryLabel(featuredPost.category)} · {featuredPost.regionTag} ·{" "}
-                    {calcReadTime(featuredPost.content[lang])}
+                  <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#785719] flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span>{featuredPost.date}</span>
+                    <span>·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      {featuredPost.readMinutesByLang?.[lang] ||
+                        calcReadTime(featuredPost.content?.[lang] || "")}
+                    </span>
+                    <span>·</span>
+                    <span>{featuredPost.regionTag}</span>
                   </p>
 
-                  <Link href={`/blog/${featuredPost.slug}`} className="block group">
+                  <Link href={`/blog/${featuredPost.slug}`} className="block group no-underline">
                     <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-[#190D10] group-hover:text-[#5E1724] transition-colors leading-snug">
                       {featuredPost.title[lang]}
                     </h2>
                   </Link>
 
-                  <p className="text-sm sm:text-base text-[#3D3134] leading-relaxed line-clamp-2">
+                  <p className="text-sm sm:text-base text-[#3D3134] leading-relaxed line-clamp-3">
                     {featuredPost.excerpt[lang]}
                   </p>
                 </div>
 
                 <div className="flex items-center justify-between gap-4 pt-4 border-t border-[#5E1724]/10">
-                  <span className="text-xs font-medium text-[#66585B]">
-                    {featuredPost.date}
-                  </span>
-
                   <Link
                     href={`/blog/${featuredPost.slug}`}
-                    className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#5E1724] hover:underline no-underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.12em] text-[#5E1724] group-hover:gap-2 transition-all no-underline"
                   >
                     <span>{copy.readArticle}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
-              </div>
-
-              <div className="hidden lg:flex lg:col-span-4 bg-[#F5EFE6] border-l border-[#5E1724]/10 p-6 items-center justify-center gap-4">
-                {getPostWines(featuredPost, 3).map((wine) => (
-                  <Link
-                    key={wine.slug}
-                    href={`/product/${wine.slug}`}
-                    className="group flex flex-col items-center text-center gap-1.5 w-20 no-underline"
-                  >
-                    <div className="h-32 w-full flex items-center justify-center transition-transform duration-300 group-hover:-translate-y-1">
-                      <WineBottleVisual
-                        name={wine.name}
-                        region={wine.region}
-                        appellation={wine.appellation}
-                        vintage={wine.vintage}
-                        color={wine.color}
-                        format={wine.format}
-                        compact
-                      />
-                    </div>
-                    <span className="text-[11px] font-bold text-[#190D10] group-hover:text-[#5E1724] line-clamp-1">
-                      {wine.appellation}
-                    </span>
-                  </Link>
-                ))}
               </div>
             </article>
           )}
@@ -492,73 +476,67 @@ export function BlogClientView({
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch">
               {paginatedArticles.map((post) => {
-                const postWines = getPostWines(post, 2);
-                const readTime = calcReadTime(post.content[lang]);
+                const readTime =
+                  post.readMinutesByLang?.[lang] ||
+                  calcReadTime(post.content?.[lang] || "");
 
                 return (
                   <article
                     key={post.slug}
-                    className="bg-white rounded-xl overflow-hidden border border-[#5E1724]/12 hover:border-[#C8A253] transition-colors flex flex-col group"
+                    className="bg-white rounded-2xl overflow-hidden border border-[#5E1724]/12 hover:border-[#C8A253] shadow-[0_2px_12px_-4px_rgba(25,13,16,0.06)] hover:shadow-[0_12px_28px_-10px_rgba(94,23,36,0.14)] transition-all duration-300 flex flex-col group"
                   >
-                    {/* Clean Minimal Bottle Stage (Zero floating pills covering bottles) */}
                     <Link
                       href={`/blog/${post.slug}`}
-                      className="h-36 bg-[#F5EFE6] border-b border-[#5E1724]/10 px-6 flex items-center justify-center gap-4 overflow-hidden no-underline"
+                      className="relative block aspect-[16/10] w-full bg-[#1C0B0F] overflow-hidden no-underline"
                     >
-                      {postWines.length > 0 ? (
-                        postWines.map((wine) => (
-                          <div
-                            key={wine.slug}
-                            className="h-28 w-16 transition-transform duration-300 group-hover:scale-105"
-                          >
-                            <WineBottleVisual
-                              name={wine.name}
-                              region={wine.region}
-                              appellation={wine.appellation}
-                              vintage={wine.vintage}
-                              color={wine.color}
-                              format={wine.format}
-                              compact
-                            />
-                          </div>
-                        ))
-                      ) : (
-                        <Wine className="w-8 h-8 text-[#5E1724]/50" />
-                      )}
+                      <Image
+                        src={getWeVinoJournalCoverImage(post)}
+                        alt={post.title[lang]}
+                        fill
+                        sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                        className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <span className="absolute top-3 left-3 inline-flex items-center px-3 py-1 rounded-full bg-white/95 backdrop-blur-xs text-[#5E1724] text-[10px] font-extrabold uppercase tracking-[0.12em] shadow-sm">
+                        {getCategoryLabel(post.category)}
+                      </span>
                     </Link>
 
-                    {/* Crisp Metadata + 2-Line Title + 2-Line Excerpt */}
-                    <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-                      <div className="space-y-2">
-                        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#785719]">
-                          {getCategoryLabel(post.category)} · {post.regionTag} · {readTime}
+                    <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-4">
+                      <div className="space-y-2.5">
+                        <p className="text-[11px] font-bold uppercase tracking-[0.11em] text-[#785719] flex items-center gap-1.5">
+                          <span>{post.date}</span>
+                          <span>·</span>
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="w-3 h-3" />
+                            {readTime}
+                          </span>
                         </p>
 
                         <Link
                           href={`/blog/${post.slug}`}
                           className="block no-underline"
                         >
-                          <h2 className="font-editorial text-xl font-bold text-[#190D10] group-hover:text-[#5E1724] transition-colors leading-snug line-clamp-2">
+                          <h2 className="font-editorial text-[19px] sm:text-xl font-bold text-[#190D10] group-hover:text-[#5E1724] transition-colors leading-snug line-clamp-2">
                             {post.title[lang]}
                           </h2>
                         </Link>
 
-                        <p className="text-xs sm:text-sm text-[#4A3D40] leading-relaxed line-clamp-2">
+                        <p className="text-sm text-[#4A3D40] leading-relaxed line-clamp-3">
                           {post.excerpt[lang]}
                         </p>
                       </div>
 
-                      <div className="pt-3 border-t border-[#5E1724]/10 flex items-center justify-between text-xs">
-                        <span className="text-[#66585B] font-medium">
-                          {post.date}
-                        </span>
+                      <div className="pt-3 border-t border-[#5E1724]/10 flex items-center justify-between gap-2">
                         <Link
                           href={`/blog/${post.slug}`}
-                          className="inline-flex items-center gap-1 font-extrabold uppercase tracking-wider text-[#5E1724] group-hover:underline no-underline"
+                          className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#5E1724] group-hover:gap-2 transition-all no-underline"
                         >
                           <span>{copy.readArticle}</span>
-                          <ArrowRight size={13} />
+                          <ArrowRight className="w-3.5 h-3.5" />
                         </Link>
+                        <span className="text-[11px] font-semibold text-[#7A6B6E]">
+                          {post.regionTag}
+                        </span>
                       </div>
                     </div>
                   </article>

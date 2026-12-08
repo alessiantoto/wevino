@@ -16,7 +16,7 @@ export interface EmailLog {
 
 export async function getEmailLogs(): Promise<EmailLog[]> {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const { data, error } = await supabaseAdmin
     .from('email_logs')

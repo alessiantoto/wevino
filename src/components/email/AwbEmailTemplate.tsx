@@ -1,22 +1,67 @@
 /* eslint-disable @next/next/no-img-element */
 import * as React from 'react';
 import { BaseEmailLayout } from './BaseEmailLayout';
+import { type EmailLocale, resolveEmailLocale, templateText, buildTrackingUrl } from '@/lib/email-i18n';
+
+interface AwbCopy {
+  greeting: string;
+  heading: string;
+  body: string;
+  cta: string;
+  status: string;
+  what_next: string;
+  courier_label: string;
+}
+
+const COPY: Record<EmailLocale, AwbCopy> = {
+  fr: {
+    greeting: "Bonjour, {{name}} !",
+    heading: "Votre commande est en route !",
+    body: "Bonne nouvelle ! Votre sélection WeVino a été confiée à notre transporteur et quitte notre cave de Liedekerke.",
+    cta: "SUIVRE MON COLIS",
+    status: "STATUT DE LA COMMANDE : EXPÉDIÉE",
+    what_next: "Retrouvez ci-dessous votre numéro de suivi. Cliquez sur le bouton pour suivre l'acheminement en temps réel.",
+    courier_label: "Transporteur :",
+  },
+  nl: {
+    greeting: "Hallo, {{name}}!",
+    heading: "Uw bestelling is onderweg!",
+    body: "Goed nieuws! Uw WeVino-selectie is aan onze vervoerder overhandigd en verlaat onze kelder in Liedekerke.",
+    cta: "MIJN PAKKET VOLGEN",
+    status: "BESTELSTATUS: VERZONDEN",
+    what_next: "Hieronder vindt u uw trackingnummer. Klik op de knop om uw pakket in real time te volgen.",
+    courier_label: "Vervoerder:",
+  },
+  en: {
+    greeting: "Hello, {{name}}!",
+    heading: "Your order is on its way!",
+    body: "Great news! Your WeVino wine selection has been handed over to our carrier and is leaving our Liedekerke cellar.",
+    cta: "TRACK MY PARCEL",
+    status: "ORDER STATUS: SHIPPED",
+    what_next: "Below is your tracking number. Click the button to follow your parcel in real time.",
+    courier_label: "Carrier:",
+  },
+  de: {
+    greeting: "Guten Tag, {{name}}!",
+    heading: "Ihre Bestellung ist unterwegs!",
+    body: "Gute Nachrichten! Ihre WeVino-Weinauswahl wurde an unseren Versanddienstleister übergeben und verlässt unseren Keller in Liedekerke.",
+    cta: "SENDUNG VERFOLGEN",
+    status: "BESTELLSTATUS: VERSANDT",
+    what_next: "Unten finden Sie Ihre Sendungsnummer. Klicken Sie auf die Schaltfläche, um Ihr Paket in Echtzeit zu verfolgen.",
+    courier_label: "Versanddienstleister:",
+  },
+};
 
 interface AwbEmailTemplateProps {
   orderId: string;
   customerName: string;
   trackingNumber: string;
-  courier: 'sameday' | 'packeta';
-  locale: 'ro' | 'en';
+  courier: string;
+  locale?: 'fr' | 'nl' | 'en' | 'de' | (string & {});
   baseUrl?: string;
   userEmail?: string;
   templateData?: {
-    heading_ro: string;
-    heading_en: string;
-    body_ro: string;
-    body_en: string;
-    cta_ro: string;
-    cta_en: string;
+    [key: string]: any;
   };
 }
 
@@ -25,40 +70,29 @@ export const AwbEmailTemplate: React.FC<Readonly<AwbEmailTemplateProps>> = ({
   customerName,
   trackingNumber,
   courier,
-  locale = 'ro',
-  baseUrl = "https://primeratop.ro",
+  locale = 'fr',
+  baseUrl = "https://www.wevino.be",
   userEmail,
   templateData
 }) => {
-  const isEn = locale === 'en';
-  
-  const safeWelcome = (isEn ? "Hi, {{name}}!" : "Salut, {{name}}!").replace('{{name}}', customerName.split(' ')[0] || (isEn ? 'there' : 'dragă client'));
-  
-  const headingText = isEn ? templateData?.heading_en : templateData?.heading_ro;
-  const bodyText = isEn ? templateData?.body_en : templateData?.body_ro;
-  const ctaText = isEn ? templateData?.cta_en : templateData?.cta_ro;
+  const resolvedLocale: EmailLocale = resolveEmailLocale(locale);
+  const c = COPY[resolvedLocale];
 
-  const safeHeading = headingText || (isEn ? "Your Order is on the Way!" : "Comanda ta a fost expediată!");
-  const safeBody = bodyText || (isEn 
-    ? "Great news! Your Primera Top order has been handed over to the courier and is now traveling to your doorstep." 
-    : "Vești bune! Comanda ta Primera Top a fost predată curierului și se îndreaptă spre tine.");
-  const safeCta = ctaText || (isEn ? "TRACK YOUR SHIPMENT" : "URMĂREȘTE LIVRAREA");
+  const safeWelcome = c.greeting.replace('{{name}}', customerName.split(' ')[0] || '');
 
-  const staticTranslations = isEn ? {
-    status: "ORDER STATUS: SHIPPED",
-    what_next: "Below is your courier tracking information. Click the button to view the real-time progress of your package.",
-    courier_label: "Courier:"
-  } : {
-    status: "STATUS COMANDĂ: EXPEDIATĂ",
-    what_next: "Mai jos găsești datele de expediere. Apasă pe buton pentru a vedea progresul coletului tău în timp real.",
-    courier_label: "Curier:"
-  };
+  const headingText = templateText(templateData, 'heading', resolvedLocale);
+  const bodyText = templateText(templateData, 'body', resolvedLocale);
+  const ctaText = templateText(templateData, 'cta', resolvedLocale);
 
-  const trackingLink = courier === 'sameday' 
-    ? `https://sameday.ro/awb-tracking/?awb=${trackingNumber}` 
-    : `https://tracking.packeta.com/ro_RO/?id=${trackingNumber}`;
+  const safeHeading = headingText || c.heading;
+  const safeBody = bodyText || c.body;
+  const safeCta = ctaText || c.cta;
 
-  const courierName = courier === 'sameday' ? 'Sameday Courier' : 'Packeta';
+  const staticTranslations = c;
+
+  const trackingLink = buildTrackingUrl(courier, trackingNumber, resolvedLocale);
+
+  const courierName = courier?.toLowerCase() === 'bpost' ? 'bpost' : 'DPD';
 
   return (
     <BaseEmailLayout locale={locale} baseUrl={baseUrl} userEmail={userEmail}>
@@ -67,7 +101,7 @@ export const AwbEmailTemplate: React.FC<Readonly<AwbEmailTemplateProps>> = ({
         <div style={{
           display: 'inline-block',
           backgroundColor: '#F3EFE6',
-          color: '#4A5D23',
+          color: '#5E1724',
           fontSize: '11px',
           fontWeight: '800',
           letterSpacing: '2px',
@@ -83,16 +117,16 @@ export const AwbEmailTemplate: React.FC<Readonly<AwbEmailTemplateProps>> = ({
           fontSize: '28px', 
           fontWeight: '900', 
           marginBottom: '10px', 
-          color: '#16200D',
+          color: '#190D10',
           textTransform: 'uppercase', 
           lineHeight: '1.2' 
         }}>
           {safeHeading}
         </h1>
-        <p style={{ fontSize: '17px', fontWeight: '700', color: '#4A5D23', marginBottom: '8px' }}>
+        <p style={{ fontSize: '17px', fontWeight: '700', color: '#5E1724', marginBottom: '8px' }}>
           {safeWelcome}
         </p>
-        <p style={{ color: '#556345', fontSize: '14px', maxWidth: '460px', margin: '0 auto', lineHeight: '1.6' }}>
+        <p style={{ color: '#5E1724', fontSize: '14px', maxWidth: '460px', margin: '0 auto', lineHeight: '1.6' }}>
           {safeBody}
         </p>
       </div>
@@ -111,7 +145,7 @@ export const AwbEmailTemplate: React.FC<Readonly<AwbEmailTemplateProps>> = ({
           fontSize: '11px', 
           fontWeight: '800', 
           letterSpacing: '2px', 
-          color: '#4A5D23',
+          color: '#5E1724',
           marginBottom: '16px',
           textTransform: 'uppercase'
         }}>
@@ -121,13 +155,13 @@ export const AwbEmailTemplate: React.FC<Readonly<AwbEmailTemplateProps>> = ({
         {/* Full Green Bar */}
         <div style={{ 
           height: '6px', 
-          backgroundColor: '#4A5D23', 
+          backgroundColor: '#5E1724', 
           borderRadius: '3px', 
           width: '100%', 
           marginBottom: '22px'
         }} />
 
-        <p style={{ fontSize: '13px', color: '#4A5538', margin: '0 0 18px 0', lineHeight: '1.6' }}>
+        <p style={{ fontSize: '13px', color: '#3D0E17', margin: '0 0 18px 0', lineHeight: '1.6' }}>
           {staticTranslations.what_next}
         </p>
 
@@ -139,10 +173,10 @@ export const AwbEmailTemplate: React.FC<Readonly<AwbEmailTemplateProps>> = ({
           maxWidth: '380px',
           border: '1px solid #E5DFD3'
         }}>
-          <p style={{ fontSize: '13px', color: '#656E56', margin: '0 0 4px 0' }}>
-            {staticTranslations.courier_label} <strong style={{ color: '#16200D' }}>{courierName}</strong>
+          <p style={{ fontSize: '13px', color: '#6B5E60', margin: '0 0 4px 0' }}>
+            {staticTranslations.courier_label} <strong style={{ color: '#190D10' }}>{courierName}</strong>
           </p>
-          <p style={{ fontSize: '15px', color: '#4A5D23', margin: '0', fontWeight: '800', letterSpacing: '1px' }}>
+          <p style={{ fontSize: '15px', color: '#5E1724', margin: '0', fontWeight: '800', letterSpacing: '1px' }}>
             {trackingNumber}
           </p>
         </div>
@@ -151,7 +185,7 @@ export const AwbEmailTemplate: React.FC<Readonly<AwbEmailTemplateProps>> = ({
           href={trackingLink} 
           style={{
             display: 'inline-block',
-            backgroundColor: '#4A5D23',
+            backgroundColor: '#5E1724',
             color: '#FFFFFF',
             padding: '14px 28px',
             borderRadius: '8px',

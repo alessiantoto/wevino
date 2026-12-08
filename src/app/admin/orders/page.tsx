@@ -70,7 +70,7 @@ function ModernCheckbox({
       title={title}
       className={`w-5 h-5 rounded-md border flex items-center justify-center transition-all duration-150 shrink-0 cursor-pointer ${
         checked 
-          ? 'bg-secondary border-[#4A5D23] text-slate-950 shadow-xs ring-2 ring-[#4A5D23]/30' 
+          ? 'bg-[#5E1724] border-[#5E1724] text-slate-950 shadow-xs ring-2 ring-[#5E1724]/30' 
           : 'bg-white border-slate-300 hover:border-slate-400 hover:bg-slate-50'
       }`}
     >
@@ -81,10 +81,10 @@ function ModernCheckbox({
   );
 }
 const getCarrierName = (country: string, type: string, carrierId: string) => {
-  const c = country || 'RO';
+  const c = country || 'BE';
   const countryServices = COUNTRY_SERVICES[c] || COUNTRY_SERVICES['DEFAULT'];
   
-  const fallback = type === 'pudo' ? 'Locker / Punct Ridicare' : 'Curier Standard';
+  const fallback = type === 'pudo' ? 'Pickup Point / Locker' : 'Standard Courier';
   
   if (!countryServices) return fallback;
   const services = countryServices[type as 'hd' | 'pudo'] || [];
@@ -94,11 +94,11 @@ const getCarrierName = (country: string, type: string, carrierId: string) => {
 };
 
 function formatTrackingBadge(trackInfo: any): { label: string; tooltip: string; trackingUrl?: string } {
-  if (!trackInfo) return { label: 'Generat', tooltip: 'AWB generat - neverificat încă' };
+  if (!trackInfo) return { label: 'Generated', tooltip: 'Shipping label generated - not yet synced' };
   if (trackInfo.error) {
     return { 
-      label: 'Indisponibil', 
-      tooltip: trackInfo.statusText || 'Statusul nu a putut fi confirmat de curier' 
+      label: 'Unavailable', 
+      tooltip: trackInfo.statusText || 'Status could not be confirmed by the carrier' 
     };
   }
   
@@ -118,38 +118,38 @@ function formatTrackingBadge(trackInfo: any): { label: string; tooltip: string; 
     .trim();
 
   // Delivered
-  if (trackInfo.delivered || code === 7 || lowerText.includes('livrat')) {
-    return { label: 'Livrat', tooltip: cleanTooltip || 'Coletul a fost livrat destinatarului', trackingUrl: trackInfo.trackingUrl };
+  if (trackInfo.delivered || code === 7 || lowerText.includes('livrat') || lowerText.includes('delivered')) {
+    return { label: 'Delivered', tooltip: cleanTooltip || 'Parcel delivered to recipient', trackingUrl: trackInfo.trackingUrl };
   }
 
   // Cancelled / Returned
   if (trackInfo.failed || [6, 9, 11, 21, 22].includes(code) || lowerText.includes('anulat') || lowerText.includes('returnat') || lowerText.includes('cancel')) {
-    return { label: 'Anulat / Returnat', tooltip: cleanTooltip || 'Coletul a fost anulat sau returnat', trackingUrl: trackInfo.trackingUrl };
+    return { label: 'Cancelled / Returned', tooltip: cleanTooltip || 'Parcel was cancelled or returned', trackingUrl: trackInfo.trackingUrl };
   }
 
   // Picked up by courier / Handed to carrier
   if (code === 1 || codeText.includes('received') || lowerText.includes('pregatit') || lowerText.includes('predat')) {
-    return { label: 'Predat curierului', tooltip: cleanTooltip || 'Pachetul a fost pregătit / predat curierului', trackingUrl: trackInfo.trackingUrl };
+    return { label: 'Handed to Carrier', tooltip: cleanTooltip || 'Parcel prepared and handed to carrier', trackingUrl: trackInfo.trackingUrl };
   }
 
   // Ready for dispatch
   if (code === 2 || lowerText.includes('expediere')) {
-    return { label: 'Gata de expediere', tooltip: cleanTooltip || 'Coletul este gata pentru expediere', trackingUrl: trackInfo.trackingUrl };
+    return { label: 'Ready for Dispatch', tooltip: cleanTooltip || 'Parcel ready for dispatch', trackingUrl: trackInfo.trackingUrl };
   }
 
   // In Transit
   if (code === 3 || codeText.includes('transit') || lowerText.includes('tranzit')) {
-    return { label: 'În tranzit', tooltip: cleanTooltip || 'Coletul este pe traseu spre destinație', trackingUrl: trackInfo.trackingUrl };
+    return { label: 'In Transit', tooltip: cleanTooltip || 'Parcel is in transit to destination', trackingUrl: trackInfo.trackingUrl };
   }
 
-  // Locker / Easybox / Box
+  // Locker / Pick-up Point
   if (code === 4 || lowerText.includes('locker') || lowerText.includes('easybox') || lowerText.includes('cutie')) {
-    return { label: 'În Locker', tooltip: cleanTooltip || 'Coletul a fost încărcat în locker', trackingUrl: trackInfo.trackingUrl };
+    return { label: 'At Pick-up Locker', tooltip: cleanTooltip || 'Parcel placed in parcel locker', trackingUrl: trackInfo.trackingUrl };
   }
 
-  // Hub / Depozit
+  // Hub / Depot
   if (code === 5 || lowerText.includes('depozit') || lowerText.includes('hub')) {
-    return { label: 'În depozit', tooltip: cleanTooltip || 'Coletul este în centrul logistic', trackingUrl: trackInfo.trackingUrl };
+    return { label: 'At Hub / Depot', tooltip: cleanTooltip || 'Parcel is at logistics hub', trackingUrl: trackInfo.trackingUrl };
   }
 
   // If short clean text
@@ -158,7 +158,7 @@ function formatTrackingBadge(trackInfo: any): { label: string; tooltip: string; 
     return { label: firstSentence.charAt(0).toUpperCase() + firstSentence.slice(1), tooltip: cleanTooltip, trackingUrl: trackInfo.trackingUrl };
   }
 
-  return { label: 'În livrare', tooltip: cleanTooltip || 'Expediere în curs', trackingUrl: trackInfo.trackingUrl };
+  return { label: 'Out for Delivery', tooltip: cleanTooltip || 'Delivery in progress', trackingUrl: trackInfo.trackingUrl };
 }
 
 function CourierDropdown({ 
@@ -177,21 +177,20 @@ function CourierDropdown({
   const [isOpen, setIsOpen] = useState(false);
   const isPudo = type === 'pudo';
   const options = isPudo ? [
-    { value: '7455', label: 'Sameday Easybox' },
-    { value: '32428', label: 'FANbox' }
+    { value: 'bpost_pudo', label: 'bpost Pick-up Point' },
+    { value: 'dpd_pudo', label: 'DPD Pickup' }
   ] : [
-    { value: '7397', label: 'Sameday' },
-    { value: '762', label: 'FAN Courier' },
-    { value: '590', label: 'Cargus' }
+    { value: 'bpost_hd', label: 'bpost Home Delivery' },
+    { value: 'dpd_hd', label: 'DPD Express' }
   ];
   
   // Normalize old or alias values
-  let currentVal = value || (isPudo ? '7455' : '7397');
-  if (currentVal === 'sameday' || currentVal === '7' || currentVal === 'express') currentVal = isPudo ? '7455' : '7397';
-  if (currentVal === 'fan' || currentVal === 'fancourier') currentVal = isPudo ? '32428' : '762';
-  if (currentVal === 'cargus') currentVal = '590';
-  if (currentVal === 'easybox' || currentVal === '15') currentVal = '7455';
-  if (currentVal === 'fanbox') currentVal = '32428';
+  let currentVal = value || (isPudo ? 'bpost_pudo' : 'bpost_hd');
+  if (currentVal === 'sameday' || currentVal === '7' || currentVal === 'express') currentVal = isPudo ? 'bpost_pudo' : 'bpost_hd';
+  if (currentVal === 'fan' || currentVal === 'fancourier') currentVal = isPudo ? 'dpd_pudo' : 'dpd_hd';
+  if (currentVal === 'cargus') currentVal = 'dpd_hd';
+  if (currentVal === 'easybox' || currentVal === '15') currentVal = 'bpost_pudo';
+  if (currentVal === 'fanbox') currentVal = 'dpd_pudo';
 
   let label = getCarrierName(country, type, currentVal);
   const selectedOpt = options.find(o => o.value === currentVal);
@@ -200,7 +199,7 @@ function CourierDropdown({
   if (disabled) {
     return (
       <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 border border-slate-200 rounded-xl text-[11px] font-black text-slate-500 cursor-not-allowed">
-        <span className="text-slate-400 font-bold">Curier:</span> {label}
+        <span className="text-slate-400 font-bold">Carrier:</span> {label}
       </div>
     );
   }
@@ -211,7 +210,7 @@ function CourierDropdown({
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-black text-slate-700 transition-all shadow-xs"
       >
-        <span className="text-slate-400 font-bold">Curier:</span> {label}
+        <span className="text-slate-400 font-bold">Carrier:</span> {label}
         <ChevronDown size={12} className={`transition-transform ml-1 ${isOpen ? 'rotate-180' : ''}`} />
       </button>
       
@@ -228,7 +227,7 @@ function CourierDropdown({
               <button
                 key={opt.value}
                 onClick={() => { onChange(opt.value); setIsOpen(false); }}
-                className={`w-full text-left px-3 py-2 text-[11px] font-bold hover:bg-slate-50 transition-colors ${currentVal === opt.value ? 'text-[#00bad9] bg-slate-50/50' : 'text-slate-700'}`}
+                className={`w-full text-left px-3 py-2 text-[11px] font-bold hover:bg-slate-50 transition-colors ${currentVal === opt.value ? 'text-[#7A1E30] bg-slate-50/50' : 'text-slate-700'}`}
               >
                 {opt.label}
               </button>
@@ -280,7 +279,7 @@ export default function OrdersPage() {
     addrLine2: '',
     addrCity: '',
     addrZip: '',
-    addrCountry: 'RO',
+    addrCountry: 'BE',
   });
 
   const [previewImage, setPreviewImage] = useState<{ url: string; title: string } | null>(null);
@@ -300,11 +299,11 @@ export default function OrdersPage() {
     setPopup({ isOpen: true, type: 'alert', title, message });
   };
 
-  const copyToClipboard = (text: string, key: string, label: string = 'Copiat') => {
+  const copyToClipboard = (text: string, key: string, label: string = 'Copied') => {
     if (!text || text === 'N/A') return;
     navigator.clipboard.writeText(text);
     setCopiedKey(key);
-    toast.success(`${label} copiat în clipboard!`, { duration: 2000 });
+    toast.success(`${label} copied to clipboard!`, { duration: 2000 });
     setTimeout(() => {
       setCopiedKey(prev => (prev === key ? null : prev));
     }, 2000);
@@ -345,7 +344,7 @@ export default function OrdersPage() {
       addrLine2: order.addrLine2 || '',
       addrCity: order.addrCity || '',
       addrZip: order.addrZip || '',
-      addrCountry: order.addrCountry || 'RO',
+      addrCountry: order.addrCountry || 'BE',
     });
   };
 
@@ -353,18 +352,18 @@ export default function OrdersPage() {
     e.preventDefault();
     if (!editingOrder) return;
     setSavingShipping(true);
-    const toastId = toast.loading('Se actualizează datele de livrare...');
+    const toastId = toast.loading('Updating shipping details...');
     try {
       const res = await updateOrderShippingAction(editingOrder.supabaseId || editingOrder.id, editForm);
       if (res.success) {
-        toast.success('Informațiile de livrare au fost actualizate!', { id: toastId });
+        toast.success('Shipping details updated!', { id: toastId });
         setEditingOrder(null);
         await fetchOrders();
       } else {
-        toast.error(`Eroare: ${res.error}`, { id: toastId });
+        toast.error(`Error: ${res.error}`, { id: toastId });
       }
     } catch (err: any) {
-      toast.error('A apărut o eroare la salvare.', { id: toastId });
+      toast.error('An error occurred while saving.', { id: toastId });
     } finally {
       setSavingShipping(false);
     }
@@ -373,21 +372,21 @@ export default function OrdersPage() {
   const handleSyncAllTracking = async () => {
     if (isSyncingAllTracking) return;
     setIsSyncingAllTracking(true);
-    const toastId = toast.loading('Se verifică și sincronizează statusurile AWB cu curierii...');
+    const toastId = toast.loading('Checking and syncing AWB tracking statuses with carriers...');
     try {
       const res = await syncAllTrackingAction();
       if (res.success && res.result) {
         const { updatedCount, deliveredCount, totalChecked } = res.result;
         toast.success(
-          `Sincronizare finalizată: ${totalChecked} verificate, ${updatedCount} actualizate (${deliveredCount} livrate).`,
+          `Sync completed: ${totalChecked} checked, ${updatedCount} updated (${deliveredCount} delivered).`,
           { id: toastId, duration: 4500 }
         );
         await fetchOrders();
       } else {
-        toast.error(`Eroare: ${res.error || 'Sincronizare eșuată'}`, { id: toastId });
+        toast.error(`Error: ${res.error || 'Sync failed'}`, { id: toastId });
       }
     } catch (err: any) {
-      toast.error('A apărut o eroare la sincronizarea AWB-urilor.', { id: toastId });
+      toast.error('An error occurred while syncing shipments.', { id: toastId });
     } finally {
       setIsSyncingAllTracking(false);
     }
@@ -398,10 +397,10 @@ export default function OrdersPage() {
       isOpen: true,
       type: 'confirm',
       variant: 'danger',
-      title: `Ștergere Definitivă ${displayId || ''}`.trim() || 'Ștergere Definitivă Comandă',
-      message: `Ești sigur că vrei să ștergi definitiv comanda ${displayId || orderId} din baza de date?\n\nAceastă acțiune este ireversibilă și va șterge toate datele asociate comenzii.`,
-      confirmText: 'Da, șterge definitiv',
-      cancelText: 'Renunță',
+      title: `Permanently Delete ${displayId || ''}`.trim() || 'Permanently Delete Order',
+      message: `Are you sure you want to permanently delete order ${displayId || orderId} from the database?\n\nThis action cannot be undone and removes all order records.`,
+      confirmText: 'Yes, delete permanently',
+      cancelText: 'Cancel',
       onConfirm: () => executeDeleteOrder(orderId)
     });
   };
@@ -411,13 +410,13 @@ export default function OrdersPage() {
     try {
       const res = await deleteOrderAction(orderId);
       if (res.success) {
-        toast.success('Comanda a fost ștearsă.');
+        toast.success('Order deleted.');
         fetchOrders();
       } else {
-        toast.error(`Eroare: ${res.error}`);
+        toast.error(`Error: ${res.error}`);
       }
     } catch (err) {
-      toast.error('A apărut o eroare la ștergere.');
+      toast.error('An error occurred while deleting.');
     }
   };
 
@@ -426,11 +425,11 @@ export default function OrdersPage() {
       isOpen: true,
       type: 'confirm',
       variant: 'danger',
-      title: 'Anulare Comandă',
-      message: `Ești sigur că vrei să anulezi comanda ${displayId || orderId}?\n\nComanda va fi trecută în statusul "Anulată" și va apărea inactivă (gri) în listă.`,
-      confirmText: 'Da, anulează comanda',
-      cancelText: 'Renunță',
-      onConfirm: () => executeUpdateOrderStatus(orderId, 'cancelled', 'Comanda a fost anulată.')
+      title: 'Cancel Order',
+      message: `Are you sure you want to cancel order ${displayId || orderId}?\n\nThe order will be moved to "Cancelled" status.`,
+      confirmText: 'Yes, cancel order',
+      cancelText: 'Keep active',
+      onConfirm: () => executeUpdateOrderStatus(orderId, 'cancelled', 'Order has been cancelled.')
     });
   };
 
@@ -439,17 +438,17 @@ export default function OrdersPage() {
       isOpen: true,
       type: 'confirm',
       variant: 'primary',
-      title: 'Reactivare Comandă',
-      message: `Vrei să reactivezi comanda ${displayId || orderId}?\n\nComanda va redeveni activă și va reveni în procesare normală.`,
-      confirmText: 'Da, reactivează',
-      cancelText: 'Renunță',
-      onConfirm: () => executeUpdateOrderStatus(orderId, 'processing', 'Comanda a fost reactivată.')
+      title: 'Reactivate Order',
+      message: `Do you want to reactivate order ${displayId || orderId}?\n\nThe order will return to normal processing.`,
+      confirmText: 'Yes, reactivate',
+      cancelText: 'Cancel',
+      onConfirm: () => executeUpdateOrderStatus(orderId, 'processing', 'Order has been reactivated.')
     });
   };
 
   const executeUpdateOrderStatus = async (orderId: string, newStatus: string, successMsg: string) => {
     setPopup(p => ({ ...p, isOpen: false }));
-    const toastId = toast.loading('Se actualizează statusul comenzii...');
+    const toastId = toast.loading('Updating order status...');
     try {
       const res = await updateOrderStatusAction(orderId, newStatus);
       if (res.success) {
@@ -461,21 +460,21 @@ export default function OrdersPage() {
           return o;
         }));
       } else {
-        toast.error(`Eroare: ${res.error}`, { id: toastId });
+        toast.error(`Error: ${res.error}`, { id: toastId });
       }
     } catch (err: any) {
-      toast.error('A apărut o eroare la actualizarea comenzii.', { id: toastId });
+      toast.error('An error occurred while updating the order.', { id: toastId });
     }
   };
 
   const handleEmitOblioFromOrders = async (orderId: string) => {
     setEmittingOblioOrders(prev => ({ ...prev, [orderId]: true }));
-    const toastId = toast.loading('Se emite factura în Oblio și se transmite la SPV...');
+    const toastId = toast.loading('Issuing invoice...');
 
     try {
       const res = await emitOblioInvoiceAction(orderId);
       if (res.success) {
-        toast.success(`Factura ${res.seriesName} ${res.number} a fost emisă și transmisă în SPV!`, { id: toastId });
+        toast.success(`Invoice ${res.seriesName} ${res.number} issued successfully!`, { id: toastId });
         setOrders(prev => prev.map(o => {
           if (o.id === orderId || o.supabaseId === orderId) {
             return {
@@ -492,10 +491,10 @@ export default function OrdersPage() {
           return o;
         }));
       } else {
-        toast.error(res.error || 'Eroare la emiterea facturii în Oblio.', { id: toastId });
+        toast.error(res.error || 'Failed to issue invoice.', { id: toastId });
       }
     } catch (err: any) {
-      toast.error(err.message || 'Eroare la conexiunea cu Oblio.', { id: toastId });
+      toast.error(err.message || 'Invoicing connection error.', { id: toastId });
     } finally {
       setEmittingOblioOrders(prev => ({ ...prev, [orderId]: false }));
     }
@@ -510,8 +509,8 @@ export default function OrdersPage() {
     setPopup({
       isOpen: true,
       type: 'confirm',
-      title: 'Generare AWB',
-      message: `Generezi AWB pentru ${resolvedIds.length} comandă / comenzi?`,
+      title: 'Generate Shipping Labels',
+      message: `Generate AWB shipping label(s) for ${resolvedIds.length} order(s)?`,
       onConfirm: () => executeGenerateAwb(resolvedIds)
     });
   };
@@ -519,22 +518,22 @@ export default function OrdersPage() {
   const executeGenerateAwb = async (orderIds: string[]) => {
     setPopup(p => ({ ...p, isOpen: false }));
     setGeneratingAwb(true);
-    const toastId = toast.loading(`Se generează ${orderIds.length} AWB-uri...`);
+    const toastId = toast.loading(`Generating ${orderIds.length} shipping label(s)...`);
     try {
       const res = await generateManualAwbAction(orderIds);
       if (res.success) {
-        toast.success(`AWB-uri generate cu succes (${res.generatedCount})!`, { id: toastId });
+        toast.success(`Labels generated successfully (${res.generatedCount})!`, { id: toastId });
         setSelectedOrders([]);
         await fetchOrders();
       } else {
-        toast.error(`Eroare: ${res.error || 'Generare eșuată'}`, { id: toastId });
+        toast.error(`Error: ${res.error || 'Generation failed'}`, { id: toastId });
       }
       if (res.errors && res.errors.length > 0) {
         const errorDetails = res.errors.map((e: any) => `• ${e.id}: ${e.message}`).join('\n');
-        showAlert('Atenție', `Unele AWB-uri nu au putut fi generate:\n\n${errorDetails}`);
+        showAlert('Warning', `Some shipping labels could not be generated:\n\n${errorDetails}`);
       }
     } catch (err) {
-      toast.error('Eroare la apelul de generare AWB.', { id: toastId });
+      toast.error('Error calling shipping label generator.', { id: toastId });
     } finally {
       setGeneratingAwb(false);
     }
@@ -544,10 +543,10 @@ export default function OrdersPage() {
     setOrders(prev => prev.map(o => (o.id === orderId || o.supabaseId === orderId) ? { ...o, carrierId: newCarrierId } : o));
     const res = await updateOrderCarrierAction(orderId, newCarrierId);
     if (!res.success) {
-      toast.error("Eroare la schimbarea curierului: " + res.error);
+      toast.error("Error changing carrier: " + res.error);
       fetchOrders(); 
     } else {
-      toast.success("Curier modificat cu succes!");
+      toast.success("Carrier updated successfully!");
     }
   };
 
@@ -555,8 +554,8 @@ export default function OrdersPage() {
     setPopup({
       isOpen: true,
       type: 'confirm',
-      title: 'Resetare AWB',
-      message: 'Ești sigur că vrei să resetezi AWB-ul? Aceasta îți va permite să generezi altul.',
+      title: 'Reset Shipping Label',
+      message: 'Are you sure you want to reset this shipping label? This will let you generate a new one.',
       onConfirm: () => executeDeleteAwb(orderId)
     });
   };
@@ -564,17 +563,17 @@ export default function OrdersPage() {
   const executeDeleteAwb = async (orderId: string) => {
     setPopup(p => ({ ...p, isOpen: false }));
     setDeletingAwb(prev => ({ ...prev, [orderId]: true }));
-    const toastId = toast.loading('Se resetează AWB-ul...');
+    const toastId = toast.loading('Resetting AWB...');
     try {
       const res = await deleteAwbAction(orderId);
       if (res.success) {
-        toast.success('AWB resetat cu succes!', { id: toastId });
+        toast.success('AWB reset successfully!', { id: toastId });
         await fetchOrders();
       } else {
-        toast.error(`Eroare: ${res.error}`, { id: toastId });
+        toast.error(`Error: ${res.error}`, { id: toastId });
       }
     } catch (err: any) {
-      toast.error('Eroare neașteptată la resetarea AWB-ului.', { id: toastId });
+      toast.error('Unexpected error resetting AWB.', { id: toastId });
     } finally {
       setDeletingAwb(prev => ({ ...prev, [orderId]: false }));
     }
@@ -640,7 +639,7 @@ export default function OrdersPage() {
         }).catch(err => console.warn('[AUTO SYNC] Background tracking error:', err));
       }
     } catch (err: any) {
-      setError(err.message || 'Eroare la încărcarea comenzilor');
+      setError(err.message || 'Failed to load orders');
     } finally {
       setLoading(false);
     }
@@ -663,10 +662,10 @@ export default function OrdersPage() {
           }
           return updated;
         });
-        toast.success(`Status AWB: ${data.statusText || data.status || 'Actualizat'}`);
+        toast.success(`AWB Status: ${data.statusText || data.status || 'Updated'}`);
       }
     } catch (err) {
-      toast.error("Eroare la verificarea tracking-ului.");
+      toast.error("Error checking tracking status.");
     } finally {
       setFetchingTracking(prev => ({ ...prev, [orderId]: false }));
     }
@@ -739,12 +738,12 @@ export default function OrdersPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Comenzi</h1>
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Orders</h1>
             <span className="text-xs font-black px-2.5 py-1 bg-slate-200/80 text-slate-700 rounded-full">
               {orders.length}
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">Gestionează comenzile și expedierile.</p>
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">Manage orders and shipments.</p>
         </div>
 
         {/* Global actions (Refresh & Expand All) */}
@@ -753,57 +752,57 @@ export default function OrdersPage() {
             onClick={fetchOrders}
             disabled={loading}
             className="h-9 sm:h-10 px-3 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-slate-700 font-bold text-xs flex items-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer"
-            title="Reîncarcă comenzile"
+            title="Reload orders"
           >
-            <RotateCcw size={14} className={loading ? 'animate-spin text-secondary' : ''} />
-            <span className="hidden sm:inline">Reîmprospătează</span>
+            <RotateCcw size={14} className={loading ? 'animate-spin text-[#5E1724]' : ''} />
+            <span className="hidden sm:inline">Refresh</span>
           </button>
 
           <button
             onClick={handleSyncAllTracking}
             disabled={isSyncingAllTracking || loading}
             className="h-9 sm:h-10 px-3 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-slate-700 font-bold text-xs flex items-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer disabled:opacity-50"
-            title="Sincronizează automat statusul tuturor coletelor nelivrate din Sameday și Packeta"
+            title="Automatically sync tracking status of all undelivered parcels from bpost and DPD"
           >
-            <Truck size={14} className={isSyncingAllTracking ? 'animate-bounce text-secondary' : 'text-slate-500'} />
-            <span className="hidden sm:inline">{isSyncingAllTracking ? 'Se sincronizează...' : 'Sincronizează AWB'}</span>
+            <Truck size={14} className={isSyncingAllTracking ? 'animate-bounce text-[#5E1724]' : 'text-slate-500'} />
+            <span className="hidden sm:inline">{isSyncingAllTracking ? 'Syncing...' : 'Sync AWB'}</span>
           </button>
 
           <button
             onClick={toggleExpandAll}
             className="h-9 sm:h-10 px-3 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-slate-700 font-bold text-xs flex items-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer"
-            title={expandedOrders.size === filteredOrders.length ? "Restrânge toate" : "Extinde toate"}
+            title={expandedOrders.size === filteredOrders.length ? "Collapse all" : "Expand all"}
           >
             {expandedOrders.size === filteredOrders.length && filteredOrders.length > 0 ? (
               <>
                 <Minimize2 size={14} />
-                <span>Restrânge Toate</span>
+                <span>Collapse All</span>
               </>
             ) : (
               <>
                 <Maximize2 size={14} />
-                <span>Extinde Toate</span>
+                <span>Expand All</span>
               </>
             )}
           </button>
         </div>
       </div>
 
-      {/* 🔀 DUAL NAVIGATION TABS: COMENZI PLASATE <-> COȘURI ABANDONATE */}
+      {/* 🔀 DUAL NAVIGATION TABS: PLACED ORDERS <-> ABANDONED CARTS */}
       <div className="flex items-center gap-2 bg-slate-200/60 p-1.5 rounded-2xl w-full sm:w-fit overflow-x-auto">
         <div className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-black bg-white text-slate-900 shadow-xs border border-slate-200/50 whitespace-nowrap">
           <ShoppingBag size={14} />
-          <span>Comenzi Plasate</span>
+          <span>Placed Orders</span>
           <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-slate-100 text-slate-700">
             {orders.length}
           </span>
         </div>
         <Link 
-          href="/admin/abandoned" 
+          href="/admin/abandoned-carts" 
           className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-white/60 transition-all cursor-pointer whitespace-nowrap"
         >
           <Clock size={14} className="text-amber-600" />
-          <span>Coșuri Abandonate</span>
+          <span>Abandoned Carts</span>
         </Link>
       </div>
 
@@ -817,7 +816,7 @@ export default function OrdersPage() {
               : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-xs'
           }`}
         >
-          <span>Toate</span>
+          <span>All</span>
           <span className={`px-1.5 py-0.5 rounded-md text-[10px] ${statusFilter === 'all' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
             {counts.total}
           </span>
@@ -833,7 +832,7 @@ export default function OrdersPage() {
         >
           <span className="truncate mr-1 flex items-center gap-1">
             <Clock size={12} className="shrink-0" />
-            <span>Precomenzi</span>
+            <span>Pre-orders</span>
           </span>
           <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${statusFilter === 'preorders' ? 'bg-white/20 text-white' : 'bg-amber-200 text-amber-900'}`}>
             {counts.preorders}
@@ -848,7 +847,7 @@ export default function OrdersPage() {
               : 'bg-amber-50/80 border border-amber-200 text-amber-900 hover:bg-amber-100 shadow-xs'
           }`}
         >
-          <span className="truncate mr-1">Fără AWB</span>
+          <span className="truncate mr-1">No AWB</span>
           <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${statusFilter === 'pending_awb' ? 'bg-white/20 text-white' : 'bg-amber-200 text-amber-900'}`}>
             {counts.pendingAwb}
           </span>
@@ -858,11 +857,11 @@ export default function OrdersPage() {
           onClick={() => setStatusFilter('generated_awb')}
           className={`px-3 py-2 rounded-xl text-xs font-black transition-all flex items-center justify-between cursor-pointer ${
             statusFilter === 'generated_awb' 
-              ? 'bg-secondary text-slate-950 shadow-sm ring-1 ring-[#00b0ce]' 
+              ? 'bg-[#5E1724] text-slate-950 shadow-sm ring-1 ring-[#00b0ce]' 
               : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-xs'
           }`}
         >
-          <span className="truncate mr-1">Cu AWB</span>
+          <span className="truncate mr-1">With AWB</span>
           <span className={`px-1.5 py-0.5 rounded-md text-[10px] shrink-0 ${statusFilter === 'generated_awb' ? 'bg-black/20 text-black' : 'bg-slate-100 text-slate-600'}`}>
             {counts.generatedAwb}
           </span>
@@ -876,7 +875,7 @@ export default function OrdersPage() {
               : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-xs'
           }`}
         >
-          <span className="truncate mr-1">Livrate</span>
+          <span className="truncate mr-1">Delivered</span>
           <span className={`px-1.5 py-0.5 rounded-md text-[10px] shrink-0 ${statusFilter === 'delivered' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
             {counts.delivered}
           </span>
@@ -890,7 +889,7 @@ export default function OrdersPage() {
               : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-xs'
           }`}
         >
-          <span className="truncate mr-1">Returnate</span>
+          <span className="truncate mr-1">Returned</span>
           <span className={`px-1.5 py-0.5 rounded-md text-[10px] shrink-0 ${statusFilter === 'returned' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
             {counts.returned}
           </span>
@@ -904,7 +903,7 @@ export default function OrdersPage() {
               : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-xs'
           }`}
         >
-          <span className="truncate mr-1">Anulate</span>
+          <span className="truncate mr-1">Cancelled</span>
           <span className={`px-1.5 py-0.5 rounded-md text-[10px] shrink-0 ${statusFilter === 'cancelled' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
             {counts.cancelled}
           </span>
@@ -918,10 +917,10 @@ export default function OrdersPage() {
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
           <input 
             type="text" 
-            placeholder="Caută după PRIMERA, nume, telefon, email, AWB..." 
+            placeholder="Search by WEVINO, name, phone, email, AWB..." 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-10 pr-9 text-xs sm:text-sm focus:outline-none focus:border-[#4A5D23] focus:bg-white transition-all text-slate-800 placeholder:text-slate-400"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-10 pr-9 text-xs sm:text-sm focus:outline-none focus:border-[#5E1724] focus:bg-white transition-all text-slate-800 placeholder:text-slate-400"
           />
           {searchQuery && (
             <button 
@@ -944,7 +943,7 @@ export default function OrdersPage() {
               <div className="flex items-center gap-1.5 truncate">
                 <Calendar size={13} className="text-slate-400 shrink-0" />
                 <span className="truncate">
-                  {monthFilter === 'all' ? 'Toate lunile' : monthFilter === 'Aug' ? 'August' : monthFilter === 'Jul' ? 'Iulie' : 'Iunie'}
+                  {monthFilter === 'all' ? 'All months' : monthFilter === 'Aug' ? 'August' : monthFilter === 'Jul' ? 'July' : 'June'}
                 </span>
               </div>
               <ChevronDown size={13} className={`text-slate-400 shrink-0 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
@@ -959,10 +958,10 @@ export default function OrdersPage() {
                   className="absolute top-full left-0 sm:left-auto sm:right-0 mt-2 w-48 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 z-50 overflow-hidden"
                 >
                   {[
-                    { value: 'all', label: 'Toate lunile' },
+                    { value: 'all', label: 'All months' },
                     { value: 'Aug', label: 'August 2026' },
-                    { value: 'Jul', label: 'Iulie 2026' },
-                    { value: 'Jun', label: 'Iunie 2026' },
+                    { value: 'Jul', label: 'July 2026' },
+                    { value: 'Jun', label: 'June 2026' },
                   ].map((option) => (
                     <button
                       key={option.value}
@@ -971,7 +970,7 @@ export default function OrdersPage() {
                         setIsDropdownOpen(false);
                       }}
                       className={`w-full px-3.5 py-2 text-left text-xs font-bold transition-colors flex items-center justify-between cursor-pointer ${
-                        monthFilter === option.value ? 'bg-secondary/10 text-secondary' : 'text-slate-700 hover:bg-slate-50'
+                        monthFilter === option.value ? 'bg-[#5E1724]/10 text-[#5E1724]' : 'text-slate-700 hover:bg-slate-50'
                       }`}
                     >
                       <span>{option.label}</span>
@@ -989,16 +988,16 @@ export default function OrdersPage() {
               onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}
               className={`w-full h-10 px-3.5 border rounded-xl text-xs font-bold transition-all flex items-center justify-between sm:justify-center gap-1.5 cursor-pointer ${
                 paymentFilter !== 'all' 
-                  ? 'border-[#4A5D23] text-[#00b0ce] bg-secondary/10' 
+                  ? 'border-[#5E1724] text-[#00b0ce] bg-[#5E1724]/10' 
                   : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
               }`}
             >
               <div className="flex items-center gap-1.5">
                 <Filter size={13} />
-                <span>Plată</span>
+                <span>Payment</span>
               </div>
               {paymentFilter !== 'all' && (
-                <span className="w-1.5 h-1.5 rounded-full bg-secondary" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#5E1724]" />
               )}
             </button>
 
@@ -1011,12 +1010,12 @@ export default function OrdersPage() {
                   className="absolute top-full right-0 mt-2 w-60 bg-white border border-slate-200 rounded-xl shadow-xl p-3 z-50 space-y-3"
                 >
                   <div>
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider block mb-1.5">Metodă Plată</label>
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider block mb-1.5">Payment Method</label>
                     <div className="space-y-1">
                       {[
-                        { id: 'all', label: 'Toate metodele' },
-                        { id: 'card', label: 'Card Stripe' },
-                        { id: 'cod', label: 'Ramburs (La Livrare)' },
+                        { id: 'all', label: 'All methods' },
+                        { id: 'card', label: 'Stripe Card' },
+                        { id: 'cod', label: 'Cash on Delivery (COD)' },
                       ].map((item) => (
                         <button
                           key={item.id}
@@ -1025,11 +1024,11 @@ export default function OrdersPage() {
                             setIsFilterDropdownOpen(false);
                           }}
                           className={`w-full px-2.5 py-1.5 rounded-lg text-left text-xs font-bold transition-colors flex items-center justify-between cursor-pointer ${
-                            paymentFilter === item.id ? 'bg-secondary/10 text-slate-900 font-black' : 'text-slate-600 hover:bg-slate-50'
+                            paymentFilter === item.id ? 'bg-[#5E1724]/10 text-slate-900 font-black' : 'text-slate-600 hover:bg-slate-50'
                           }`}
                         >
                           <span>{item.label}</span>
-                          {paymentFilter === item.id && <Check size={14} className="text-secondary" />}
+                          {paymentFilter === item.id && <Check size={14} className="text-[#5E1724]" />}
                         </button>
                       ))}
                     </div>
@@ -1040,7 +1039,7 @@ export default function OrdersPage() {
                       onClick={() => { setPaymentFilter('all'); setIsFilterDropdownOpen(false); }}
                       className="w-full pt-2 border-t border-slate-100 text-[10px] font-black text-red-500 hover:text-red-700 transition-colors uppercase tracking-wider text-center cursor-pointer"
                     >
-                      Resetează Filtrul
+                      Reset Filter
                     </button>
                   )}
                 </motion.div>
@@ -1071,26 +1070,26 @@ export default function OrdersPage() {
         ) : error ? (
           <div className="bg-white rounded-2xl p-10 text-center border border-slate-200 shadow-sm space-y-3">
             <AlertCircle className="text-red-500 mx-auto" size={36} />
-            <h3 className="text-base font-bold text-slate-800">Nu am putut încărca comenzile</h3>
+            <h3 className="text-base font-bold text-slate-800">Could not load orders</h3>
             <p className="text-xs text-slate-500">{error}</p>
             <button 
               onClick={fetchOrders} 
               className="mt-2 px-5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all cursor-pointer"
             >
-              Reîncearcă
+              Retry
             </button>
           </div>
         ) : filteredOrders.length === 0 ? (
           <div className="bg-white rounded-2xl p-10 text-center border border-slate-200 shadow-sm space-y-2">
             <ShoppingBag className="text-slate-300 mx-auto" size={38} />
-            <h3 className="text-base font-bold text-slate-700">Nu a fost găsită nicio comandă</h3>
-            <p className="text-xs text-slate-400">Încearcă să ajustezi căutarea sau filtrele selectate.</p>
+            <h3 className="text-base font-bold text-slate-700">No orders found</h3>
+            <p className="text-xs text-slate-400">Try adjusting your search query or selected filters.</p>
             {(searchQuery || statusFilter !== 'all' || paymentFilter !== 'all' || monthFilter !== 'all') && (
               <button 
                 onClick={() => { setSearchQuery(''); setStatusFilter('all'); setPaymentFilter('all'); setMonthFilter('all'); }}
                 className="mt-2 text-xs font-bold text-[#00b0ce] hover:underline cursor-pointer"
               >
-                Șterge toate filtrele
+                Clear all filters
               </button>
             )}
           </div>
@@ -1112,7 +1111,7 @@ export default function OrdersPage() {
                   isCancelled
                     ? 'bg-slate-50/80 border-slate-300 opacity-60 grayscale hover:grayscale-0 hover:opacity-95'
                     : isSelected 
-                      ? 'border-[#4A5D23] shadow-md ring-2 ring-[#4A5D23]/20' 
+                      ? 'border-[#5E1724] shadow-md ring-2 ring-[#5E1724]/20' 
                       : order.priorityProcessing
                         ? 'border-amber-300 border-l-4 border-l-amber-500 shadow-sm bg-gradient-to-r from-amber-500/[0.02] to-white'
                         : order.isPreorder
@@ -1130,7 +1129,7 @@ export default function OrdersPage() {
                       <ModernCheckbox 
                         checked={isSelected}
                         onChange={() => toggleOrderSelection(order.id)}
-                        title="Selectează comanda"
+                        title="Select order"
                       />
 
                       {/* Order ID & copy */}
@@ -1139,9 +1138,9 @@ export default function OrdersPage() {
                           {order.id}
                         </span>
                         <button
-                          onClick={() => copyToClipboard(order.id, `id-${order.id}`, 'ID Comandă')}
+                          onClick={() => copyToClipboard(order.id, `id-${order.id}`, 'Order ID')}
                           className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded transition-colors shrink-0 cursor-pointer"
-                          title="Copiază ID-ul"
+                          title="Copy Order ID"
                         >
                           {copiedKey === `id-${order.id}` ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
                         </button>
@@ -1163,32 +1162,32 @@ export default function OrdersPage() {
                   <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
                     {/* Badges container */}
                     <div className="flex items-center flex-wrap gap-1.5">
-                      {/* ⏰ PRECOMANDĂ BADGE */}
+                      {/* ⏰ PRE-ORDER BADGE */}
                       {order.isPreorder && !isCancelled && (
                         <span 
                           className="inline-flex items-center gap-1.5 h-6 px-3 rounded-full text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-amber-600 to-amber-700 text-white shadow-sm ring-2 ring-amber-400/80 shrink-0" 
-                          title="Această comandă conține produse pe precomandă"
+                          title="This order contains pre-order items"
                         >
                           <Clock size={11} className="text-white fill-white" />
-                          <span>PRECOMANDĂ</span>
+                          <span>PRE-ORDER</span>
                         </span>
                       )}
 
-                      {/* ⚡ PROCESARE RAPIDĂ BADGE - PROMINENT & HIGH VISIBILITY */}
+                      {/* ⚡ PRIORITY PROCESSING BADGE - PROMINENT & HIGH VISIBILITY */}
                       {order.priorityProcessing && !isCancelled && (
                         <span 
                           className="inline-flex items-center gap-1.5 h-6 px-3 rounded-full text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-amber-500 via-primary to-amber-600 text-white shadow-sm ring-2 ring-amber-300/80 shrink-0" 
-                          title="Comandă cu Procesare Prioritară Rapidă"
+                          title="Order with Priority Express Processing"
                         >
                           <Zap size={11} className="text-white fill-white animate-bounce" />
-                          <span>PROCESARE RAPIDĂ</span>
+                          <span>PRIORITY PROCESSING</span>
                         </span>
                       )}
 
                       {/* Payment Badge */}
                       {isCod ? (
                         <span className="inline-flex items-center gap-1 h-6 px-2.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
-                          <Banknote size={11} /> RAMBURS
+                          <Banknote size={11} /> COD
                         </span>
                       ) : (
                         <a 
@@ -1196,7 +1195,7 @@ export default function OrdersPage() {
                           target="_blank" 
                           rel="noopener noreferrer" 
                           className="inline-flex items-center gap-1 h-6 px-2.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#635BFF]/10 text-[#635BFF] hover:bg-[#635BFF]/20 border border-[#635BFF]/20 transition-colors shrink-0 cursor-pointer"
-                          title="Deschide în Stripe"
+                          title="Open in Stripe"
                         >
                           <CreditCard size={11} /> CARD {order.paymentIntentId && <ExternalLink size={9} />}
                         </a>
@@ -1209,56 +1208,41 @@ export default function OrdersPage() {
                             ? 'bg-slate-200 text-slate-700 border border-slate-300'
                             : 'bg-red-50 text-red-700 border border-red-200'
                         }`}>
-                          {isCancelled ? 'Anulată' : 'Returnată'}
+                          {isCancelled ? 'Cancelled' : 'Returned'}
                         </span>
                       )}
 
-                      {/* 🇷🇴 Oblio & ANAF SPV Status Badge / Quick Emit Action */}
-                      {order.oblioInvoice ? (
-                        <a 
-                          href={order.oblioInvoice.link || `/api/admin/orders/${order.supabaseId || order.id}/invoice`}
-                          target="_blank" 
-                          rel="noopener noreferrer" 
-                          className="inline-flex items-center gap-1 h-6 px-2.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100 transition-colors shrink-0 cursor-pointer"
-                          title={`Factură fiscală: ${order.oblioInvoice.seriesName} ${order.oblioInvoice.number}. Click pentru a descărca PDF.`}
-                        >
-                          <FileText size={10} className="text-emerald-600" />
-                          <span>{order.oblioInvoice.seriesName} {order.oblioInvoice.number}</span>
-                          <span className="text-[9px] bg-emerald-200 text-emerald-900 px-1 rounded font-black">SPV</span>
-                        </a>
-                      ) : (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleEmitOblioFromOrders(order.supabaseId || order.id);
-                          }}
-                          disabled={emittingOblioOrders[order.id] || (order.supabaseId && emittingOblioOrders[order.supabaseId])}
-                          className="inline-flex items-center gap-1 h-6 px-2.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 border border-slate-200 hover:border-emerald-200 transition-all shrink-0 cursor-pointer disabled:opacity-50"
-                          title="Emite factura în Oblio și trimite automat la ANAF SPV"
-                        >
-                          <FileText size={10} className={(emittingOblioOrders[order.id] || (order.supabaseId && emittingOblioOrders[order.supabaseId])) ? 'animate-spin text-emerald-600' : 'text-slate-400'} />
-                          <span>{(emittingOblioOrders[order.id] || (order.supabaseId && emittingOblioOrders[order.supabaseId])) ? 'Se emite...' : '+ Emite SPV'}</span>
-                        </button>
-                      )}
+                      {/* Belgian PDF Invoice Quick Download */}
+                      <a
+                        href={`/api/admin/orders/${order.supabaseId || order.id}/invoice`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1 h-6 px-2.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#FAF6F0] hover:bg-[#EFE6D8] text-[#5E1724] border border-[#E6DDD0] transition-colors shrink-0 cursor-pointer"
+                        title="Download legal Belgian VAT PDF Invoice"
+                      >
+                        <FileText size={10} className="text-[#5E1724]" />
+                        <span>PDF Invoice</span>
+                      </a>
 
                       {/* 🏷️ Coupon / Discount Badge */}
                       {(order.couponCode || order.couponId || (order.discountTotal > 0)) && (
                         <span 
                           className="inline-flex items-center gap-1 h-6 px-2.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-purple-50 text-purple-700 border border-purple-200 shrink-0" 
-                          title={`Cupon aplicat: ${order.couponCode || order.couponId || 'Reducere'}${order.discountTotal > 0 ? ` (-${Number(order.discountTotal).toFixed(2)} ${order.currency || 'RON'})` : ''}`}
+                          title={`Applied coupon: ${order.couponCode || order.couponId || 'Discount'}${order.discountTotal > 0 ? ` (-${Number(order.discountTotal).toFixed(2)} ${order.currency || 'EUR'})` : ''}`}
                         >
                           <Tag size={10} className="text-purple-600" />
-                          <span>{order.couponCode || order.couponId || 'CUPON'}</span>
+                          <span>{order.couponCode || order.couponId || 'COUPON'}</span>
                           {order.discountTotal > 0 && (
-                            <span className="font-bold text-purple-600">(-{Number(order.discountTotal).toFixed(2)} {order.currency || 'RON'})</span>
+                            <span className="font-bold text-purple-600">(-{Number(order.discountTotal).toFixed(2)} {order.currency || 'EUR'})</span>
                           )}
                         </span>
                       )}
 
                       {/* Gift packaging badge */}
                       {order.giftPackaging && (
-                        <span className="inline-flex items-center gap-1 h-6 px-2 rounded-full text-[10px] font-black uppercase bg-pink-50 text-pink-600 border border-pink-200 shrink-0" title="Împachetare Cadou">
-                          <Gift size={10} /> Cadou
+                        <span className="inline-flex items-center gap-1 h-6 px-2 rounded-full text-[10px] font-black uppercase bg-pink-50 text-pink-600 border border-pink-200 shrink-0" title="Gift Packaging">
+                          <Gift size={10} /> Gift
                         </span>
                       )}
                     </div>
@@ -1287,7 +1271,7 @@ export default function OrdersPage() {
                         <button
                           onClick={() => openEditShipping(order)}
                           className="text-slate-400 hover:text-[#00b0ce] p-0.5 transition-colors cursor-pointer shrink-0"
-                          title="Editează datele de livrare"
+                          title="Edit shipping details"
                         >
                           <Pencil size={11} />
                         </button>
@@ -1305,9 +1289,9 @@ export default function OrdersPage() {
                               {order.phone}
                             </a>
                             <button
-                              onClick={() => copyToClipboard(order.phone, `tel-${order.id}`, 'Telefon')}
+                              onClick={() => copyToClipboard(order.phone, `tel-${order.id}`, 'Phone')}
                               className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer shrink-0"
-                              title="Copiază telefonul"
+                              title="Copy phone number"
                             >
                               {copiedKey === `tel-${order.id}` ? <Check size={10} className="text-emerald-600" /> : <Copy size={10} />}
                             </button>
@@ -1350,10 +1334,10 @@ export default function OrdersPage() {
                             ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200' 
                             : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                         }`}
-                        title={order.oblioInvoice ? `Factură emisă: ${order.oblioInvoice.seriesName} ${order.oblioInvoice.number} (SPV)` : "Vezi Factura PDF"}
+                        title={order.oblioInvoice ? `Issued invoice: ${order.oblioInvoice.seriesName} ${order.oblioInvoice.number}` : "View PDF Invoice"}
                       >
                         <FileText size={14} className={order.oblioInvoice ? "text-emerald-600" : "text-slate-500"} />
-                        <span>{order.oblioInvoice ? 'Factură SPV' : 'Factură'}</span>
+                        <span>Invoice</span>
                       </a>
 
                       {/* Expand/Collapse details button */}
@@ -1366,7 +1350,7 @@ export default function OrdersPage() {
                         }`}
                       >
                         <Eye size={14} />
-                        <span>{order.items?.length || 0} {order.items?.length === 1 ? 'produs' : 'produse'}</span>
+                        <span>{order.items?.length || 0} {order.items?.length === 1 ? 'item' : 'items'}</span>
                         {isExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
                       </button>
 
@@ -1375,19 +1359,19 @@ export default function OrdersPage() {
                         <button
                           onClick={() => confirmReactivateOrder(order.supabaseId || order.id, order.id)}
                           className="h-9 px-2.5 sm:px-3 rounded-xl text-xs font-bold transition-all flex items-center gap-1 shrink-0 bg-slate-200 hover:bg-slate-300 text-slate-700 cursor-pointer"
-                          title="Reactivează comanda (revine la activă)"
+                          title="Reactivate order (return to active)"
                         >
                           <RotateCcw size={13} />
-                          <span>Reactivează</span>
+                          <span>Reactivate</span>
                         </button>
                       ) : (
                         <button
                           onClick={() => confirmCancelOrder(order.supabaseId || order.id, order.id)}
                           className="h-9 px-2.5 sm:px-3 rounded-xl text-xs font-bold transition-all flex items-center gap-1 shrink-0 bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-700 border border-slate-200 hover:border-red-200 cursor-pointer"
-                          title="Anulează comanda"
+                          title="Cancel order"
                         >
                           <X size={13} className="text-red-500" />
-                          <span>Anulează</span>
+                          <span>Cancel</span>
                         </button>
                       )}
 
@@ -1395,7 +1379,7 @@ export default function OrdersPage() {
                       <button
                         onClick={() => confirmDeleteOrder(order.supabaseId || order.id, order.id)}
                         className="h-9 w-9 flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors shrink-0 cursor-pointer"
-                        title="Șterge Comanda Definitiv"
+                        title="Permanently Delete Order"
                       >
                         <Trash2 size={15} />
                       </button>
@@ -1414,9 +1398,9 @@ export default function OrdersPage() {
                               {order.trackingNumber}
                             </span>
                             <button
-                              onClick={() => copyToClipboard(order.trackingNumber, `awb-${order.id}`, 'Număr AWB')}
+                              onClick={() => copyToClipboard(order.trackingNumber, `awb-${order.id}`, 'AWB Number')}
                               className="text-slate-400 hover:text-slate-700 p-0.5 cursor-pointer shrink-0"
-                              title="Copiază AWB"
+                              title="Copy AWB"
                             >
                               {copiedKey === `awb-${order.id}` ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
                             </button>
@@ -1438,7 +1422,7 @@ export default function OrdersPage() {
                                       ? 'text-red-700 bg-red-100 border-red-200' 
                                       : isDelivered
                                         ? 'text-emerald-800 bg-emerald-100 border-emerald-300'
-                                        : 'text-[#009bb3] bg-secondary/10 border-[#4A5D23]/30'
+                                        : 'text-[#5E1724] bg-[#5E1724]/10 border-[#5E1724]/30'
                                   }`} 
                                   title={badge.tooltip}
                                 >
@@ -1449,8 +1433,8 @@ export default function OrdersPage() {
                                     href={badge.trackingUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-slate-400 hover:text-[#009bb3] p-1 rounded hover:bg-slate-100 transition-colors cursor-pointer"
-                                    title="Deschide pagina oficială de urmărire a curierului"
+                                    className="text-slate-400 hover:text-[#5E1724] p-1 rounded hover:bg-slate-100 transition-colors cursor-pointer"
+                                    title="Open official carrier tracking page"
                                   >
                                     <ExternalLink size={11} />
                                   </a>
@@ -1459,29 +1443,29 @@ export default function OrdersPage() {
                             );
                           })() : (
                             <span className="text-[10px] font-bold text-slate-600 bg-slate-200/80 px-2 py-1 rounded-lg shrink-0">
-                              {order.status === 'delivered' ? 'Livrat' : 'Generat'}
+                              {order.status === 'delivered' ? 'Delivered' : 'Generated'}
                             </span>
                           )}
                         </div>
 
-                        {/* Right: AWB Action row (Verifică Status, Print AWB, Reset) */}
+                        {/* Right: AWB Action row (Check Status, Print AWB, Reset) */}
                         <div className="flex items-center gap-2 shrink-0 pt-1.5 sm:pt-0 border-t sm:border-0 border-slate-200/60">
                           <button 
                             onClick={() => fetchTracking(order.supabaseId || order.id)}
                             disabled={fetchingTracking[order.id] || (order.supabaseId ? fetchingTracking[order.supabaseId] : false)}
-                            className="text-[11px] font-bold text-[#00a8c4] hover:text-[#008ba3] flex items-center gap-1.5 transition-colors cursor-pointer bg-white px-2.5 py-1 rounded-lg border border-slate-200 shadow-2xs hover:bg-slate-50"
+                            className="text-[11px] font-bold text-[#00a8c4] hover:text-[#5E1724] flex items-center gap-1.5 transition-colors cursor-pointer bg-white px-2.5 py-1 rounded-lg border border-slate-200 shadow-2xs hover:bg-slate-50"
                           >
                             <RotateCcw size={11} className={(fetchingTracking[order.id] || (order.supabaseId && fetchingTracking[order.supabaseId])) ? 'animate-spin' : ''} /> 
-                            <span>{(fetchingTracking[order.id] || (order.supabaseId && fetchingTracking[order.supabaseId])) ? 'Verificare...' : 'Verifică Status'}</span>
+                            <span>{(fetchingTracking[order.id] || (order.supabaseId && fetchingTracking[order.supabaseId])) ? 'Checking...' : 'Check Status'}</span>
                           </button>
 
                           <button
                             type="button"
                             onClick={() => handlePrintAwb(order.supabaseId || order.id, order.id)}
                             className="text-[11px] font-bold text-slate-700 hover:text-slate-900 flex items-center gap-1.5 transition-colors cursor-pointer bg-white px-2.5 py-1 rounded-lg border border-slate-200 shadow-2xs hover:bg-slate-50 active:scale-95"
-                            title="Alege formatul și printează AWB-ul"
+                            title="Choose format and print AWB"
                           >
-                            <Printer size={11} className="text-[#4A5D23]" />
+                            <Printer size={11} className="text-[#5E1724]" />
                             <span>Print AWB</span>
                           </button>
 
@@ -1490,7 +1474,7 @@ export default function OrdersPage() {
                             onClick={() => confirmDeleteAwb(order.supabaseId || order.id)}
                             disabled={deletingAwb[order.id]}
                             className="text-[11px] font-bold text-slate-400 hover:text-red-500 transition-colors ml-auto sm:ml-0 cursor-pointer px-1.5 py-1"
-                            title="Resetează AWB-ul pentru a genera altul"
+                            title="Reset AWB to generate another one"
                           >
                             Reset
                           </button>
@@ -1501,13 +1485,13 @@ export default function OrdersPage() {
                         <div className="flex items-center gap-2">
                           <div className="w-2 h-2 rounded-full bg-amber-400 shrink-0 animate-pulse" />
                           <div>
-                            <p className="text-[11px] font-black text-amber-900 leading-tight">AWB Negenerat</p>
-                            <p className="text-[10px] text-amber-700/80">Comanda necesită expediere</p>
+                            <p className="text-[11px] font-black text-amber-900 leading-tight">AWB Not Generated</p>
+                            <p className="text-[10px] text-amber-700/80">Order requires shipping</p>
                           </div>
                         </div>
 
                         <div className="flex items-center flex-wrap gap-2 w-full sm:w-auto justify-between sm:justify-end">
-                          {order.shippingType === 'hd' && order.addrCountry === 'RO' ? (
+                          {order.shippingType === 'hd' && order.addrCountry === 'BE' ? (
                             <CourierDropdown
                               value={order.carrierId || '7397'}
                               onChange={(val) => handleCourierChange(order.supabaseId || order.id, val)}
@@ -1526,10 +1510,10 @@ export default function OrdersPage() {
                           <button
                             onClick={() => confirmGenerateAwb([order.supabaseId || order.id])}
                             disabled={generatingAwb}
-                            className="px-3 py-1.5 bg-secondary hover:bg-[#00bad9] active:scale-95 text-slate-950 font-black text-xs rounded-xl transition-all shadow-xs flex items-center gap-1.5 shrink-0 disabled:opacity-50 cursor-pointer"
+                            className="px-3 py-1.5 bg-[#5E1724] hover:bg-[#7A1E30] active:scale-95 text-slate-950 font-black text-xs rounded-xl transition-all shadow-xs flex items-center gap-1.5 shrink-0 disabled:opacity-50 cursor-pointer"
                           >
                             <Truck size={13} />
-                            <span>+ Generează AWB</span>
+                            <span>+ Generate AWB</span>
                           </button>
                         </div>
                       </div>
@@ -1552,7 +1536,7 @@ export default function OrdersPage() {
                         <div className="lg:col-span-7 space-y-3">
                           <div className="flex items-center justify-between">
                             <h4 className="text-[11px] font-black uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
-                              <ShoppingBag size={13} /> Produse Comandate ({order.items?.length || 0})
+                              <ShoppingBag size={13} /> Ordered Items ({order.items?.length || 0})
                             </h4>
                             <span className="text-[11px] font-bold text-slate-500">
                               Total: {order.total}
@@ -1571,15 +1555,15 @@ export default function OrdersPage() {
                                       <button
                                         type="button"
                                         onClick={() => setPreviewImage({ 
-                                          url: typeof item.image === 'string' ? item.image.replace(/^https?:\/\/(www\.)?primeratop\.ro/, '') : item.image, 
-                                          title: typeof item.name === 'object' ? (item.name.ro || item.name.en || 'Produs') : (item.name || 'Produs') 
+                                          url: item.image, 
+                                          title: typeof item.name === 'object' ? (item.name.fr || item.name.en || item.name.nl || 'Product') : (item.name || 'Product') 
                                         })}
-                                        className="w-14 h-14 sm:w-16 sm:h-16 p-1 bg-white border border-slate-200 rounded-xl shrink-0 flex items-center justify-center shadow-xs overflow-hidden cursor-pointer group/img relative hover:border-[#4A5D23] transition-colors"
-                                        title="Apasă pentru a mări poza produsului"
+                                        className="w-14 h-14 sm:w-16 sm:h-16 p-1 bg-white border border-slate-200 rounded-xl shrink-0 flex items-center justify-center shadow-xs overflow-hidden cursor-pointer group/img relative hover:border-[#5E1724] transition-colors"
+                                        title="Click to enlarge product image"
                                       >
                                         <img 
-                                          src={typeof item.image === 'string' ? item.image.replace(/^https?:\/\/(www\.)?primeratop\.ro/, '') : item.image} 
-                                          alt={typeof item.name === 'object' ? (item.name.ro || item.name.en || 'Produs') : (item.name || 'Produs')} 
+                                          src={item.image} 
+                                          alt={typeof item.name === 'object' ? (item.name.fr || item.name.en || item.name.nl || 'Product') : (item.name || 'Product')} 
                                           className="w-full h-full object-contain group-hover/img:scale-110 transition-transform duration-200" 
                                         />
                                         <div className="absolute inset-0 bg-black/25 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center rounded-xl">
@@ -1594,16 +1578,16 @@ export default function OrdersPage() {
                                     <div className="min-w-0">
                                       <div className="flex items-center gap-1.5 flex-wrap">
                                         <p className="text-xs sm:text-sm font-bold text-slate-900 truncate">
-                                          {typeof item.name === 'object' ? (item.name.ro || item.name.en || 'Produs') : item.name}
+                                          {typeof item.name === 'object' ? (item.name.fr || item.name.en || item.name.nl || 'Product') : item.name}
                                         </p>
                                         {item.isPreorder && (
                                           <span className="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[10px] font-black uppercase tracking-wider flex items-center gap-0.5">
-                                            <Clock size={10} /> Precomandă
+                                            <Clock size={10} /> Pre-order
                                           </span>
                                         )}
                                       </div>
                                       <p className="text-[11px] font-semibold text-slate-500 mt-0.5">
-                                        {Number(item.price).toFixed(2)} {order.currency || 'RON'} / buc
+                                        {Number(item.price).toFixed(2)} {order.currency || 'EUR'} / unit
                                       </p>
                                     </div>
                                   </div>
@@ -1613,14 +1597,14 @@ export default function OrdersPage() {
                                       x{item.quantity}
                                     </span>
                                     <p className="text-xs sm:text-sm font-black text-slate-900 mt-0.5">
-                                      {(Number(item.price) * Number(item.quantity)).toFixed(2)} {order.currency || 'RON'}
+                                      {(Number(item.price) * Number(item.quantity)).toFixed(2)} {order.currency || 'EUR'}
                                     </p>
                                   </div>
                                 </div>
                               ))
                             ) : (
                               <p className="text-xs text-slate-400 italic p-4 bg-white rounded-xl border border-slate-200">
-                                Nu există produse înregistrate pentru această comandă.
+                                No products recorded for this order.
                               </p>
                             )}
                           </div>
@@ -1628,12 +1612,12 @@ export default function OrdersPage() {
                           {/* 💰 Financial Breakdown Summary */}
                           <div className="mt-3 p-3 bg-white rounded-xl border border-slate-200/80 shadow-2xs space-y-1.5 text-xs">
                             <div className="flex items-center justify-between text-slate-500 font-medium">
-                              <span>Subtotal produse:</span>
+                              <span>Items subtotal:</span>
                               <span className="font-bold text-slate-700">
                                 {(order.subtotalAmount > 0 
                                   ? order.subtotalAmount 
                                   : (order.items?.reduce((sum: number, it: any) => sum + (Number(it.price || 0) * Number(it.quantity || 1)), 0) || 0)
-                                ).toFixed(2)} {order.currency || 'RON'}
+                                ).toFixed(2)} {order.currency || 'EUR'}
                               </span>
                             </div>
 
@@ -1641,10 +1625,10 @@ export default function OrdersPage() {
                               <div className="flex items-center justify-between text-purple-700 bg-purple-50/70 px-2.5 py-1 rounded-lg font-semibold border border-purple-100">
                                 <span className="flex items-center gap-1.5">
                                   <Tag size={12} className="text-purple-600" />
-                                  <span>Cupon reducere {order.couponCode || order.couponId ? `(${order.couponCode || order.couponId})` : ''}:</span>
+                                  <span>Discount coupon {order.couponCode || order.couponId ? `(${order.couponCode || order.couponId})` : ''}:</span>
                                 </span>
                                 <span className="font-black text-purple-700">
-                                  -{order.discountTotal > 0 ? Number(order.discountTotal).toFixed(2) : '0.00'} {order.currency || 'RON'}
+                                  -{order.discountTotal > 0 ? Number(order.discountTotal).toFixed(2) : '0.00'} {order.currency || 'EUR'}
                                 </span>
                               </div>
                             )}
@@ -1653,10 +1637,10 @@ export default function OrdersPage() {
                               <div className="flex items-center justify-between text-emerald-700 bg-emerald-50/70 px-2.5 py-1 rounded-lg font-semibold border border-emerald-100">
                                 <span className="flex items-center gap-1.5">
                                   <CreditCard size={12} className="text-emerald-600" />
-                                  <span>Reducere plată cu cardul:</span>
+                                  <span>Card payment discount:</span>
                                 </span>
                                 <span className="font-black text-emerald-700">
-                                  -{Number(order.cardDiscount).toFixed(2)} {order.currency || 'RON'}
+                                  -{Number(order.cardDiscount).toFixed(2)} {order.currency || 'EUR'}
                                 </span>
                               </div>
                             )}
@@ -1664,15 +1648,15 @@ export default function OrdersPage() {
                             <div className="flex items-center justify-between text-slate-500 font-medium">
                               <span className="flex items-center gap-1.5">
                                 <Truck size={12} className="text-slate-400" />
-                                <span>Transport:</span>
+                                <span>Shipping:</span>
                               </span>
                               <span className="font-bold text-slate-700">
-                                {order.shippingAmount > 0 ? `${Number(order.shippingAmount).toFixed(2)} ${order.currency || 'RON'}` : 'Gratuit'}
+                                {order.shippingAmount > 0 ? `${Number(order.shippingAmount).toFixed(2)} ${order.currency || 'EUR'}` : 'Free'}
                               </span>
                             </div>
 
                             <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-slate-900 font-black text-sm">
-                              <span>Total de plată:</span>
+                              <span>Total due:</span>
                               <span className="text-[#00b0ce] font-black">
                                 {order.total}
                               </span>
@@ -1684,21 +1668,21 @@ export default function OrdersPage() {
                         <div className="lg:col-span-5 space-y-3">
                           <div className="flex items-center justify-between">
                             <h4 className="text-[11px] font-black uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
-                              <MapPin size={13} /> Detalii Livrare & Contact
+                              <MapPin size={13} /> Shipping & Contact Details
                             </h4>
                             <div className="flex items-center gap-2">
                               {order.shippingType && (
                                 <span className="text-[10px] font-black uppercase bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md">
-                                  {order.shippingType === 'hd' ? 'Curier Rapid' : order.shippingType === 'locker' ? 'Locker' : order.shippingType}
+                                  {order.shippingType === 'hd' ? 'Express Courier' : order.shippingType === 'locker' ? 'Pick-up Point' : order.shippingType}
                                 </span>
                               )}
                               <button
                                 onClick={() => openEditShipping(order)}
-                                className="h-7 px-2.5 bg-secondary/10 hover:bg-secondary/20 text-[#009bb3] rounded-lg text-[11px] font-black transition-all flex items-center gap-1 cursor-pointer"
-                                title="Editează datele de livrare"
+                                className="h-7 px-2.5 bg-[#5E1724]/10 hover:bg-[#5E1724]/20 text-[#5E1724] rounded-lg text-[11px] font-black transition-all flex items-center gap-1 cursor-pointer"
+                                title="Edit shipping details"
                               >
                                 <Pencil size={11} />
-                                <span>Editează</span>
+                                <span>Edit</span>
                               </button>
                             </div>
                           </div>
@@ -1707,13 +1691,13 @@ export default function OrdersPage() {
                             {/* Full Address */}
                             <div className="space-y-1">
                               <div className="flex items-center justify-between">
-                                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Adresă de livrare</span>
+                                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Shipping Address</span>
                                 {order.address && order.address !== 'N/A' && (
                                   <button
-                                    onClick={() => copyToClipboard(order.address, `addr-${order.id}`, 'Adresă')}
+                                    onClick={() => copyToClipboard(order.address, `addr-${order.id}`, 'Address')}
                                     className="text-[11px] font-bold text-[#00b0ce] hover:underline flex items-center gap-1 cursor-pointer"
                                   >
-                                    <Copy size={11} /> Copiază adresa
+                                    <Copy size={11} /> Copy address
                                   </button>
                                 )}
                               </div>
@@ -1725,7 +1709,7 @@ export default function OrdersPage() {
                             {/* Contact quick links */}
                             <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
                               <div>
-                                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">Telefon</span>
+                                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">Phone</span>
                                 <a href={`tel:${order.phone}`} className="font-bold text-slate-800 hover:text-[#00b0ce] transition-colors break-all cursor-pointer">
                                   {order.phone || 'N/A'}
                                 </a>
@@ -1740,9 +1724,9 @@ export default function OrdersPage() {
 
                             {/* Extras: Priority Processing Banner */}
                             {order.priorityProcessing && (
-                              <div className="p-2.5 rounded-lg bg-secondary/10 border border-[#4A5D23]/30 flex items-center gap-2 text-[#009bb3]">
+                              <div className="p-2.5 rounded-lg bg-[#5E1724]/10 border border-[#5E1724]/30 flex items-center gap-2 text-[#5E1724]">
                                 <Sparkles size={14} className="shrink-0" />
-                                <span className="text-xs font-black uppercase tracking-wider">Procesare Prioritară Inclusă</span>
+                                <span className="text-xs font-black uppercase tracking-wider">Priority Processing Included</span>
                               </div>
                             )}
 
@@ -1750,11 +1734,11 @@ export default function OrdersPage() {
                             {order.giftPackaging && (
                               <div className="p-2.5 rounded-lg bg-pink-50 border border-pink-200 space-y-1 text-pink-700">
                                 <div className="flex items-center gap-1.5 font-black text-xs uppercase tracking-wider">
-                                  <Gift size={13} /> Împachetare Cadou
+                                  <Gift size={13} /> Gift Packaging
                                 </div>
                                 {order.giftMessage && (
                                   <p className="text-xs italic text-slate-700 bg-white/80 p-2 rounded border border-pink-100 mt-1">
-                                    „{order.giftMessage}”
+                                    "{order.giftMessage}"
                                   </p>
                                 )}
                               </div>
@@ -1765,7 +1749,7 @@ export default function OrdersPage() {
                               <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-between text-emerald-800">
                                 <div className="flex items-center gap-1.5">
                                   <Tag size={13} />
-                                  <span className="text-[11px] font-bold">Cupon aplicat:</span>
+                                  <span className="text-[11px] font-bold">Applied coupon:</span>
                                 </div>
                                 <span className="font-mono text-xs font-black uppercase tracking-wider bg-white px-2 py-0.5 rounded border border-emerald-300">
                                   {order.couponId}
@@ -1784,7 +1768,7 @@ export default function OrdersPage() {
         )}
       </div>
 
-      {/* ✏️ MODAL EDITARE DATE LIVRARE */}
+      {/* ✏️ EDIT SHIPPING MODAL */}
       <AnimatePresence>
         {editingOrder && (
           <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
@@ -1805,12 +1789,12 @@ export default function OrdersPage() {
               {/* Header */}
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-secondary/10 text-[#009bb3] flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-xl bg-[#5E1724]/10 text-[#5E1724] flex items-center justify-center">
                     <Pencil size={15} />
                   </div>
                   <div>
-                    <h3 className="text-base font-black text-slate-900">Editează Date Livrare</h3>
-                    <p className="text-xs text-slate-500 font-mono">Comanda #{editingOrder.id}</p>
+                    <h3 className="text-base font-black text-slate-900">Edit Shipping Details</h3>
+                    <p className="text-xs text-slate-500 font-mono">Order #{editingOrder.id}</p>
                   </div>
                 </div>
 
@@ -1825,49 +1809,49 @@ export default function OrdersPage() {
 
               {/* Form */}
               <form onSubmit={handleSaveShipping} className="space-y-3.5 text-xs">
-                {/* Nume & Prenume */}
+                {/* First & Last Name */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-1">
-                      Prenume
+                      First Name
                     </label>
                     <input 
                       type="text" 
                       value={editForm.customerFirstName} 
                       onChange={(e) => setEditForm(prev => ({ ...prev, customerFirstName: e.target.value }))}
-                      placeholder="Ion"
+                      placeholder="Jean"
                       required
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#4A5D23] focus:bg-white transition-all"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#5E1724] focus:bg-white transition-all"
                     />
                   </div>
                   <div>
                     <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-1">
-                      Nume de familie
+                      Last Name
                     </label>
                     <input 
                       type="text" 
                       value={editForm.customerLastName} 
                       onChange={(e) => setEditForm(prev => ({ ...prev, customerLastName: e.target.value }))}
-                      placeholder="Popescu"
+                      placeholder="Dupont"
                       required
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#4A5D23] focus:bg-white transition-all"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#5E1724] focus:bg-white transition-all"
                     />
                   </div>
                 </div>
 
-                {/* Telefon & Email */}
+                {/* Phone & Email */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-1">
-                      Telefon
+                      Phone
                     </label>
                     <input 
                       type="tel" 
                       value={editForm.customerPhone} 
                       onChange={(e) => setEditForm(prev => ({ ...prev, customerPhone: e.target.value }))}
-                      placeholder="07xxxxxxxx"
+                      placeholder="+32 4xx xx xx xx"
                       required
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#4A5D23] focus:bg-white transition-all"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#5E1724] focus:bg-white transition-all"
                     />
                   </div>
                   <div>
@@ -1878,97 +1862,100 @@ export default function OrdersPage() {
                       type="email" 
                       value={editForm.customerEmail} 
                       onChange={(e) => setEditForm(prev => ({ ...prev, customerEmail: e.target.value }))}
-                      placeholder="client@email.com"
+                      placeholder="customer@email.com"
                       required
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#4A5D23] focus:bg-white transition-all"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#5E1724] focus:bg-white transition-all"
                     />
                   </div>
                 </div>
 
-                {/* Adresă Linia 1 */}
+                {/* Address Line 1 */}
                 <div>
                   <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-1">
-                    Adresă (Stradă, Număr)
+                    Address (Street, Number)
                   </label>
                   <input 
                     type="text" 
                     value={editForm.addrLine1} 
                     onChange={(e) => setEditForm(prev => ({ ...prev, addrLine1: e.target.value }))}
-                    placeholder="Strada Exemplu nr. 12"
+                    placeholder="Rue de la Loi 12"
                     required
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#4A5D23] focus:bg-white transition-all"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#5E1724] focus:bg-white transition-all"
                   />
                 </div>
 
-                {/* Adresă Linia 2 */}
+                {/* Address Line 2 */}
                 <div>
                   <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-1">
-                    Bloc / Scară / Apartament (Opțional)
+                    Building / Floor / Apartment (Optional)
                   </label>
                   <input 
                     type="text" 
                     value={editForm.addrLine2} 
                     onChange={(e) => setEditForm(prev => ({ ...prev, addrLine2: e.target.value }))}
-                    placeholder="Bloc A, Sc. 1, Ap. 4"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#4A5D23] focus:bg-white transition-all"
+                    placeholder="Bâtiment A, Apt. 4"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#5E1724] focus:bg-white transition-all"
                   />
                 </div>
 
-                {/* Oraș, Cod Poștal, Țară */}
+                {/* City, Postal Code, Country */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-1">
-                      Oraș / Localitate
+                      City / Locality
                     </label>
                     <input 
                       type="text" 
                       value={editForm.addrCity} 
                       onChange={(e) => setEditForm(prev => ({ ...prev, addrCity: e.target.value }))}
-                      placeholder="București"
+                      placeholder="Brussels"
                       required
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#4A5D23] focus:bg-white transition-all"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#5E1724] focus:bg-white transition-all"
                     />
                   </div>
 
                   <div>
                     <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-1">
-                      Cod Poștal {editForm.addrCountry === 'RO' && <span className="text-[9px] text-[#009bb3]">(max 6 cifre)</span>}
+                      Postal Code {editForm.addrCountry === 'BE' && <span className="text-[9px] text-[#5E1724]">(4 digits)</span>}
                     </label>
                     <input 
                       type="text" 
                       value={editForm.addrZip} 
                       onChange={(e) => {
                         let val = e.target.value;
-                        if (editForm.addrCountry === 'RO') {
-                          val = val.replace(/[^0-9]/g, '').slice(0, 6);
+                        if (editForm.addrCountry === 'BE') {
+                          val = val.replace(/[^0-9]/g, '').slice(0, 4);
                         }
                         setEditForm(prev => ({ ...prev, addrZip: val }));
                       }}
-                      maxLength={editForm.addrCountry === 'RO' ? 6 : undefined}
-                      inputMode={editForm.addrCountry === 'RO' ? 'numeric' : 'text'}
-                      placeholder="012345"
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#4A5D23] focus:bg-white transition-all"
+                      maxLength={editForm.addrCountry === 'BE' ? 4 : undefined}
+                      inputMode={editForm.addrCountry === 'BE' ? 'numeric' : 'text'}
+                      placeholder="1000"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#5E1724] focus:bg-white transition-all"
                     />
                   </div>
 
                   <div>
                     <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-1">
-                      Țară <span className="text-slate-400 font-normal">(Fixată)</span>
+                      Country <span className="text-slate-400 font-normal">(Locked)</span>
                     </label>
                     <div className="relative">
                       <input
                         type="text"
                         value={
-                          editForm.addrCountry === 'RO' ? 'România (RO)' :
+                          editForm.addrCountry === 'BE' ? 'Belgium (BE)' :
+                          editForm.addrCountry === 'NL' ? 'Netherlands (NL)' :
+                          editForm.addrCountry === 'LU' ? 'Luxembourg (LU)' :
+                          editForm.addrCountry === 'FR' ? 'France (FR)' :
+                          editForm.addrCountry === 'DE' ? 'Germany (DE)' :
+                          editForm.addrCountry === 'IT' ? 'Italy (IT)' :
+                          editForm.addrCountry === 'ES' ? 'Spain (ES)' :
+                          editForm.addrCountry === 'UK' ? 'United Kingdom (UK)' :
+                          editForm.addrCountry === 'RO' ? 'Romania (RO)' :
                           editForm.addrCountry === 'MD' ? 'Moldova (MD)' :
-                          editForm.addrCountry === 'HU' ? 'Ungaria (HU)' :
+                          editForm.addrCountry === 'HU' ? 'Hungary (HU)' :
                           editForm.addrCountry === 'BG' ? 'Bulgaria (BG)' :
-                          editForm.addrCountry === 'DE' ? 'Germania (DE)' :
-                          editForm.addrCountry === 'IT' ? 'Italia (IT)' :
-                          editForm.addrCountry === 'ES' ? 'Spania (ES)' :
-                          editForm.addrCountry === 'FR' ? 'Franța (FR)' :
-                          editForm.addrCountry === 'UK' ? 'Marea Britanie (UK)' :
-                          (editForm.addrCountry || 'România (RO)')
+                          (editForm.addrCountry || 'Belgium (BE)')
                         }
                         readOnly
                         disabled
@@ -1988,15 +1975,15 @@ export default function OrdersPage() {
                     disabled={savingShipping}
                     className="px-4 py-2 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100 transition-colors cursor-pointer"
                   >
-                    Anulează
+                    Cancel
                   </button>
 
                   <button 
                     type="submit"
                     disabled={savingShipping}
-                    className="px-5 py-2 rounded-xl text-xs font-black bg-secondary text-slate-950 hover:bg-[#00bad9] shadow-md shadow-[#4A5D23]/20 transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+                    className="px-5 py-2 rounded-xl text-xs font-black bg-[#5E1724] text-slate-950 hover:bg-[#7A1E30] shadow-md shadow-[#5E1724]/20 transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
                   >
-                    {savingShipping ? 'Se salvează...' : 'Salvează Modificările'}
+                    {savingShipping ? 'Saving...' : 'Save Changes'}
                   </button>
                 </div>
               </form>
@@ -2015,11 +2002,11 @@ export default function OrdersPage() {
             className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[calc(100vw-1.5rem)] max-w-lg sm:w-auto bg-slate-900/95 text-white backdrop-blur-xl border border-slate-700/80 rounded-2xl px-3 sm:px-4 py-2 sm:py-3 shadow-2xl flex items-center justify-between sm:justify-start gap-2 sm:gap-4"
           >
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <span className="w-2 h-2 rounded-full bg-secondary animate-pulse shrink-0" />
+              <span className="w-2 h-2 rounded-full bg-[#5E1724] animate-pulse shrink-0" />
               <span className="text-[11px] sm:text-sm font-black whitespace-nowrap">
                 <span className="sm:hidden">{selectedOrders.length} sel.</span>
                 <span className="hidden sm:inline">
-                  {selectedOrders.length} {selectedOrders.length === 1 ? 'comandă selectată' : 'comenzi selectate'}
+                  {selectedOrders.length} {selectedOrders.length === 1 ? 'order selected' : 'orders selected'}
                 </span>
               </span>
             </div>
@@ -2036,28 +2023,28 @@ export default function OrdersPage() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="h-8 sm:h-9 px-2.5 sm:px-3.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-sm shrink-0 cursor-pointer"
-                title="Printează AWB-urile comenzilor selectate"
+                title="Print AWBs for selected orders"
               >
                 <Printer size={13} className="sm:w-3.5 sm:h-3.5" /> 
-                <span className="hidden sm:inline">Printează AWB-uri</span>
+                <span className="hidden sm:inline">Print AWBs</span>
               </a>
 
               {/* Bulk Generate AWB */}
               <button 
                 onClick={() => confirmGenerateAwb(selectedOrders)}
                 disabled={generatingAwb}
-                className="h-8 sm:h-9 px-3 sm:px-4 bg-secondary hover:bg-[#00bad9] active:scale-95 text-slate-950 text-[11px] sm:text-xs font-black rounded-xl transition-all flex items-center gap-1.5 whitespace-nowrap shadow-md shadow-[#4A5D23]/20 disabled:opacity-50 shrink-0 cursor-pointer"
+                className="h-8 sm:h-9 px-3 sm:px-4 bg-[#5E1724] hover:bg-[#7A1E30] active:scale-95 text-slate-950 text-[11px] sm:text-xs font-black rounded-xl transition-all flex items-center gap-1.5 whitespace-nowrap shadow-md shadow-[#5E1724]/20 disabled:opacity-50 shrink-0 cursor-pointer"
               >
                 <Truck size={13} className="sm:w-3.5 sm:h-3.5" /> 
-                <span className="sm:hidden">{generatingAwb ? 'Generare...' : `Generează (${selectedOrders.length})`}</span>
-                <span className="hidden sm:inline">{generatingAwb ? 'Generare...' : `Generează AWB (${selectedOrders.length})`}</span>
+                <span className="sm:hidden">{generatingAwb ? 'Generating...' : `Generate (${selectedOrders.length})`}</span>
+                <span className="hidden sm:inline">{generatingAwb ? 'Generating...' : `Generate AWB (${selectedOrders.length})`}</span>
               </button>
 
               {/* Deselect */}
               <button
                 onClick={() => setSelectedOrders([])}
                 className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-                title="Anulează selecția"
+                title="Clear selection"
               >
                 <X size={14} className="sm:w-4 sm:h-4" />
               </button>
@@ -2087,7 +2074,7 @@ export default function OrdersPage() {
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                   popup.variant === 'danger' 
                     ? 'bg-red-50 text-red-600 border border-red-100' 
-                    : 'bg-secondary/10 text-[#00a8c4] border border-[#4A5D23]/20'
+                    : 'bg-[#5E1724]/10 text-[#00a8c4] border border-[#5E1724]/20'
                 }`}>
                   {popup.variant === 'danger' ? <AlertTriangle size={20} /> : <AlertCircle size={20} />}
                 </div>
@@ -2105,7 +2092,7 @@ export default function OrdersPage() {
                   onClick={() => setPopup(p => ({ ...p, isOpen: false }))}
                   className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-800 hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
                 >
-                  {popup.cancelText || (popup.type === 'confirm' ? 'Renunță' : 'Închide')}
+                  {popup.cancelText || (popup.type === 'confirm' ? 'Cancel' : 'Close')}
                 </button>
                 {popup.type === 'confirm' && popup.onConfirm && (
                   <button 
@@ -2114,10 +2101,10 @@ export default function OrdersPage() {
                     className={`px-4 py-2 rounded-xl text-xs font-black transition-all active:scale-95 cursor-pointer shadow-sm ${
                       popup.variant === 'danger'
                         ? 'bg-red-600 hover:bg-red-700 text-white shadow-red-600/25'
-                        : 'bg-secondary hover:bg-[#00bad9] text-slate-950 shadow-[#4A5D23]/25'
+                        : 'bg-[#5E1724] hover:bg-[#7A1E30] text-slate-950 shadow-[#5E1724]/25'
                     }`}
                   >
-                    {popup.confirmText || 'Confirmă'}
+                    {popup.confirmText || 'Confirm'}
                   </button>
                 )}
               </div>
@@ -2145,15 +2132,15 @@ export default function OrdersPage() {
             >
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-2xl bg-secondary/15 flex items-center justify-center text-[#4A5D23]">
+                  <div className="w-10 h-10 rounded-2xl bg-[#5E1724]/15 flex items-center justify-center text-[#5E1724]">
                     <Printer size={20} />
                   </div>
                   <div>
                     <h3 className="text-base font-black text-slate-900 leading-tight">
-                      Printează AWB
+                      Print AWB
                     </h3>
                     <p className="text-xs text-slate-500 font-medium">
-                      Comanda #{awbPrintModal.orderDisplayId}
+                      Order #{awbPrintModal.orderDisplayId}
                     </p>
                   </div>
                 </div>
@@ -2168,7 +2155,7 @@ export default function OrdersPage() {
 
               <div className="space-y-2">
                 <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-                  Selectează formatul paginii:
+                  Select page format:
                 </p>
 
                 {/* Option 1: A4 Top Half */}
@@ -2178,23 +2165,23 @@ export default function OrdersPage() {
                     window.open(`/api/admin/orders/${awbPrintModal.orderId}/awb-pdf?format=a4_top`, '_blank');
                     setAwbPrintModal(null);
                   }}
-                  className="w-full flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 hover:border-[#4A5D23] hover:bg-secondary/5 transition-all text-left group cursor-pointer"
+                  className="w-full flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 hover:border-[#5E1724] hover:bg-[#5E1724]/5 transition-all text-left group cursor-pointer"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-[#4A5D23]/10 flex flex-col items-center justify-center text-slate-600 group-hover:text-[#4A5D23] transition-colors shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-[#5E1724]/10 flex flex-col items-center justify-center text-slate-600 group-hover:text-[#5E1724] transition-colors shrink-0">
                       <LayoutTemplate size={18} />
                       <span className="text-[8px] font-bold uppercase mt-0.5">Top</span>
                     </div>
                     <div>
-                      <p className="text-xs font-black text-slate-900 group-hover:text-[#4A5D23] transition-colors">
-                        Jumătatea de SUS (A4)
+                      <p className="text-xs font-black text-slate-900 group-hover:text-[#5E1724] transition-colors">
+                        TOP Half (A4)
                       </p>
                       <p className="text-[11px] text-slate-500">
-                        Printează pe prima jumătate a foii A4
+                        Print on the upper half of an A4 sheet
                       </p>
                     </div>
                   </div>
-                  <FileDown size={16} className="text-slate-400 group-hover:text-[#4A5D23] group-hover:translate-x-0.5 transition-all" />
+                  <FileDown size={16} className="text-slate-400 group-hover:text-[#5E1724] group-hover:translate-x-0.5 transition-all" />
                 </button>
 
                 {/* Option 2: A4 Bottom Half */}
@@ -2204,23 +2191,23 @@ export default function OrdersPage() {
                     window.open(`/api/admin/orders/${awbPrintModal.orderId}/awb-pdf?format=a4_bottom`, '_blank');
                     setAwbPrintModal(null);
                   }}
-                  className="w-full flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 hover:border-[#4A5D23] hover:bg-secondary/5 transition-all text-left group cursor-pointer"
+                  className="w-full flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 hover:border-[#5E1724] hover:bg-[#5E1724]/5 transition-all text-left group cursor-pointer"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-[#4A5D23]/10 flex flex-col items-center justify-center text-slate-600 group-hover:text-[#4A5D23] transition-colors shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-[#5E1724]/10 flex flex-col items-center justify-center text-slate-600 group-hover:text-[#5E1724] transition-colors shrink-0">
                       <LayoutTemplate size={18} className="rotate-180" />
-                      <span className="text-[8px] font-bold uppercase mt-0.5">Jos</span>
+                      <span className="text-[8px] font-bold uppercase mt-0.5">Bottom</span>
                     </div>
                     <div>
-                      <p className="text-xs font-black text-slate-900 group-hover:text-[#4A5D23] transition-colors">
-                        Jumătatea de JOS (A4)
+                      <p className="text-xs font-black text-slate-900 group-hover:text-[#5E1724] transition-colors">
+                        BOTTOM Half (A4)
                       </p>
                       <p className="text-[11px] text-slate-500">
-                        Ideal dacă foaia a fost deja folosită pe jumătate
+                        Ideal if the A4 sheet was already half used
                       </p>
                     </div>
                   </div>
-                  <FileDown size={16} className="text-slate-400 group-hover:text-[#4A5D23] group-hover:translate-x-0.5 transition-all" />
+                  <FileDown size={16} className="text-slate-400 group-hover:text-[#5E1724] group-hover:translate-x-0.5 transition-all" />
                 </button>
 
                 {/* Option 3: A6 Thermal */}
@@ -2230,22 +2217,22 @@ export default function OrdersPage() {
                     window.open(`/api/admin/orders/${awbPrintModal.orderId}/awb-pdf?format=a6`, '_blank');
                     setAwbPrintModal(null);
                   }}
-                  className="w-full flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 hover:border-[#4A5D23] hover:bg-secondary/5 transition-all text-left group cursor-pointer"
+                  className="w-full flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 hover:border-[#5E1724] hover:bg-[#5E1724]/5 transition-all text-left group cursor-pointer"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-[#4A5D23]/10 flex items-center justify-center text-slate-600 group-hover:text-[#4A5D23] transition-colors shrink-0 font-mono text-xs font-black">
+                    <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-[#5E1724]/10 flex items-center justify-center text-slate-600 group-hover:text-[#5E1724] transition-colors shrink-0 font-mono text-xs font-black">
                       A6
                     </div>
                     <div>
-                      <p className="text-xs font-black text-slate-900 group-hover:text-[#4A5D23] transition-colors">
-                        Format A6 (Imprimantă Termică)
+                      <p className="text-xs font-black text-slate-900 group-hover:text-[#5E1724] transition-colors">
+                        A6 Format (Thermal Printer)
                       </p>
                       <p className="text-[11px] text-slate-500">
-                        100x150 mm / role etichete autocolante
+                        100x150 mm / self-adhesive label rolls
                       </p>
                     </div>
                   </div>
-                  <FileDown size={16} className="text-slate-400 group-hover:text-[#4A5D23] group-hover:translate-x-0.5 transition-all" />
+                  <FileDown size={16} className="text-slate-400 group-hover:text-[#5E1724] group-hover:translate-x-0.5 transition-all" />
                 </button>
 
                 {/* Option 4: Full A4 */}
@@ -2255,22 +2242,22 @@ export default function OrdersPage() {
                     window.open(`/api/admin/orders/${awbPrintModal.orderId}/awb-pdf?format=a4_full`, '_blank');
                     setAwbPrintModal(null);
                   }}
-                  className="w-full flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 hover:border-[#4A5D23] hover:bg-secondary/5 transition-all text-left group cursor-pointer"
+                  className="w-full flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 hover:border-[#5E1724] hover:bg-[#5E1724]/5 transition-all text-left group cursor-pointer"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-[#4A5D23]/10 flex items-center justify-center text-slate-600 group-hover:text-[#4A5D23] transition-colors shrink-0 font-mono text-xs font-black">
+                    <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-[#5E1724]/10 flex items-center justify-center text-slate-600 group-hover:text-[#5E1724] transition-colors shrink-0 font-mono text-xs font-black">
                       A4
                     </div>
                     <div>
-                      <p className="text-xs font-black text-slate-900 group-hover:text-[#4A5D23] transition-colors">
-                        Foaie Întreagă (A4 Centrat)
+                      <p className="text-xs font-black text-slate-900 group-hover:text-[#5E1724] transition-colors">
+                        Full Sheet (Centered A4)
                       </p>
                       <p className="text-[11px] text-slate-500">
-                        O singură etichetă centrată pe întreaga pagină
+                        Single label centered across the entire page
                       </p>
                     </div>
                   </div>
-                  <FileDown size={16} className="text-slate-400 group-hover:text-[#4A5D23] group-hover:translate-x-0.5 transition-all" />
+                  <FileDown size={16} className="text-slate-400 group-hover:text-[#5E1724] group-hover:translate-x-0.5 transition-all" />
                 </button>
 
                 {/* Option 5: Original */}
@@ -2283,7 +2270,7 @@ export default function OrdersPage() {
                   className="w-full flex items-center justify-between p-2.5 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors text-left cursor-pointer"
                 >
                   <span className="text-[11px] font-semibold">
-                    Deschide formatul original de la curier (fără ajustare)
+                    Open original carrier format (unscaled)
                   </span>
                   <ExternalLink size={13} />
                 </button>
@@ -2312,7 +2299,7 @@ export default function OrdersPage() {
             >
               <div className="flex items-center justify-between w-full border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2 min-w-0 pr-2">
-                  <ShoppingBag size={16} className="text-[#4A5D23] shrink-0" />
+                  <ShoppingBag size={16} className="text-[#5E1724] shrink-0" />
                   <h3 className="text-sm font-black text-slate-900 truncate">
                     {previewImage.title}
                   </h3>
@@ -2336,14 +2323,14 @@ export default function OrdersPage() {
 
               <div className="w-full flex items-center justify-between pt-1">
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                  Foto Produs Comandat
+                  Ordered Product Photo
                 </span>
                 <button 
                   type="button"
                   onClick={() => setPreviewImage(null)}
                   className="px-4 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
                 >
-                  Închide
+                  Close
                 </button>
               </div>
             </motion.div>

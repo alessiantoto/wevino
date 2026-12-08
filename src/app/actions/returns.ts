@@ -33,7 +33,7 @@ export async function submitReturnRequest(formData: FormData) {
     if (!allowed) {
       return { 
         success: false, 
-        error: 'Ai trimis prea multe solicitări într-un timp scurt. Te rugăm să aștepți câteva minute înainte de a încerca din nou.' 
+        error: 'You have submitted too many requests in a short time. Please wait a few minutes before trying again.' 
       };
     }
 
@@ -47,11 +47,11 @@ export async function submitReturnRequest(formData: FormData) {
     const reason = ((formData.get('reason') as string) || '').trim().slice(0, 1000);
 
     if (!rawOrderId || !name || !email) {
-      return { success: false, error: 'Toate câmpurile obligatorii trebuie completate.' };
+      return { success: false, error: 'All required fields must be filled in.' };
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return { success: false, error: 'Adresa de email este invalidă.' };
+      return { success: false, error: 'Invalid email address.' };
     }
 
     // 5. Sanitize & Validate IBAN format if provided (International ISO 13616 standard)
@@ -62,23 +62,31 @@ export async function submitReturnRequest(formData: FormData) {
       if (!ibanRegex.test(sanitized)) {
         return {
           success: false,
-          error: 'Formatul contului IBAN este invalid. Te rugăm să introduci un IBAN valid (românesc sau internațional / SEPA).'
+          error: 'Invalid IBAN format. Please enter a valid SEPA / international IBAN.'
         };
       }
       cleanIban = sanitized;
     }
 
-    // 2. Flexible search for order by PRIMERA number, receipt_url or UUID
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawOrderId);
+    // 2. Safe flexible search for order by number, receipt_url or UUID (prevent PostgREST filter injection)
+    const safeOrderId = rawOrderId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 50);
+    if (!safeOrderId) {
+      return {
+        success: false,
+        error: 'Invalid order number.'
+      };
+    }
+
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(safeOrderId);
 
     let query = supabaseAdmin
       .from('orders')
       .select('id, customer_email, status, locale, payment_intent_id, receipt_url, total_amount');
 
     if (isUuid) {
-      query = query.or(`id.eq.${rawOrderId},payment_intent_id.ilike.%${rawOrderId}%,receipt_url.ilike.%${rawOrderId}%`);
+      query = query.or(`id.eq.${safeOrderId},payment_intent_id.ilike.%${safeOrderId}%,receipt_url.ilike.%${safeOrderId}%`);
     } else {
-      query = query.or(`payment_intent_id.ilike.%${rawOrderId}%,receipt_url.ilike.%${rawOrderId}%`);
+      query = query.or(`id.eq.${safeOrderId},payment_intent_id.ilike.%${safeOrderId}%,receipt_url.ilike.%${safeOrderId}%`);
     }
 
     const { data: matchedOrders, error: orderError } = await query.limit(5);
@@ -86,7 +94,7 @@ export async function submitReturnRequest(formData: FormData) {
     if (orderError || !matchedOrders || matchedOrders.length === 0) {
       return { 
         success: false, 
-        error: 'Comanda nu a fost găsită. Verifică numărul comenzii (format: PRIMERA-XXXX-DDMMYY).' 
+        error: 'Order not found. Please check your order number (format: WEVINO-XXXX-DDMMYY).' 
       };
     }
 
@@ -98,7 +106,7 @@ export async function submitReturnRequest(formData: FormData) {
     if (!matchingOrder) {
       return { 
         success: false, 
-        error: 'Adresa de email nu corespunde cu comanda specificată. Te rugăm să folosești adresa de email folosită la plasarea comenzii.' 
+        error: 'The email address does not match this order. Please use the email address used at checkout.' 
       };
     }
 
@@ -106,7 +114,7 @@ export async function submitReturnRequest(formData: FormData) {
     if (matchingOrder.status === 'returned' || matchingOrder.status === 'refunded') {
       return { 
         success: false, 
-        error: 'Această comandă a fost deja înregistrată ca returnată / rambursată.' 
+        error: 'This order has already been registered as returned / refunded.' 
       };
     }
 
@@ -120,7 +128,7 @@ export async function submitReturnRequest(formData: FormData) {
     if (existingReturn) {
       return { 
         success: false, 
-        error: 'Există deja o cerere de retur înregistrată pentru această comandă.' 
+        error: 'A return request already exists for this order.' 
       };
     }
 
@@ -141,17 +149,18 @@ export async function submitReturnRequest(formData: FormData) {
 
     if (insertError) {
       console.error('Error inserting return:', insertError);
-      throw new Error('Eroare internă la procesarea returului.');
+      throw new Error('Internal error processing return request.');
     }
 
-    // 7. Send confirmation email with human-readable PRIMERA number
+    // 7. Send confirmation email with human-readable WEVINO number
     try {
-      const displayOrderId = matchingOrder.payment_intent_id?.startsWith('PRIMERA-')
+      const displayOrderId = matchingOrder.payment_intent_id?.startsWith('WEVINO-')
         ? matchingOrder.payment_intent_id
-        : (matchingOrder.receipt_url?.match(/PRIMERA-[A-Za-z0-9-]+/)?.[0] || rawOrderId);
+        : (matchingOrder.receipt_url?.match(/(?:WEVINO|ORD)-[A-Za-z0-9-]+/)?.[0] || rawOrderId);
 
-      const locale = matchingOrder.locale || 'ro';
-      await sendReturnConfirmationEmail(email, displayOrderId, name, locale);
+      const rawLocale = String(matchingOrder.locale || '').toLowerCase();
+      const locale = (['fr', 'nl', 'en', 'de'].includes(rawLocale) ? rawLocale : 'fr') as 'fr' | 'nl' | 'en' | 'de';
+      await sendReturnConfirmationEmail(email, displayOrderId, name, locale as any);
     } catch (emailError) {
       console.error('Error sending return confirmation email:', emailError);
     }
@@ -159,14 +168,14 @@ export async function submitReturnRequest(formData: FormData) {
     return { success: true };
   } catch (error: any) {
     console.error('submitReturnRequest error:', error);
-    return { success: false, error: error.message || 'Eroare neașteptată.' };
+    return { success: false, error: error.message || 'Unexpected error.' };
   }
 }
 
 // For the Admin Dashboard
 export async function getAdminReturns() {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const { data, error } = await supabaseAdmin
     .from('returns')
@@ -193,7 +202,7 @@ export async function getAdminReturns() {
 
 export async function updateReturnStatus(returnId: string, newStatus: string, orderId: string) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) return { success: false, error: 'Neautorizat' };
+  if (!isAuthorized) return { success: false, error: 'Unauthorized' };
 
   try {
     // 1. Update return status

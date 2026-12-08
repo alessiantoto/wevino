@@ -1,3 +1,5 @@
-import AdminAbandonedCartsPage from '@/app/admin/abandoned/page';
+import { redirect } from 'next/navigation';
 
-export default AdminAbandonedCartsPage;
+export default function LegacyOrdersAbandonedRedirectPage() {
+  redirect('/admin/abandoned-carts');
+}

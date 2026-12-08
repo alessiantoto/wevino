@@ -1,22 +1,26 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { Link, routing } from "@/i18n/routing";
 import {
   ArrowLeft,
   ArrowRight,
-  ChevronRight,
-  MessageCircle,
   Wine,
 } from "lucide-react";
 import {
   WEVINO_BLOG_CATEGORIES,
-  WEVINO_BLOG_POSTS,
   WEVINO_BLOG_SLUGS,
-  getRelatedWeVinoBlogs,
-  getWeVinoBlogBySlug,
 } from "@/lib/data/wevino-blog";
-import { WEVINO_WINES, type WineEntry } from "@/lib/data/wines";
+import { getWeVinoJournalCoverImage } from "@/lib/data/wevino-blog-meta";
+import { type WineEntry } from "@/lib/data/wines";
+import {
+  getWeVinoBlogBySlugServer,
+  getWeVinoBlogPostsServer,
+  getWeVinoRelatedBlogsServer,
+  getWeVinoWinesServer,
+} from "@/lib/wevino-catalog";
+import { getWeVinoPublicConfig } from "@/lib/wevino-settings";
 import { WINE_GUIDES } from "@/lib/data/guides";
 import { calcReadTime, extractFaqs } from "@/lib/blog-utils";
 import { generateBreadcrumbSchema, generateFAQSchema } from "@/lib/schema";
@@ -29,12 +33,11 @@ import {
   BRAND_NAME,
   FOUNDER_NAME,
   SITE_URL,
-  WHATSAPP_NUMBER,
 } from "@/lib/site-config";
 import type { WeVinoLang } from "@/store/useWeVinoStore";
 import { ArticleBody, type EmbedGuide } from "@/components/blog/ArticleBody";
 import { BlogShareBar } from "@/components/blog/BlogShareBar";
-import { WineBottleVisual } from "@/components/product/WineBottleVisual";
+import { isRealWineImage } from "@/lib/data/wine-media";
 
 function normalizeLocale(locale: string): WeVinoLang {
   if (
@@ -61,7 +64,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale, slug } = await params;
   const lang = normalizeLocale(locale);
-  const post = getWeVinoBlogBySlug(slug);
+  const post = await getWeVinoBlogBySlugServer(slug);
 
   if (!post) {
     return {
@@ -81,6 +84,8 @@ export async function generateMetadata({
   const path = `/blog/${post.slug}`;
   const canonicalUrl = buildLocaleUrl(path, lang);
 
+  const coverImage = getWeVinoJournalCoverImage(post);
+
   return {
     title,
     description,
@@ -97,9 +102,9 @@ export async function generateMetadata({
       locale: getOgLocale(lang),
       images: [
         {
-          url: "/images/wine/hero-cellar.jpg",
+          url: coverImage,
           width: 1200,
-          height: 630,
+          height: 750,
           alt: `${post.title[lang]} | WeVino`,
         },
       ],
@@ -121,9 +126,8 @@ const DETAIL_COPY: Record<
     conciergeEyebrow: string;
     conciergeTitle: string;
     conciergeBody: string;
-    whatsappBtn: string;
+    contactBtn: string;
     shopBtn: string;
-    whatsappMsg: (title: string) => string;
   }
 > = {
   fr: {
@@ -138,11 +142,9 @@ const DETAIL_COPY: Record<
     conciergeEyebrow: "CONCIERGERIE CAVE · LIEDEKERKE",
     conciergeTitle: "Besoin d'un conseil sommelier ou d'une caisse sur mesure ?",
     conciergeBody:
-      "Échangez directement avec Jurgen De Weghe pour composer votre cave, préparer un accord gastronomique ou obtenir un devis HTVA pour votre restaurant ou entreprise.",
-    whatsappBtn: "Conseil WhatsApp",
+      "Échangez avec notre équipe WeVino via notre formulaire de contact pour composer votre cave, préparer un accord gastronomique ou obtenir un devis HTVA pour votre restaurant ou entreprise.",
+    contactBtn: "Formulaire de contact",
     shopBtn: "Explorer la cave",
-    whatsappMsg: (title) =>
-      `Bonjour Jurgen, je viens de lire "${title}" dans Le Journal WeVino et souhaiterais un conseil personnalisé.`,
   },
   nl: {
     home: "Home",
@@ -156,11 +158,9 @@ const DETAIL_COPY: Record<
     conciergeEyebrow: "WIJNADVIES · LIEDEKERKE",
     conciergeTitle: "Persoonlijk advies of een kist op maat nodig?",
     conciergeBody:
-      "Contacteer Jurgen De Weghe rechtstreeks voor kelderopbouw, menucombinaties of een offerte excl. btw voor uw horecazaak of bedrijf.",
-    whatsappBtn: "Vraag via WhatsApp",
+      "Neem contact op met ons WeVino-team via ons contactformulier voor kelderopbouw, menucombinaties of een offerte excl. btw voor uw horecazaak of bedrijf.",
+    contactBtn: "Contactformulier",
     shopBtn: "Bekijk de wijnkaart",
-    whatsappMsg: (title) =>
-      `Dag Jurgen, ik las net "${title}" in Le Journal WeVino en wil graag persoonlijk advies.`,
   },
   en: {
     home: "Home",
@@ -174,11 +174,9 @@ const DETAIL_COPY: Record<
     conciergeEyebrow: "CELLAR CONCIERGE · LIEDEKERKE",
     conciergeTitle: "Looking for tailored advice or a curated case?",
     conciergeBody:
-      "Speak directly with Jurgen De Weghe for food pairings, private cellar curation, or excl. VAT quotes for restaurants and corporate gifting.",
-    whatsappBtn: "Ask via WhatsApp",
+      "Reach out to our WeVino cellar team via our inquiry form for food pairings, private cellar curation, or excl. VAT quotes for restaurants and corporate gifting.",
+    contactBtn: "Contact form",
     shopBtn: "Explore the cellar",
-    whatsappMsg: (title) =>
-      `Hello Jurgen, I just read "${title}" in Le Journal WeVino and would appreciate a recommendation.`,
   },
   de: {
     home: "Startseite",
@@ -192,11 +190,9 @@ const DETAIL_COPY: Record<
     conciergeEyebrow: "SOMMELIER-BERATUNG · LIEDEKERKE",
     conciergeTitle: "Persönliche Empfehlung oder individuelle Kiste gewünscht?",
     conciergeBody:
-      "Sprechen Sie direkt mit Jurgen De Weghe für Speisebegleitungen, Kelleraufbau oder Netto-Angebote für Gastronomie und Unternehmen.",
-    whatsappBtn: "WhatsApp-Beratung",
+      "Wenden Sie sich über unser Kontaktformular an unser WeVino-Team für Speisebegleitungen, Kelleraufbau oder Netto-Angebote für Gastronomie und Unternehmen.",
+    contactBtn: "Kontaktformular",
     shopBtn: "Weinkeller entdecken",
-    whatsappMsg: (title) =>
-      `Guten Tag Jurgen, ich habe gerade "${title}" in Le Journal WeVino gelesen und wünsche eine Empfehlung.`,
   },
 };
 
@@ -208,7 +204,13 @@ export default async function BlogDetailPage({
   const { locale, slug } = await params;
   setRequestLocale(locale);
 
-  const post = getWeVinoBlogBySlug(slug);
+  const [post, allPosts, relatedPosts, allWines, biz] = await Promise.all([
+    getWeVinoBlogBySlugServer(slug),
+    getWeVinoBlogPostsServer(),
+    getWeVinoRelatedBlogsServer(slug, 3),
+    getWeVinoWinesServer(),
+    getWeVinoPublicConfig(),
+  ]);
   if (!post) {
     notFound();
   }
@@ -220,8 +222,7 @@ export default async function BlogDetailPage({
   const readTime = calcReadTime(contentHtml);
   const faqs = extractFaqs(contentHtml);
 
-  const relatedPosts = getRelatedWeVinoBlogs(post);
-  const otherPosts = WEVINO_BLOG_POSTS.filter(
+  const otherPosts = allPosts.filter(
     (p) => p.slug !== post.slug && !relatedPosts.some((r) => r.slug === p.slug)
   );
   const orderedGuidePool = [...relatedPosts, ...otherPosts];
@@ -243,16 +244,21 @@ export default async function BlogDetailPage({
     })),
   ];
 
-  const wineBySlug = new Map(WEVINO_WINES.map((w) => [w.slug, w]));
+  const wineBySlug = new Map(allWines.map((w) => [w.slug, w]));
   const featuredWines = post.featuredSlugs
     .map((s) => wineBySlug.get(s))
-    .filter((w): w is WineEntry => Boolean(w))
+    .filter(
+      (w): w is WineEntry & { image: string } =>
+        Boolean(w && w.image && isRealWineImage(w.image))
+    )
     .slice(0, 4);
 
   const path = `/blog/${post.slug}`;
   const canonicalUrl = buildLocaleUrl(path, lang);
   const journalUrl = buildLocaleUrl("/blog", lang);
-  const homeUrl = buildLocaleUrl("/", lang) || SITE_URL;
+  const homeUrl = buildLocaleUrl("/", lang) || biz.siteUrl || SITE_URL;
+
+  const coverImage = getWeVinoJournalCoverImage(post);
 
   const articleSchema = {
     "@context": "https://schema.org",
@@ -264,20 +270,20 @@ export default async function BlogDetailPage({
     dateModified: post.rawDate,
     inLanguage: lang,
     articleSection: categoryMeta.label[lang],
-    keywords: [post.regionTag, categoryMeta.label[lang], "WeVino"],
+    keywords: [post.regionTag, categoryMeta.label[lang], biz.brandName],
     mainEntityOfPage: canonicalUrl,
-    image: `${SITE_URL}/images/wine/hero-cellar.jpg`,
+    image: `${biz.siteUrl}${coverImage}`,
     author: {
       "@type": "Person",
-      name: FOUNDER_NAME,
+      name: biz.founderName || FOUNDER_NAME,
     },
     publisher: {
       "@type": "Organization",
-      "@id": `${SITE_URL}/#organization`,
-      name: BRAND_NAME,
+      "@id": `${biz.siteUrl}/#organization`,
+      name: biz.brandName || BRAND_NAME,
       logo: {
         "@type": "ImageObject",
-        url: `${SITE_URL}/images/wevino-logo.jpg`,
+        url: `${biz.siteUrl}/images/wevino-logo.jpg`,
       },
     },
   };
@@ -294,7 +300,7 @@ export default async function BlogDetailPage({
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#FAF6F0] relative z-10 pb-20">
+    <div className="flex flex-col min-h-screen bg-[#FAF6F0] relative z-10 pb-16 sm:pb-20 overflow-x-hidden">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -302,98 +308,90 @@ export default async function BlogDetailPage({
         }}
       />
 
-      {/* Editorial Article Header */}
-      <section className="pt-4 sm:pt-7 pb-6 sm:pb-9 bg-[#FAF6F0] border-b border-[#5E1724]/12">
+      {/* Editorial Article Header (Clean, Zero Redundant Pills or Truncated Crumbs) */}
+      <section className="pt-4 sm:pt-7 pb-5 sm:pb-8 bg-[#FAF6F0] border-b border-[#5E1724]/12">
         <div className="container mx-auto px-4 md:px-8 max-w-4xl">
-          <nav
-            aria-label="Breadcrumb"
-            className="flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-widest text-[#66585B] mb-4 min-w-0"
-          >
-            <Link
-              href="/"
-              className="hover:text-[#5E1724] transition-colors shrink-0"
-            >
-              {copy.home}
-            </Link>
-            <ChevronRight className="w-3 h-3 shrink-0 opacity-60" />
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5 text-[11px] font-bold uppercase tracking-[0.13em]">
             <Link
               href="/blog"
-              className="hover:text-[#5E1724] transition-colors shrink-0"
+              className="inline-flex items-center gap-1.5 text-[#5E1724] hover:underline no-underline"
             >
-              {copy.journal}
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>{copy.journal}</span>
             </Link>
-            <ChevronRight className="w-3 h-3 shrink-0 opacity-60" />
-            <span className="text-[#5E1724] truncate">{post.title[lang]}</span>
-          </nav>
+            <span className="text-[#785719]">
+              {post.regionTag} · {readTime}
+            </span>
+          </div>
 
-          <div className="space-y-3.5">
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#785719]">
-              {categoryMeta.label[lang]} · {post.regionTag} · {readTime} · {post.date}
-            </p>
-
-            <h1 className="font-editorial text-3xl sm:text-5xl font-bold text-[#190D10] tracking-tight leading-[1.08]">
+          <div className="space-y-3">
+            <h1 className="font-editorial text-[1.75rem] sm:text-4xl lg:text-[2.75rem] font-bold text-[#190D10] tracking-tight leading-[1.12]">
               {post.title[lang]}
             </h1>
 
-            <p className="text-base sm:text-lg text-[#3D3134] font-medium leading-relaxed">
+            <p className="text-[15px] sm:text-lg text-[#3D3134] leading-relaxed max-w-3xl">
               {post.excerpt[lang]}
             </p>
 
-            <div className="pt-4 border-t border-[#5E1724]/12 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <p className="text-xs font-bold text-[#5E1724]">
-                {copy.authorLabel}
-              </p>
-              <BlogShareBar
-                title={post.title[lang]}
-                slug={post.slug}
-                initialLocale={lang}
-              />
+            <div className="pt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#66585B]">
+              <span className="font-bold text-[#5E1724]">{copy.authorLabel}</span>
+              <span>{categoryMeta.label[lang]} · {post.date}</span>
             </div>
           </div>
         </div>
       </section>
 
       {/* Main Article Content */}
-      <article className="container mx-auto px-4 md:px-8 max-w-4xl pt-7 sm:pt-10">
-        {/* Featured Bottles Strip */}
+      <article className="container mx-auto px-4 md:px-8 max-w-4xl pt-5 sm:pt-8">
+        {/* Full-Bleed Real-Bottle Editorial Cover */}
+        <div className="relative aspect-[16/10] sm:aspect-[16/9] max-h-[380px] w-full rounded-2xl overflow-hidden border border-[#5E1724]/15 bg-[#1C0B0F] mb-6 sm:mb-8 shadow-xs">
+          <Image
+            src={coverImage}
+            alt={post.title[lang]}
+            fill
+            priority
+            sizes="(max-width: 768px) 100vw, 896px"
+            className="object-cover object-center"
+          />
+        </div>
+
+        {/* Featured Bottles Strip (Horizontal snap rail on mobile, 4-col grid on desktop) */}
         {featuredWines.length > 0 && (
-          <div className="mb-8 rounded-xl bg-white border border-[#5E1724]/12 p-4 sm:p-5">
-            <div className="flex items-center justify-between mb-3">
+          <div className="mb-6 sm:mb-8 rounded-2xl bg-white border border-[#5E1724]/12 p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-3 mb-3">
               <span className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#785719] flex items-center gap-1.5">
                 <Wine className="w-3.5 h-3.5 text-[#5E1724]" />
                 <span>{post.regionTag}</span>
               </span>
               <Link
                 href="/shop"
-                className="text-[11px] font-extrabold uppercase tracking-wider text-[#5E1724] hover:underline inline-flex items-center gap-1 no-underline"
+                className="text-[11px] font-extrabold uppercase tracking-wider text-[#5E1724] hover:underline inline-flex items-center gap-1 no-underline shrink-0"
               >
                 <span>{copy.shopBtn}</span>
                 <ArrowRight className="w-3 h-3" />
               </Link>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5 overflow-x-auto pb-1 sm:pb-0 -mx-1 px-1 sm:mx-0 sm:px-0 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {featuredWines.map((wine) => (
                 <Link
                   key={wine.slug}
                   href={`/product/${wine.slug}`}
-                  className="group flex items-center gap-2.5 rounded-lg bg-[#FAF6F0] hover:bg-[#EFE6D8] border border-[#5E1724]/10 hover:border-[#C8A253] p-2.5 transition-colors no-underline"
+                  className="group min-w-[235px] sm:min-w-0 snap-start flex items-center gap-2.5 rounded-xl bg-[#FAF6F0] hover:bg-[#EFE6D8] border border-[#5E1724]/10 hover:border-[#C8A253] p-2.5 transition-colors no-underline"
                 >
-                  <div className="h-12 w-8 shrink-0">
-                    <WineBottleVisual
-                      name={wine.name}
-                      region={wine.region}
-                      appellation={wine.appellation}
-                      vintage={wine.vintage}
-                      color={wine.color}
-                      format={wine.format}
-                      compact
+                  <div className="relative h-14 w-11 rounded-lg overflow-hidden border border-[#5E1724]/12 bg-[#ECE6DD] shrink-0">
+                    <Image
+                      src={wine.image}
+                      alt={wine.name}
+                      fill
+                      sizes="56px"
+                      className="object-cover object-center transition-transform duration-300 group-hover:scale-105"
                     />
                   </div>
-                  <div className="min-w-0">
-                    <p className="font-editorial text-xs font-bold text-[#190D10] group-hover:text-[#5E1724] line-clamp-1">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-editorial text-[13px] sm:text-xs font-bold text-[#190D10] group-hover:text-[#5E1724] line-clamp-2 sm:line-clamp-1 leading-snug">
                       {wine.name}
                     </p>
-                    <p className="text-[10px] font-semibold text-[#785719] truncate">
+                    <p className="text-[10.5px] font-semibold text-[#785719] truncate mt-0.5">
                       {wine.appellation} · {String(wine.vintage)}
                     </p>
                   </div>
@@ -408,6 +406,7 @@ export default async function BlogDetailPage({
           content={contentHtml}
           relatedGuides={embedGuides}
           showToc={true}
+          hideTrailingShopCta={true}
           initialLocale={lang}
         />
 
@@ -444,23 +443,18 @@ export default async function BlogDetailPage({
             </div>
 
             <div className="flex flex-col sm:flex-row md:flex-col gap-2.5 shrink-0">
-              <a
-                href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-                  copy.whatsappMsg(post.title[lang])
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#0B6B5F] hover:bg-[#08544B] text-white text-xs font-bold uppercase tracking-wider transition-colors no-underline"
-              >
-                <MessageCircle className="w-4 h-4" />
-                <span>{copy.whatsappBtn}</span>
-              </a>
               <Link
                 href="/shop"
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#C8A253] hover:bg-[#DFC078] text-[#140609] text-xs font-extrabold uppercase tracking-wider transition-colors no-underline"
               >
                 <span>{copy.shopBtn}</span>
                 <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/contact"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg border border-white/25 hover:border-[#C8A253] text-[#FAF6F0] text-xs font-bold uppercase tracking-wider transition-colors no-underline"
+              >
+                <span>{copy.contactBtn}</span>
               </Link>
             </div>
           </div>
@@ -487,34 +481,48 @@ export default async function BlogDetailPage({
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
               {relatedPosts.map((rel) => (
                 <Link
                   key={rel.slug}
                   href={`/blog/${rel.slug}`}
-                  className="group rounded-xl bg-white border border-[#5E1724]/12 hover:border-[#C8A253] p-5 transition-colors flex flex-col justify-between gap-3 no-underline"
+                  className="group rounded-2xl bg-white border border-[#5E1724]/12 hover:border-[#C8A253] overflow-hidden transition-all flex flex-col no-underline shadow-2xs hover:shadow-md"
                 >
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 text-[10.5px] font-bold uppercase tracking-wider text-[#785719]">
-                      <span>{WEVINO_BLOG_CATEGORIES[rel.category].label[lang]}</span>
-                      <span>{calcReadTime(rel.content[lang])}</span>
-                    </div>
-                    <h3 className="font-editorial text-lg sm:text-xl font-bold text-[#190D10] group-hover:text-[#5E1724] leading-snug line-clamp-2 transition-colors">
-                      {rel.title[lang]}
-                    </h3>
-                    <p className="text-xs text-[#66585B] line-clamp-2">
-                      {rel.excerpt[lang]}
-                    </p>
+                  <div className="relative aspect-[16/10] w-full bg-[#1C0B0F] overflow-hidden">
+                    <Image
+                      src={getWeVinoJournalCoverImage(rel)}
+                      alt={rel.title[lang]}
+                      fill
+                      sizes="(max-width: 640px) 100vw, 440px"
+                      className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <span className="absolute top-3 left-3 inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/95 backdrop-blur-xs text-[#5E1724] text-[10px] font-extrabold uppercase tracking-[0.12em] shadow-sm">
+                      {WEVINO_BLOG_CATEGORIES[rel.category].label[lang]}
+                    </span>
                   </div>
 
-                  <div className="flex items-center justify-between pt-3 border-t border-[#5E1724]/10">
-                    <span className="text-[11px] font-bold text-[#5E1724]">
-                      {rel.regionTag}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-[#5E1724] group-hover:underline">
-                      <span>{copy.readArticle}</span>
-                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-                    </span>
+                  <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
+                    <div className="space-y-1.5">
+                      <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#785719]">
+                        {rel.date} · {calcReadTime(rel.content[lang])}
+                      </div>
+                      <h3 className="font-editorial text-lg font-bold text-[#190D10] group-hover:text-[#5E1724] leading-snug line-clamp-2 transition-colors">
+                        {rel.title[lang]}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-[#66585B] line-clamp-2">
+                        {rel.excerpt[lang]}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-3 border-t border-[#5E1724]/10">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-[#5E1724] group-hover:underline">
+                        <span>{copy.readArticle}</span>
+                        <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                      </span>
+                      <span className="text-[11px] font-semibold text-[#7A6B6E]">
+                        {rel.regionTag}
+                      </span>
+                    </div>
                   </div>
                 </Link>
               ))}

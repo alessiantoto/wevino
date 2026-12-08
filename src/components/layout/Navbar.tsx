@@ -3,10 +3,11 @@
 import { Link, usePathname } from "@/i18n/routing";
 import { ShoppingBag, Menu, X } from "lucide-react";
 import { useState, useEffect } from "react";
+import { useLocale } from "next-intl";
 import { WeVinoLogo } from "./WeVinoLogo";
 import { useCartStore } from "@/store/useCartStore";
 import dynamic from "next/dynamic";
-import { useWeVinoStore } from "@/store/useWeVinoStore";
+import type { WeVinoLang } from "@/store/useWeVinoStore";
 import { WEVINO_COPY } from "@/lib/i18n-wevino";
 import type { ShippingPlatformConfig } from "@/app/actions/shipping";
 
@@ -19,7 +20,7 @@ export function Navbar({ shippingConfig }: { shippingConfig?: ShippingPlatformCo
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { items } = useCartStore();
-  const { lang } = useWeVinoStore();
+  const lang = useLocale() as WeVinoLang;
   const [mounted, setMounted] = useState(false);
 
   const pathname = usePathname();
@@ -63,9 +64,8 @@ export function Navbar({ shippingConfig }: { shippingConfig?: ShippingPlatformCo
           <AnnouncementBarPlaceholder shippingConfig={shippingConfig} />
 
           <div
-            className={`w-full bg-[#FAF6F0]/96 backdrop-blur-md border-b border-[#5E1724]/12 transition-shadow duration-200 ${
-              isScrolled ? "shadow-[0_4px_20px_-6px_rgba(20,6,9,0.1)]" : ""
-            }`}
+            className={`w-full bg-[#FAF6F0] border-b border-[#5E1724]/12 transition-shadow duration-200 ${isScrolled ? "shadow-[0_4px_20px_-6px_rgba(20,6,9,0.1)]" : ""
+              }`}
           >
             <div className="container mx-auto max-w-7xl px-4 md:px-8 h-16 md:h-[68px] grid grid-cols-3 lg:grid-cols-[auto_1fr_auto] items-center gap-4">
               {/* Mobile menu button / Desktop Brand */}
@@ -102,18 +102,16 @@ export function Navbar({ shippingConfig }: { shippingConfig?: ShippingPlatformCo
                         className="group relative py-2 flex items-center"
                       >
                         <span
-                          className={`transition-colors duration-200 ${
-                            isActive
+                          className={`transition-colors duration-200 ${isActive
                               ? "text-[#5E1724]"
                               : "text-[#2A161B]/85 hover:text-[#5E1724]"
-                          }`}
+                            }`}
                         >
                           {item.label}
                         </span>
                         <span
-                          className={`absolute bottom-0 left-0 h-[1.5px] bg-[#5E1724] transition-all duration-300 ${
-                            isActive ? "w-full" : "w-0 group-hover:w-full"
-                          }`}
+                          className={`absolute bottom-0 left-0 h-[1.5px] bg-[#5E1724] transition-all duration-300 ${isActive ? "w-full" : "w-0 group-hover:w-full"
+                            }`}
                         />
                       </Link>
                     );
@@ -141,18 +139,16 @@ export function Navbar({ shippingConfig }: { shippingConfig?: ShippingPlatformCo
 
                   {/* Desktop: Tailored luxury button (quiet outline when empty, rich burgundy + gold count when populated) */}
                   <span
-                    className={`hidden lg:inline-flex items-center justify-center gap-2 h-9 px-3.5 rounded-lg text-[11px] font-bold tracking-[0.12em] uppercase transition-all ${
-                      mounted && totalItems > 0
+                    className={`hidden lg:inline-flex items-center justify-center gap-2 h-9 px-3.5 rounded-lg text-[11px] font-bold tracking-[0.12em] uppercase transition-all ${mounted && totalItems > 0
                         ? "bg-[#5E1724] hover:bg-[#3D0E17] text-[#FAF6F0] border border-[#5E1724]"
                         : "bg-white/75 hover:bg-[#5E1724] text-[#190D10] hover:text-white border border-[#5E1724]/20 hover:border-[#5E1724]"
-                    }`}
+                      }`}
                   >
                     <ShoppingBag
-                      className={`w-3.5 h-3.5 shrink-0 transition-colors ${
-                        mounted && totalItems > 0
+                      className={`w-3.5 h-3.5 shrink-0 transition-colors ${mounted && totalItems > 0
                           ? "text-[#DFC078]"
                           : "text-[#5E1724] group-hover:text-[#DFC078]"
-                      }`}
+                        }`}
                       strokeWidth={1.8}
                     />
                     <span>{t.cart}</span>

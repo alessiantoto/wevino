@@ -1,22 +1,42 @@
 "use client";
 
 import { useMemo } from "react";
-import { ArrowLeft, ArrowRight, Check, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import Image from "next/image";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  FileText,
+  Lock,
+  Minus,
+  Plus,
+  ShieldCheck,
+  ShoppingBag,
+  Trash2,
+  Truck,
+  Wine,
+} from "lucide-react";
 import { Link } from "@/i18n/routing";
+import { useLocale } from "next-intl";
 import { useCartStore } from "@/store/useCartStore";
 import { useWeVinoStore } from "@/store/useWeVinoStore";
 import { formatRawPrice } from "@/utils/currency";
-import { getExclVatPrice, getProductPrice } from "@/utils/pricing";
+import { computeCouponEffect, getExclVatPrice, getProductPrice } from "@/utils/pricing";
+import { CouponInput } from "@/components/cart/CouponInput";
 import { WineBottleVisual } from "@/components/product/WineBottleVisual";
 import { ProductCard } from "@/components/product/ProductCard";
 import { WEVINO_PRODUCTS, type WineColor } from "@/lib/data/wines";
+import { isRealWineImage } from "@/lib/data/wine-media";
 import { calculateDpdShipping, calculateParcelSummary } from "@/utils/shipping";
+import { WeVinoPaymentBadges } from "@/components/ui/WeVinoPaymentBadges";
 
 export default function CartPage() {
-  const { items, removeItem, updateQuantity } = useCartStore();
-  const { lang: rawLang, vatMode, toggleVatMode, shippingConfig, shippingCountry } =
+  const { items, appliedCoupon, removeItem, updateQuantity } = useCartStore();
+  const { vatMode, toggleVatMode, shippingConfig, shippingCountry, businessConfig } =
     useWeVinoStore();
-  const lang = rawLang as "fr" | "nl" | "en" | "de";
+  const vatRatePercent = businessConfig.vatRatePercent || 21;
+  const vatDivisor = 1 + vatRatePercent / 100;
+  const lang = useLocale() as "fr" | "nl" | "en" | "de";
 
   const { totalBottles, parcelCount } = calculateParcelSummary(items);
 
@@ -43,8 +63,24 @@ export default function CartPage() {
 
   const displaySubtotal = vatMode === "incl" ? subtotalIncl : subtotalExcl;
 
-  const { qualifiesFreeShipping, amountToFreeEur } = calculateDpdShipping({
+  const couponEffect = computeCouponEffect({
+    coupon: appliedCoupon,
     subtotalInclEur: subtotalIncl,
+    vatRatePercent,
+  });
+  const discountDisplay =
+    vatMode === "excl" ? couponEffect.discountExclEur : couponEffect.discountInclEur;
+  const netSubtotalIncl = Math.max(
+    0,
+    Number((subtotalIncl - couponEffect.discountInclEur).toFixed(2))
+  );
+  const netDisplaySubtotal = Math.max(
+    0,
+    Number((displaySubtotal - discountDisplay).toFixed(2))
+  );
+
+  const dpdResult = calculateDpdShipping({
+    subtotalInclEur: netSubtotalIncl,
     receiveMethod: "delivery",
     country: shippingCountry,
     parcelCount,
@@ -52,15 +88,19 @@ export default function CartPage() {
     freeShippingThresholdEur: shippingConfig.freeShippingThresholdEur,
     shippingRatesEur: shippingConfig.shippingRatesEur,
   });
+  const qualifiesFreeShipping = couponEffect.freeShipping || dpdResult.qualifiesFreeShipping;
+  const amountToFreeEur = couponEffect.freeShipping ? 0 : dpdResult.amountToFreeEur;
   const freeThresholdActive =
     shippingConfig.freeShippingEnabled && shippingConfig.freeShippingThresholdEur > 0;
   const freeProgressPct = freeThresholdActive
-    ? Math.min(100, (subtotalIncl / shippingConfig.freeShippingThresholdEur) * 100)
+    ? couponEffect.freeShipping
+      ? 100
+      : Math.min(100, (netSubtotalIncl / shippingConfig.freeShippingThresholdEur) * 100)
     : 0;
   const remainingDisplay =
     vatMode === "incl"
       ? amountToFreeEur
-      : Number((amountToFreeEur / 1.21).toFixed(2));
+      : Number((amountToFreeEur / vatDivisor).toFixed(2));
   const vatShortLabel =
     vatMode === "incl"
       ? lang === "nl"
@@ -80,7 +120,7 @@ export default function CartPage() {
   const baseBeRateDisplay =
     vatMode === "incl"
       ? shippingConfig.shippingRatesEur.BE
-      : Number((shippingConfig.shippingRatesEur.BE / 1.21).toFixed(2));
+      : Number((shippingConfig.shippingRatesEur.BE / vatDivisor).toFixed(2));
 
   const upsellWines = useMemo(() => {
     const inCartIds = new Set(items.map((i) => i.id));
@@ -228,7 +268,7 @@ export default function CartPage() {
   };
 
   return (
-    <div className="w-full bg-[#FAF6F0] min-h-screen pt-4 sm:pt-8 pb-20">
+    <div className="w-full bg-[#FAF6F0] pt-4 sm:pt-8 pb-12">
       <div className="container mx-auto px-4 md:px-8 max-w-6xl">
         {/* Minimal Header: Back link top-left above title */}
         <div className="pb-4 border-b border-[#5E1724]/12 mb-6 space-y-2">
@@ -253,18 +293,156 @@ export default function CartPage() {
         </div>
 
         {items.length === 0 ? (
-          <div className="rounded-xl bg-white border border-[#5E1724]/10 p-8 sm:p-14 text-center max-w-xl mx-auto space-y-4">
-            <ShoppingBag className="w-7 h-7 text-[#5E1724] mx-auto" />
-            <h2 className="font-editorial text-2xl font-bold text-[#190D10]">
-              {copy.emptyTitle}
-            </h2>
-            <p className="text-sm text-[#3D3134] leading-relaxed">{copy.emptyBody}</p>
-            <Link
-              href="/shop"
-              className="inline-flex items-center justify-center px-7 py-3.5 rounded-lg bg-[#5E1724] hover:bg-[#3D0E17] text-white font-bold text-sm transition-colors"
-            >
-              {copy.exploreCellar}
-            </Link>
+          <div className="space-y-10">
+            <div className="rounded-2xl bg-white border border-[#5E1724]/12 overflow-hidden shadow-xs max-w-3xl mx-auto">
+              <div className="p-6 sm:p-10 text-center space-y-5">
+                <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#5E1724]/8 border border-[#5E1724]/15 mx-auto">
+                  <Wine className="w-6 h-6 text-[#5E1724]" />
+                </div>
+
+                <div className="space-y-2 max-w-md mx-auto">
+                  <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#785719]">
+                    {businessConfig.brandName} · {businessConfig.city}
+                  </p>
+                  <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-[#190D10]">
+                    {copy.emptyTitle}
+                  </h2>
+                  <p className="text-sm text-[#3D3134] leading-relaxed">
+                    {copy.emptyBody}
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+                  <Link
+                    href="/shop"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-[#5E1724] hover:bg-[#3D0E17] text-white font-bold text-sm shadow-sm transition-colors no-underline"
+                  >
+                    <ShoppingBag className="w-4 h-4 text-[#DFC078]" />
+                    <span>{copy.exploreCellar}</span>
+                    <ArrowRight className="w-4 h-4 text-[#DFC078]" />
+                  </Link>
+                  <a
+                    href={`/api/wine-list?lang=${lang}&vat=${vatMode}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl border border-[#5E1724]/20 bg-[#FAF6F0] hover:border-[#5E1724] text-[#5E1724] font-bold text-xs uppercase tracking-wider transition-colors no-underline"
+                  >
+                    <FileText className="w-4 h-4 shrink-0" />
+                    <span>
+                      {lang === "nl"
+                        ? "Wijnlijst (PDF)"
+                        : lang === "en"
+                          ? "Wine List (PDF)"
+                          : lang === "de"
+                            ? "Weinkarte (PDF)"
+                            : "Carte complète (PDF)"}
+                    </span>
+                  </a>
+                </div>
+
+                {/* Quick Region / Category Pills */}
+                <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
+                  {[
+                    {
+                      label:
+                        lang === "nl"
+                          ? "Zeldzaam & Rares"
+                          : lang === "en"
+                            ? "Rare Allocations"
+                            : lang === "de"
+                              ? "Raritäten"
+                              : "Grands Crus & Rares",
+                      href: "/shop?rare=1",
+                    },
+                    { label: "Champagne", href: "/shop?color=bulles" },
+                    { label: "Bordeaux", href: "/shop?region=Bordeaux" },
+                    { label: "Bourgogne", href: "/shop?region=Bourgogne" },
+                  ].map((chip) => (
+                    <Link
+                      key={chip.href}
+                      href={chip.href as any}
+                      className="px-3.5 py-1.5 rounded-full bg-[#FAF6F0] hover:bg-[#5E1724] border border-[#5E1724]/15 text-xs font-bold text-[#3D3134] hover:text-white transition-colors no-underline"
+                    >
+                      {chip.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              <div className="border-t border-[#5E1724]/10 bg-[#FAF6F0]/80 px-5 py-3.5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs font-semibold text-[#3D3134] text-center">
+                <span className="inline-flex items-center justify-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-[#785719] shrink-0" />
+                  <span>
+                    {lang === "nl"
+                      ? `Echtbestand · ${businessConfig.city}`
+                      : lang === "en"
+                        ? `Live cellar · ${businessConfig.city}`
+                        : lang === "de"
+                          ? `Echtbestand · ${businessConfig.city}`
+                          : `Stock réel · ${businessConfig.city}`}
+                  </span>
+                </span>
+                <span className="inline-flex items-center justify-center gap-1.5">
+                  <Truck className="w-4 h-4 text-[#785719] shrink-0" />
+                  <span>
+                    {shippingConfig.freeShippingEnabled &&
+                    shippingConfig.freeShippingThresholdEur > 0
+                      ? lang === "nl"
+                        ? `DPD ~48u · Gratis vanaf €${shippingConfig.freeShippingThresholdEur}`
+                        : lang === "en"
+                          ? `DPD ~48h · Free over €${shippingConfig.freeShippingThresholdEur}`
+                          : lang === "de"
+                            ? `DPD ~48h · Gratis ab €${shippingConfig.freeShippingThresholdEur}`
+                            : `DPD ~48h · Offert dès ${shippingConfig.freeShippingThresholdEur} €`
+                      : "DPD 48h"}
+                  </span>
+                </span>
+                <span className="inline-flex items-center justify-center gap-1.5">
+                  <Lock className="w-4 h-4 text-[#785719] shrink-0" />
+                  <span>Stripe · Bancontact · SEPA</span>
+                </span>
+              </div>
+            </div>
+
+            {upsellWines.length > 0 && (
+              <section className="pt-8 border-t border-[#5E1724]/12 space-y-5">
+                <div className="flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#785719] mb-1">
+                      {lang === "nl"
+                        ? "Selectie uit de kelder"
+                        : lang === "en"
+                          ? "Curated from the cellar"
+                          : lang === "de"
+                            ? "Auswahl des Sommeliers"
+                            : "Sélection de la cave"}
+                    </p>
+                    <h3 className="font-editorial text-2xl font-bold text-[#190D10]">
+                      {lang === "nl"
+                        ? "Aanbevelingen om te ontdekken"
+                        : lang === "en"
+                          ? "Sommelier highlights"
+                          : lang === "de"
+                            ? "Empfehlungen zum Entdecken"
+                            : "Suggestions de notre sommelier"}
+                    </h3>
+                  </div>
+                  <Link
+                    href="/shop"
+                    className="inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-[#5E1724] hover:underline"
+                  >
+                    <span>{copy.exploreCellar}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 items-stretch">
+                  {upsellWines.map((u) => (
+                    <ProductCard key={u.id} product={u} />
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
         ) : (
           <div className="space-y-12">
@@ -287,8 +465,8 @@ export default function CartPage() {
                   const exclPrice = getExclVatPrice(inclPrice, meta.price_excl_vat);
                   const unitDisplay = vatMode === "incl" ? inclPrice : exclPrice;
                   const maxStock =
-                    typeof item.stock_quantity === "number" && item.stock_quantity > 0
-                      ? item.stock_quantity
+                    typeof item.stock_quantity === "number"
+                      ? Math.max(0, item.stock_quantity)
                       : 99;
 
                   return (
@@ -299,17 +477,29 @@ export default function CartPage() {
                       <div className="flex gap-3.5 sm:gap-4 items-start">
                         <Link
                           href={`/product/${item.slug}`}
-                          className="w-16 h-24 sm:w-20 sm:h-28 rounded-lg bg-[#FAF6F0] p-1.5 shrink-0 flex items-center justify-center overflow-hidden"
+                          className="relative w-16 aspect-[3/4] sm:w-20 rounded-lg bg-[#ECE6DD] shrink-0 flex items-center justify-center overflow-hidden"
                         >
-                          <WineBottleVisual
-                            name={itemName}
-                            region={region}
-                            appellation={appellation}
-                            vintage={vintage}
-                            color={color}
-                            format={format}
-                            compact
-                          />
+                          {isRealWineImage(item.image) ? (
+                            <Image
+                              src={item.image}
+                              alt={itemName}
+                              fill
+                              sizes="96px"
+                              className="object-cover object-center"
+                            />
+                          ) : (
+                            <div className="w-full h-full p-1.5">
+                              <WineBottleVisual
+                                name={itemName}
+                                region={region}
+                                appellation={appellation}
+                                vintage={vintage}
+                                color={color}
+                                format={format}
+                                compact
+                              />
+                            </div>
+                          )}
                         </Link>
 
                         <div className="flex-1 min-w-0 space-y-1">
@@ -406,16 +596,74 @@ export default function CartPage() {
                     </button>
                   </div>
 
-                  <div className="pt-3 border-t border-[#5E1724]/10 flex items-baseline justify-between gap-2">
-                    <span className="text-base font-bold text-[#190D10]">
-                      {copy.subtotal}{" "}
-                      <span className="text-xs font-medium text-[#66585B]">
-                        ({copy.vatLabel})
+                  <CouponInput />
+
+                  <div className="pt-3 border-t border-[#5E1724]/10 space-y-2">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-sm font-semibold text-[#3D3134]">
+                        {copy.subtotal}{" "}
+                        <span className="text-xs font-medium text-[#66585B]">
+                          ({copy.vatLabel})
+                        </span>
                       </span>
-                    </span>
-                    <span className="font-mono text-xl font-black text-[#190D10] whitespace-nowrap">
-                      {formatRawPrice(displaySubtotal)}
-                    </span>
+                      <span
+                        className={`font-mono font-bold whitespace-nowrap ${
+                          couponEffect.eligible && couponEffect.discountInclEur > 0
+                            ? "text-sm text-[#66585B] line-through"
+                            : "text-xl font-black text-[#190D10]"
+                        }`}
+                      >
+                        {formatRawPrice(displaySubtotal)}
+                      </span>
+                    </div>
+
+                    {couponEffect.eligible &&
+                      appliedCoupon &&
+                      (couponEffect.discountInclEur > 0 || couponEffect.freeShipping) && (
+                        <>
+                          <div className="flex items-center justify-between gap-2 text-sm font-bold text-[#176B4A]">
+                            <span>
+                              {lang === "nl"
+                                ? `Korting (${appliedCoupon.code})`
+                                : lang === "en"
+                                ? `Discount (${appliedCoupon.code})`
+                                : lang === "de"
+                                ? `Rabatt (${appliedCoupon.code})`
+                                : `Remise (${appliedCoupon.code})`}
+                            </span>
+                            <span className="font-mono whitespace-nowrap">
+                              {couponEffect.freeShipping
+                                ? lang === "nl"
+                                  ? "Gratis DPD"
+                                  : lang === "en"
+                                  ? "Free DPD"
+                                  : lang === "de"
+                                  ? "Gratis DPD"
+                                  : "DPD offert"
+                                : `-${formatRawPrice(discountDisplay)}`}
+                            </span>
+                          </div>
+                          {couponEffect.discountInclEur > 0 && (
+                            <div className="flex items-baseline justify-between gap-2 pt-2 border-t border-[#5E1724]/10">
+                              <span className="text-base font-bold text-[#190D10]">
+                                {lang === "nl"
+                                  ? "Netto subtotaal"
+                                  : lang === "en"
+                                  ? "Net subtotal"
+                                  : lang === "de"
+                                  ? "Netto-Zwischensumme"
+                                  : "Sous-total net"}{" "}
+                                <span className="text-xs font-medium text-[#66585B]">
+                                  ({copy.vatLabel})
+                                </span>
+                              </span>
+                              <span className="font-mono text-xl font-black text-[#5E1724] whitespace-nowrap">
+                                {formatRawPrice(netDisplaySubtotal)}
+                              </span>
+                            </div>
+                          )}
+                        </>
+                      )}
                   </div>
 
                   {freeThresholdActive ? (
@@ -480,6 +728,8 @@ export default function CartPage() {
                     <span>{copy.checkout}</span>
                     <ArrowRight className="w-4 h-4 text-[#DFC078]" />
                   </Link>
+
+                  <WeVinoPaymentBadges className="pt-0.5" />
                 </div>
               </div>
             </div>

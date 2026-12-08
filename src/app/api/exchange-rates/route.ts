@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server';
 import { getExchangeRates } from '@/app/actions/admin-settings';
 
-// Default rates (1 RON → X currency) — used as fallback when DB has no record yet
+// Default fallback exchange rates (EUR base)
 const DEFAULT_RATES: Record<string, number> = {
-  EUR: 0.1852,
+  EUR: 1,
 };
 
 /**
  * GET /api/exchange-rates
- * Returns the admin-managed exchange rates (RON base).
+ * Returns the admin-managed exchange rates (EUR base).
  * Cached for 5 minutes on the CDN edge; rates cannot be overridden from the client.
  */
 export async function GET() {
@@ -17,7 +17,7 @@ export async function GET() {
     const rates = dbRates ? { ...DEFAULT_RATES, ...dbRates } : DEFAULT_RATES;
 
     return NextResponse.json(
-      { rates, base: 'RON', updatedAt: new Date().toISOString() },
+      { rates, base: 'EUR', updatedAt: new Date().toISOString() },
       {
         headers: {
           // Cache for 5 minutes publicly so every visitor gets fresh-enough rates
@@ -28,7 +28,7 @@ export async function GET() {
   } catch (err) {
     console.error('Failed to fetch exchange rates:', err);
     return NextResponse.json(
-      { rates: DEFAULT_RATES, base: 'RON', fallback: true },
+      { rates: DEFAULT_RATES, base: 'EUR', fallback: true },
       { status: 200 }
     );
   }

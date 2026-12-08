@@ -11,7 +11,7 @@ import {
   splitContentBlocks,
 } from "@/lib/blog-utils";
 import { WEVINO_WINES, type WineEntry } from "@/lib/data/wines";
-import { WineBottleVisual } from "@/components/product/WineBottleVisual";
+import { isRealWineImage } from "@/lib/data/wine-media";
 import {
   useWeVinoStore,
   type VatMode,
@@ -138,6 +138,7 @@ function GuideCard({
               src={guide.image!}
               alt={guide.title}
               fill
+              sizes="80px"
               className="object-cover"
             />
           </div>
@@ -165,6 +166,16 @@ function GuideCard({
   );
 }
 
+function resolveRealJournalWineImage(wine: WineEntry): string {
+  if (wine.image && isRealWineImage(wine.image)) return wine.image;
+  const reg = (wine.region || "").toLowerCase();
+  if (reg.includes("bourgogne")) return "/images/blog/journal-bourgogne-blanc.jpg";
+  if (reg.includes("bordeaux")) return "/images/blog/journal-bordeaux-owc.jpg";
+  if (reg.includes("champagne") || reg.includes("italie"))
+    return "/images/blog/journal-festive-brunello.jpg";
+  return "/images/blog/journal-bordeaux-trio.jpg";
+}
+
 function WineInlineCard({
   wine,
   vatMode,
@@ -178,6 +189,7 @@ function WineInlineCard({
 }) {
   const activePrice = vatMode === "excl" ? wine.priceExclVat : wine.priceInclVat;
   const vatLabel = vatMode === "excl" ? copy.vatExcl : copy.vatIncl;
+  const photoSrc = resolveRealJournalWineImage(wine);
   const stockBadge =
     wine.stock <= 0
       ? copy.outOfStock
@@ -196,30 +208,30 @@ function WineInlineCard({
     return (
       <Link
         href={`/product/${wine.slug}`}
-        className="group flex flex-col h-full rounded-xl bg-white border border-[#5E1724]/12 overflow-hidden hover:border-[#C8A253] transition-colors no-underline"
+        className="group flex flex-row sm:flex-col h-full rounded-2xl sm:rounded-xl bg-white border border-[#5E1724]/12 overflow-hidden hover:border-[#C8A253] transition-colors no-underline shadow-2xs"
       >
-        <div className="h-36 sm:h-40 bg-[#F5EFE6] flex items-center justify-center p-3 overflow-hidden">
-          <div className="h-28 w-20 transition-transform duration-300 group-hover:scale-105">
-            <WineBottleVisual
-              name={wine.name}
-              region={wine.region}
-              appellation={wine.appellation}
-              vintage={wine.vintage}
-              color={wine.color}
-              format={wine.format}
-              compact
+        <div className="w-24 sm:w-full h-auto sm:h-48 shrink-0 bg-gradient-to-b from-[#F5EFE6] to-[#EAE0D0] flex items-center justify-center p-2.5 sm:p-3 overflow-hidden">
+          <div className="relative w-full h-28 sm:h-full sm:w-auto aspect-[3/4] rounded-xl overflow-hidden border border-[#5E1724]/12 bg-[#ECE6DD] shadow-xs">
+            <Image
+              src={photoSrc}
+              alt={wine.name}
+              fill
+              sizes="(max-width: 640px) 96px, 190px"
+              className="object-cover object-center transition-transform duration-300 group-hover:scale-105"
             />
           </div>
         </div>
 
-        <div className="flex flex-col flex-1 p-3.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-[#785719] mb-1">
-            {wine.appellation} · {String(wine.vintage)}
-          </span>
-          <span className="font-editorial text-[14px] sm:text-[15px] font-bold text-[#190D10] group-hover:text-[#5E1724] transition-colors leading-snug line-clamp-2 min-h-[2.5em]">
-            {wine.name}
-          </span>
-          <div className="mt-auto pt-3 flex items-center justify-between gap-2 border-t border-[#E6DDD0]/60">
+        <div className="flex flex-col flex-1 min-w-0 p-3.5 sm:p-4 justify-between">
+          <div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#785719] mb-1 block truncate">
+              {wine.appellation} · {String(wine.vintage)}
+            </span>
+            <span className="font-editorial text-[15px] font-bold text-[#190D10] group-hover:text-[#5E1724] transition-colors leading-snug line-clamp-2">
+              {wine.name}
+            </span>
+          </div>
+          <div className="mt-3 pt-2.5 flex items-center justify-between gap-2 border-t border-[#E6DDD0]/60">
             <div className="flex flex-col">
               <span className="font-mono text-sm font-black text-[#5E1724]">
                 {formatRawPrice(activePrice)}
@@ -242,27 +254,14 @@ function WineInlineCard({
       href={`/product/${wine.slug}`}
       className="group my-8 flex flex-col sm:flex-row items-stretch rounded-2xl bg-white border border-[#E6DDD0] overflow-hidden hover:border-[#C8A253] hover:shadow-lg transition-all duration-300 no-underline"
     >
-      <div className="relative sm:w-[190px] min-h-[168px] shrink-0 bg-gradient-to-b from-[#FAF6F0] via-[#F4ECE0] to-[#EAE0D0] flex items-center justify-center p-4 overflow-hidden">
-        <div
-          className="absolute inset-0 opacity-40 pointer-events-none"
-          style={{
-            background:
-              wine.color === "blanc" || wine.color === "bulles"
-                ? "radial-gradient(circle at 50% 45%, rgba(200,162,83,0.28), transparent 70%)"
-                : "radial-gradient(circle at 50% 45%, rgba(94,23,36,0.16), transparent 70%)",
-          }}
+      <div className="relative w-full sm:w-[190px] aspect-[4/3] sm:aspect-auto sm:min-h-[210px] shrink-0 bg-[#ECE6DD] overflow-hidden">
+        <Image
+          src={photoSrc}
+          alt={wine.name}
+          fill
+          sizes="(max-width: 640px) 100vw, 190px"
+          className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
         />
-        <div className="h-36 w-24 relative z-10 transition-transform duration-500 group-hover:scale-105">
-          <WineBottleVisual
-            name={wine.name}
-            region={wine.region}
-            appellation={wine.appellation}
-            vintage={wine.vintage}
-            color={wine.color}
-            format={wine.format}
-            compact
-          />
-        </div>
       </div>
 
       <div className="flex flex-col justify-center gap-2 p-4 sm:p-6 min-w-0 flex-1">
@@ -329,7 +328,11 @@ function LegacyProductCard({
         } bg-gradient-to-b from-[#FAF6F0] to-[#F3ECE0]`}
       >
         <Image
-          src={product.image || "/images/wine/red-wine-cutout.png"}
+          src={
+            isRealWineImage(product.image)
+              ? product.image
+              : "/images/wine/hero-cellar.jpg"
+          }
           alt={product.name}
           fill
           sizes="200px"
@@ -389,12 +392,14 @@ export function ArticleBody({
   products = [],
   relatedGuides = [],
   showToc = true,
+  hideTrailingShopCta = false,
   initialLocale,
 }: {
   content: string;
   products?: EmbedProduct[];
   relatedGuides?: EmbedGuide[];
   showToc?: boolean;
+  hideTrailingShopCta?: boolean;
   initialLocale?: WeVinoLang;
 }) {
   const storeLang = useWeVinoStore((s) => s.lang);
@@ -415,7 +420,16 @@ export function ArticleBody({
   const guidesBySlug = new Map(relatedGuides.map((g) => [g.slug, g]));
 
   const withIds = addHeadingIds(content || "");
-  const blocks = splitContentBlocks(withIds.html);
+  const rawBlocks = splitContentBlocks(withIds.html);
+  const blocks = rawBlocks.filter((block, idx) => {
+    if (!hideTrailingShopCta || block.type !== "shop") return true;
+    const hasLaterContent = rawBlocks.slice(idx + 1).some((b) => {
+      if (b.type !== "html") return true;
+      const text = b.html.replace(/<[^>]*>/g, "").trim();
+      return Boolean(text && !/^[.,;:\s]+$/.test(text));
+    });
+    return hasLaterContent;
+  });
 
   const hasExplicitGuide = blocks.some(
     (b) => b.type === "ghid" || b.type === "ghiduri"
@@ -450,7 +464,15 @@ export function ArticleBody({
           return (
             <div key={idx}>
               <div
-                dangerouslySetInnerHTML={{ __html: enhanceTables(block.html) }}
+                dangerouslySetInnerHTML={{
+                  __html: enhanceTables(
+                    block.html
+                      .replace(/<\s*(script|iframe|object|embed|form|style|meta|link|base)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
+                      .replace(/<\s*(script|iframe|object|embed|form|meta|link|base)\b[^>]*\/?>/gi, "")
+                      .replace(/\s+(on[a-z]+|formaction|srcdoc)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+                      .replace(/(href|src)\s*=\s*(?:"\s*(?:javascript|vbscript|data:text\/html)[^"]*"|'\s*(?:javascript|vbscript|data:text\/html)[^']*'|[^\s>]*?(?:javascript|vbscript):[^\s>]*)/gi, '$1="#"')
+                  ),
+                }}
               />
               {autoGuideToInsert && idx === 0 && blocks.length > 1 && (
                 <GuideCard guide={autoGuideToInsert} copy={copy} />
@@ -495,7 +517,7 @@ export function ArticleBody({
           return (
             <div
               key={idx}
-              className="my-8 grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4"
+              className="my-6 sm:my-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4"
             >
               {matchedWines.map((w) => (
                 <WineInlineCard
@@ -528,7 +550,7 @@ export function ArticleBody({
         return (
           <div
             key={idx}
-            className="my-8 grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4"
+            className="my-6 sm:my-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4"
           >
             {fallbackProducts.map((p) => (
               <LegacyProductCard

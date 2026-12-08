@@ -6,13 +6,13 @@ import { revalidatePath, revalidateTag } from 'next/cache';
 import type { ProductVideo } from "@/lib/api";
 
 /**
- * 🗑️ Curăță fișierul fizic dintr-un bucket Supabase Storage (fără fișiere fantomă)
- * Suportă atât bucket-ul nou 'videos' cât și vechiul 'influencers'
+ * Clean up physical video file from Supabase Storage (prevents orphan files)
+ * Supports both 'videos' and legacy 'influencers' buckets
  */
 export async function deleteVideoFromStorage(videoUrl: string) {
   try {
     const isAuth = await isAdminAuthorized();
-    if (!isAuth) throw new Error("Neautorizat");
+    if (!isAuth) throw new Error("Unauthorized");
 
     if (!videoUrl) return;
 
@@ -26,7 +26,7 @@ export async function deleteVideoFromStorage(videoUrl: string) {
       bucketName = 'influencers';
       filePath = videoUrl.split('/public/influencers/')[1];
     } else {
-      // Nu este stocat în supabase storage (ex: video static local /videos/...)
+      // Not stored in Supabase Storage (e.g. static local video /videos/...)
       return;
     }
 
@@ -38,9 +38,9 @@ export async function deleteVideoFromStorage(videoUrl: string) {
         .remove([filePath]);
 
       if (storageError) {
-        console.error(`❌ [STORAGE] Eroare la ștergerea videoclipului din ${bucketName}:`, storageError);
+        console.error(`❌ [STORAGE] Error deleting video from ${bucketName}:`, storageError);
       } else {
-        console.log(`🗑️ [STORAGE] Fișier video șters cu succes din ${bucketName}:`, filePath);
+        console.log(`🗑️ [STORAGE] Successfully deleted video file from ${bucketName}:`, filePath);
       }
     }
   } catch (e) {
@@ -49,25 +49,25 @@ export async function deleteVideoFromStorage(videoUrl: string) {
 }
 
 /**
- * 🎥 Generare Signed Upload URL pentru upload direct securizat în bucket-ul 'videos'
+ * Generate Signed Upload URL for direct upload to 'videos' bucket
  */
 export async function getSignedVideoUploadUrl(fileName: string, contentType: string) {
   const isAuth = await isAdminAuthorized();
-  if (!isAuth) throw new Error("Neautorizat");
+  if (!isAuth) throw new Error("Unauthorized");
 
   const fileExtension = fileName.split('.').pop()?.toLowerCase();
   const supportedVideo = contentType === 'video/mp4' || contentType === 'video/webm'
     || fileExtension === 'mp4' || fileExtension === 'webm' || fileExtension === 'mov';
     
   if (!supportedVideo) {
-    throw new Error('Format incompatibil. Încarcă un video MP4, MOV sau WebM.');
+    throw new Error('Incompatible format. Please upload an MP4, MOV, or WebM video.');
   }
 
   const fileExt = fileExtension || 'mp4';
   const newFileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
   const filePath = `reels/${newFileName}`;
 
-  // Verifică / creează bucket-ul 'videos' ca fiind public
+  // Check / create 'videos' bucket as public
   const { data: videoBucket } = await supabaseAdmin.storage.getBucket('videos');
   if (!videoBucket) {
     await supabaseAdmin.storage.createBucket('videos', { public: true });
@@ -78,7 +78,7 @@ export async function getSignedVideoUploadUrl(fileName: string, contentType: str
     .createSignedUploadUrl(filePath);
 
   if (error || !data) {
-    throw new Error(error?.message || "Nu s-a putut genera URL-ul de upload");
+    throw new Error(error?.message || "Could not generate upload URL");
   }
 
   const { data: { publicUrl } } = supabaseAdmin.storage
@@ -95,9 +95,12 @@ export async function getSignedVideoUploadUrl(fileName: string, contentType: str
 }
 
 /**
- * 📋 Preluare toate videoclipurile pentru panoul Admin
+ * Fetch all videos for the Admin panel
  */
 export async function getAdminVideos(): Promise<ProductVideo[]> {
+  const isAuth = await isAdminAuthorized();
+  if (!isAuth) throw new Error('Unauthorized');
+
   try {
     const { data, error } = await supabaseAdmin
       .from('product_videos')
@@ -149,14 +152,14 @@ const getCachedActiveVideos = unstable_cache(
 );
 
 /**
- * 🌟 Preluare videoclipuri active pentru Frontend (Homepage Carusel Rețete)
+ * Fetch active videos for Frontend (Homepage Video Carousel)
  */
 export async function getActiveVideosServer(): Promise<ProductVideo[]> {
   return getCachedActiveVideos();
 }
 
 /**
- * ➕ Adăugare videoclip nou în tabelul product_videos
+ * Add a new video to the product_videos table
  */
 export async function addAdminVideo(data: {
   name: string;
@@ -165,7 +168,7 @@ export async function addAdminVideo(data: {
   is_active?: boolean;
 }) {
   const isAuth = await isAdminAuthorized();
-  if (!isAuth) throw new Error("Neautorizat");
+  if (!isAuth) throw new Error("Unauthorized");
 
   const { data: inserted, error } = await supabaseAdmin
     .from('product_videos')
@@ -184,21 +187,23 @@ export async function addAdminVideo(data: {
   }
 
   revalidateTag('videos', 'max');
-  revalidatePath('/ro', 'page');
+  revalidatePath('/fr', 'page');
+  revalidatePath('/nl', 'page');
   revalidatePath('/en', 'page');
+  revalidatePath('/de', 'page');
   revalidatePath('/admin/videos');
   return { success: true, video: inserted as ProductVideo };
 }
 
 /**
- * ✏️ Editare videoclip (nume, video_url, is_active, display_order)
- * Șterge vechiul fișier din storage dacă video_url a fost înlocuit!
+ * Edit video (name, video_url, is_active, display_order)
+ * Deletes old file from storage if video_url was replaced.
  */
 export async function updateAdminVideo(id: number, data: Partial<ProductVideo>) {
   const isAuth = await isAdminAuthorized();
-  if (!isAuth) throw new Error("Neautorizat");
+  if (!isAuth) throw new Error("Unauthorized");
 
-  // Dacă s-a schimbat video_url, ștergem vechiul fișier din storage
+  // If video_url changed, delete the old file from storage
   if (data.video_url) {
     const { data: oldVideo } = await supabaseAdmin
       .from('product_videos')
@@ -222,18 +227,20 @@ export async function updateAdminVideo(id: number, data: Partial<ProductVideo>) 
   }
 
   revalidateTag('videos', 'max');
-  revalidatePath('/ro', 'page');
+  revalidatePath('/fr', 'page');
+  revalidatePath('/nl', 'page');
   revalidatePath('/en', 'page');
+  revalidatePath('/de', 'page');
   revalidatePath('/admin/videos');
   return { success: true };
 }
 
 /**
- * 🗑️ Ștergere definitivă videoclip: curăță fișierul fizic din Storage și rândul din baza de date
+ * Permanently delete video: cleans up physical file from Storage and row from DB
  */
 export async function deleteAdminVideo(id: number, videoUrl?: string) {
   const isAuth = await isAdminAuthorized();
-  if (!isAuth) throw new Error("Neautorizat");
+  if (!isAuth) throw new Error("Unauthorized");
 
   let urlToDelete = videoUrl;
 
@@ -264,18 +271,20 @@ export async function deleteAdminVideo(id: number, videoUrl?: string) {
   }
 
   revalidateTag('videos', 'max');
-  revalidatePath('/ro', 'page');
+  revalidatePath('/fr', 'page');
+  revalidatePath('/nl', 'page');
   revalidatePath('/en', 'page');
+  revalidatePath('/de', 'page');
   revalidatePath('/admin/videos');
   return { success: true };
 }
 
 /**
- * ↕️ Reordonare videoclipuri: actualizează display_order pentru fiecare element
+ * Reorder videos: updates display_order for each item
  */
 export async function reorderAdminVideos(updates: { id: number; display_order: number }[]) {
   const isAuth = await isAdminAuthorized();
-  if (!isAuth) throw new Error("Neautorizat");
+  if (!isAuth) throw new Error("Unauthorized");
 
   const promises = updates.map(u => 
     supabaseAdmin
@@ -292,8 +301,10 @@ export async function reorderAdminVideos(updates: { id: number; display_order: n
   }
 
   revalidateTag('videos', 'max');
-  revalidatePath('/ro', 'page');
+  revalidatePath('/fr', 'page');
+  revalidatePath('/nl', 'page');
   revalidatePath('/en', 'page');
+  revalidatePath('/de', 'page');
   revalidatePath('/admin/videos');
   return { success: true };
 }

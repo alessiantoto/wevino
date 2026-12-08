@@ -1,9 +1,8 @@
 /**
- * Utilitare pure pentru blog (fără 'use server'), folosite atât de server actions,
- * pagina de articol cât și de editorul din Admin. Totul pentru SEO automat.
+ * Pure blog utilities (shared by server actions, journal post pages, and Admin editor).
  */
 
-/** Slug curat, cu transliterare completă a diacriticelor românești. */
+/** Clean ASCII slug with transliteration for accents and special characters. */
 export function slugify(text: string): string {
   return text
     .toString()
@@ -21,10 +20,10 @@ export function slugify(text: string): string {
     .replace(/^-|-$/g, '');
 }
 
-/** Marker-ele de produs/ghid/CTA permise în conținut: [[produs:slug]], [[produse:a,b,c]], [[ghid:slug]], [[ghiduri:a,b,c]], [[shop]] */
+/** Content markers supported inside articles: [[produs:slug]], [[produse:a,b,c]], [[ghid:slug]], [[ghiduri:a,b,c]], [[shop]] */
 export const MARKER_REGEX = /\[\[(produs|produse|shop|ghid|ghiduri)(?::([^\]]*))?\]\]/g;
 
-/** Text curat (fără HTML, fără markere) dintr-un conținut de articol. */
+/** Plain text (HTML & markers stripped) from article content. */
 export function htmlToPlainText(content: string): string {
   return (content || '')
     .replace(MARKER_REGEX, ' ')
@@ -41,8 +40,7 @@ export function htmlToPlainText(content: string): string {
 }
 
 /**
- * Meta description inteligentă: primul paragraf real al articolului,
- * tăiat la sfârșit de propoziție sau cuvânt, între ~120 și 160 de caractere.
+ * Meta description helper: extracts first real paragraph trimmed cleanly between ~120 and 160 chars.
  */
 export function extractExcerpt(content: string, maxLength: number = 158): string {
   const firstParagraph = (content || '').match(/<p[^>]*>([\s\S]*?)<\/p>/i);
@@ -57,7 +55,7 @@ export function extractExcerpt(content: string, maxLength: number = 158): string
   return `${cut.substring(0, lastSpace > 100 ? lastSpace : maxLength - 1).replace(/[,;:\-–]$/, '')}...`;
 }
 
-/** Timp de citire real, calculat din numărul de cuvinte. */
+/** Estimated reading time calculated from word count. */
 export function calcReadTime(content: string): string {
   const words = htmlToPlainText(content).split(/\s+/).filter(Boolean).length;
   return `${Math.max(1, Math.ceil(words / 200))} min`;
@@ -72,13 +70,13 @@ export interface TocItem {
   text: string;
 }
 
-/** Adaugă id-uri la H2 și întoarce cuprinsul generat automat. */
+/** Adds id attributes to H2 headings and returns the auto-generated TOC. */
 export function addHeadingIds(html: string): { html: string; toc: TocItem[] } {
   const toc: TocItem[] = [];
   const used = new Set<string>();
   const out = (html || '').replace(/<h2([^>]*)>([\s\S]*?)<\/h2>/gi, (_m, attrs: string, inner: string) => {
     const text = htmlToPlainText(inner);
-    let id = slugify(text) || `sectiune-${toc.length + 1}`;
+    let id = slugify(text) || `section-${toc.length + 1}`;
     while (used.has(id)) id = `${id}-${toc.length + 1}`;
     used.add(id);
     toc.push({ id, text });
@@ -93,7 +91,7 @@ export interface FaqItem {
   answer: string;
 }
 
-/** Extrage întrebările din blocurile <details class="faq"> sau <dt>/<dd> pentru schema FAQPage. */
+/** Extracts FAQ items from <details class="faq"> or <dt>/<dd> blocks for JSON-LD FAQPage schema. */
 export function extractFaqs(content: string): FaqItem[] {
   const faqs: FaqItem[] = [];
   const detailsRe = /<details[^>]*class="[^"]*faq[^"]*"[^>]*>\s*<summary[^>]*>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/gi;
@@ -104,7 +102,7 @@ export function extractFaqs(content: string): FaqItem[] {
     if (question && answer) faqs.push({ question, answer });
   }
 
-  // Extrage și din perechile semantice de definiții <dt> (întrebare) / <dd> (răspuns)
+  // Extract from semantic definition pairs <dt> / <dd>
   const dlRe = /<dt[^>]*>([\s\S]*?)<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/gi;
   while ((m = dlRe.exec(content || '')) !== null) {
     const question = htmlToPlainText(m[1]);
@@ -117,7 +115,7 @@ export function extractFaqs(content: string): FaqItem[] {
   return faqs;
 }
 
-/** Toate sluga-urile de produs referite în articol (markere + linkuri /product/...). */
+/** Extracts all product slugs referenced in the article (markers + /product/... links). */
 export function extractProductSlugs(content: string): string[] {
   const slugs = new Set<string>();
   const re = new RegExp(MARKER_REGEX.source, 'g');
@@ -132,7 +130,7 @@ export function extractProductSlugs(content: string): string[] {
   return Array.from(slugs);
 }
 
-/** Împarte conținutul în bucăți HTML și markere de produs/ghid, în ordinea apariției. */
+/** Splits content into alternating HTML and product/guide marker blocks. */
 export type ContentBlock =
   | { type: 'html'; html: string }
   | { type: 'produs'; slugs: string[] }
@@ -159,10 +157,10 @@ export function splitContentBlocks(content: string): ContentBlock[] {
   return blocks;
 }
 
-/** Denumire scurtă de produs pentru carduri (fără brand și mărime repetate). */
+/** Short product label for cards. */
 export function shortProductName(name: string): string {
   return (name || '')
-    .replace(/Aceites Peset/gi, '')
+    .replace(/WeVino/gi, '')
     .replace(/,?\s*\d+\s?ml\.?\s*$/i, '')
     .replace(/\s+\d+\s?ml\.?\s*$/i, '')
     .replace(/\s+/g, ' ')
@@ -171,8 +169,7 @@ export function shortProductName(name: string): string {
 }
 
 /**
- * Pentru fiecare tabel: pune clasa "tbl" și atributul data-label pe fiecare celulă,
- * pe baza capului de tabel. Pe telefon, CSS-ul transformă rândurile în carduri.
+ * Adds class "tbl" and data-label attributes on table cells for responsive mobile card rendering.
  */
 export function enhanceTables(html: string): string {
   return (html || '').replace(/<table([^>]*)>([\s\S]*?)<\/table>/gi, (_m, attrs: string, inner: string) => {
@@ -198,21 +195,20 @@ export function enhanceTables(html: string): string {
   });
 }
 
-/** Normalizează orice variație de categorie la cele 6 categorii canonice ale blogului. */
+/** Normalizes any category variation into canonical journal categories. */
 export function normalizeCategory(cat?: string): string {
-  if (!cat) return 'Ghid de Calitate';
+  if (!cat) return 'Quality Guide';
   const c = cat.toLowerCase();
-  if (c.includes('horeca') || c.includes('business') || c.includes('retail')) return 'HoReCa & B2B';
-  if (c.includes('cadou') || c.includes('lifestyle') || c.includes('pairing') || c.includes('aperitiv')) return 'Cadouri & Lifestyle';
-  if (c.includes('nutri') || c.includes('sănătate') || c.includes('sanatate') || c.includes('familie') || c.includes('îngrijire') || c.includes('ingrijire') || c.includes('slăbire')) return 'Nutriție & Sănătate';
-  if (c.includes('moștenire') || c.includes('mostenire') || c.includes('tradi') || c.includes('terroir') || c.includes('soi')) return 'Moștenire & Tradiție';
-  if (c.includes('gătit') || c.includes('gatit') || c.includes('rețet') || c.includes('retet') || c.includes('brutărie') || c.includes('sos')) return 'Gătit & Rețete';
-  return 'Ghid de Calitate';
+  if (c.includes('horeca') || c.includes('business') || c.includes('retail') || c.includes('b2b')) return 'HoReCa & B2B';
+  if (c.includes('cadou') || c.includes('lifestyle') || c.includes('pairing') || c.includes('aperitiv') || c.includes('accord') || c.includes('gift')) return 'Accords & Lifestyle';
+  if (c.includes('garde') || c.includes('cellar') || c.includes('kelder') || c.includes('conservation') || c.includes('cave')) return 'Cellar & Conservation';
+  if (c.includes('terroir') || c.includes('tradition') || c.includes('domain') || c.includes('moștenire') || c.includes('histoire')) return 'Terroir & Estates';
+  if (c.includes('gastro') || c.includes('cuisine') || c.includes('accord') || c.includes('service')) return 'Gastronomy & Service';
+  return 'Quality Guide';
 }
 
 /**
- * Motor de internal linking inteligent:
- * Găsește cele mai relevante 2-3 articole conexe pe baza categoriei și a cuvintelor cheie semantice.
+ * Semantic internal linking helper: finds top related articles by category and keyword overlap.
  */
 export function getRelatedArticles(currentSlug: string, allArticles: any[], limit: number = 3): any[] {
   const current = allArticles.find(a => a.slug === currentSlug);

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { syncUndeliveredOrdersTracking } from '@/lib/tracking-sync';
+import { timingSafeEqualStrings } from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60; // Max allowed for Vercel Hobby/Pro functions
@@ -14,10 +15,10 @@ export async function GET(request: Request) {
     if (!cronSecret) {
       return NextResponse.json({ error: 'CRON_SECRET is not configured' }, { status: 503 });
     }
-    if (authHeader !== `Bearer ${cronSecret}`) {
+    if (!authHeader || !timingSafeEqualStrings(authHeader, `Bearer ${cronSecret}`)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-  } else if (cronSecret && authHeader && authHeader !== `Bearer ${cronSecret}`) {
+  } else if (cronSecret && authHeader && !timingSafeEqualStrings(authHeader, `Bearer ${cronSecret}`)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

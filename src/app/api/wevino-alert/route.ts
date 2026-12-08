@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { resend } from "@/lib/resend-service";
 import { rateLimiters, getClientIp, checkRateLimit } from "@/lib/ratelimit";
 import { supabaseAdmin, isSupabaseAdminConfigured } from "@/lib/supabase-admin";
+import { formatSenderAddress, getWeVinoFullConfig } from "@/lib/wevino-settings";
 
 type AlertLang = "fr" | "nl" | "en" | "de";
 
@@ -104,13 +105,14 @@ export async function POST(req: Request) {
       }
     }
 
-    // Dispatch notification email to Jurgen De Weghe (graceful when RESEND_API_KEY isn't set)
+    // Dispatch notification email
+    const biz = await getWeVinoFullConfig();
     try {
       const result = await resend.emails.send({
-        from: "WeVino Alertes <noreply@wevino.be>",
-        to: ["jdeweghe@wevino.be"],
+        from: formatSenderAddress(biz, "Alertes"),
+        to: [biz.notificationEmail],
         reply_to: email,
-        subject: `[Alerte Réassort WeVino] ${displayWine} — ${email}`,
+        subject: `[Alerte Réassort ${biz.brandName}] ${displayWine} — ${email}`,
         html: `
           <div style="font-family:sans-serif;max-width:580px;margin:0 auto;color:#190D10;line-height:1.6;background:#FFFFFF;border:1px solid #E6DDD0;border-radius:16px;padding:24px;">
             <div style="font-size:11px;letter-spacing:0.15em;text-transform:uppercase;color:#785719;font-weight:700;">

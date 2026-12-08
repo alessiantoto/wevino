@@ -48,7 +48,7 @@ export async function getAffiliateDashboardData(): Promise<{ success: boolean; d
   const session = await getAffiliateSession();
   
   if (!session?.id) {
-    return { success: false, error: 'Neautorizat' };
+    return { success: false, error: 'Unauthorized' };
   }
 
   // 1. Fetch affiliate profile
@@ -60,11 +60,11 @@ export async function getAffiliateDashboardData(): Promise<{ success: boolean; d
 
   if (affError || !affiliate) {
     console.error('Affiliate fetch error:', affError);
-    return { success: false, error: 'Afiliat inexistent.' };
+    return { success: false, error: 'Affiliate account not found.' };
   }
 
   if (affiliate.status !== 'active') {
-    return { success: false, error: 'Contul tău de afiliat nu este activ.' };
+    return { success: false, error: 'Your affiliate account is not active.' };
   }
 
   const commissionPercent = Number(affiliate.commission_percent) || 10;
@@ -124,24 +124,24 @@ export async function getAffiliateDashboardData(): Promise<{ success: boolean; d
       calculatedCommissions += commission;
     }
 
-    // Clean order number (prefer human-friendly PRIMERA reference over raw payment id)
-    const primeraId = o.receipt_url?.match(/PRIMERA-[A-Za-z0-9-]+/)?.[0] 
-      || (o.payment_intent_id?.startsWith('PRIMERA-') ? o.payment_intent_id : null);
+    // Clean order number (prefer human-friendly WEVINO reference over raw payment id)
+    const wevinoId = o.receipt_url?.match(/(?:WEVINO|ORD)-[A-Za-z0-9-]+/)?.[0] 
+      || (o.payment_intent_id?.startsWith('WEVINO-') ? o.payment_intent_id : null);
 
-    const orderNumber = primeraId 
-      ? primeraId 
+    const orderNumber = wevinoId 
+      ? wevinoId 
       : (o.id ? o.id.slice(0, 8).toUpperCase() : 'ORD');
 
-    // Process items (what was bought: title, flavor/variant, quantity, image)
+    // Process items (what was bought: title, variant, quantity, image)
     const rawItems = Array.isArray(o.items) ? o.items : [];
     const items: AffiliateOrderItem[] = rawItems.map((item: any) => {
       let itemName = typeof item.name === 'object' && item.name !== null
-        ? item.name.ro || item.name.en || Object.values(item.name)[0] || 'Produs'
-        : String(item.name || 'Produs');
+        ? item.name.fr || item.name.en || Object.values(item.name)[0] || 'Product'
+        : String(item.name || 'Product');
 
       let variantStr = item.selectedVariant?.name || item.variant || null;
       if (typeof variantStr === 'object' && variantStr !== null) {
-        variantStr = variantStr.ro || variantStr.en || Object.values(variantStr)[0] || null;
+        variantStr = variantStr.fr || variantStr.en || Object.values(variantStr)[0] || null;
       }
 
       return {
@@ -158,7 +158,7 @@ export async function getAffiliateDashboardData(): Promise<{ success: boolean; d
       orderNumber,
       createdAt: o.created_at || new Date().toISOString(),
       status: o.status || 'processing',
-      currency: (o.currency || 'RON').toUpperCase(),
+      currency: (o.currency || 'EUR').toUpperCase(),
       totalAmount: orderTotal,
       subtotal: orderSubtotal,
       commissionAmount: commission,
@@ -216,17 +216,17 @@ export async function updateAffiliatePaymentDetailsAction(formData: {
 }) {
   const session = await getAffiliateSession();
   if (!session?.id) {
-    return { success: false, error: 'Neautorizat' };
+    return { success: false, error: 'Unauthorized' };
   }
 
   // 🛡️ Anti-XSS & Anti-Injection Sanitization
   if (typeof formData.iban !== 'string' || typeof formData.bankName !== 'string' || typeof formData.accountHolder !== 'string') {
-    return { success: false, error: 'Date invalide.' };
+    return { success: false, error: 'Invalid input data.' };
   }
 
   // Block any HTML/script injection attempts
   if (/[<>{}]/i.test(formData.iban) || /[<>{}]/i.test(formData.bankName) || /[<>{}]/i.test(formData.accountHolder)) {
-    return { success: false, error: 'Caractere nepermise detectate.' };
+    return { success: false, error: 'Forbidden characters detected.' };
   }
 
   const cleanIban = formData.iban.trim().replace(/\s+/g, '').toUpperCase().slice(0, 34);
@@ -235,7 +235,7 @@ export async function updateAffiliatePaymentDetailsAction(formData: {
 
   // Validate IBAN format (starts with 2 country letters, followed by 10-32 alphanumeric characters)
   if (!cleanIban || !/^[A-Z]{2}[0-9A-Z]{10,32}$/.test(cleanIban)) {
-    return { success: false, error: 'Codul IBAN introdus nu are un format valid (ex: RO49AAAA...).' };
+    return { success: false, error: 'The entered IBAN does not have a valid format (e.g., BE68539007547034).' };
   }
 
   // Fetch current payment details
@@ -246,7 +246,7 @@ export async function updateAffiliatePaymentDetailsAction(formData: {
     .single();
 
   if (fetchErr) {
-    return { success: false, error: 'Eroare la actualizarea datelor de plată.' };
+    return { success: false, error: 'Error updating payment details.' };
   }
 
   const existingDetails = currentAff?.payment_details || {};
@@ -268,7 +268,7 @@ export async function updateAffiliatePaymentDetailsAction(formData: {
 
   if (updateErr) {
     console.error('Error saving affiliate payment details:', updateErr);
-    return { success: false, error: 'Salvarea a eșuat. Încearcă din nou.' };
+    return { success: false, error: 'Failed to save payment details. Please try again.' };
   }
 
   revalidatePath('/[locale]/affiliate/dashboard', 'page');
@@ -278,7 +278,7 @@ export async function updateAffiliatePaymentDetailsAction(formData: {
 export async function deleteAffiliatePaymentDetailsAction(): Promise<{ success: boolean; error?: string }> {
   const session = await getAffiliateSession();
   if (!session?.id) {
-    return { success: false, error: 'Neautorizat' };
+    return { success: false, error: 'Unauthorized' };
   }
 
   const { data: currentAff, error: fetchErr } = await supabaseAdmin
@@ -288,7 +288,7 @@ export async function deleteAffiliatePaymentDetailsAction(): Promise<{ success: 
     .single();
 
   if (fetchErr) {
-    return { success: false, error: 'Eroare la ștergerea datelor de plată.' };
+    return { success: false, error: 'Error deleting payment details.' };
   }
 
   const existingDetails = currentAff?.payment_details || {};
@@ -310,7 +310,7 @@ export async function deleteAffiliatePaymentDetailsAction(): Promise<{ success: 
 
   if (updateErr) {
     console.error('Error deleting affiliate payment details:', updateErr);
-    return { success: false, error: 'Ștergerea a eșuat. Încearcă din nou.' };
+    return { success: false, error: 'Failed to delete payment details. Please try again.' };
   }
 
   revalidatePath('/[locale]/affiliate/dashboard', 'page');

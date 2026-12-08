@@ -2,9 +2,15 @@
 
 import { supabaseAdmin, isSupabaseAdminConfigured } from "@/lib/supabase-admin";
 import { isAdminAuthorized } from "./admin-auth";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 
-import { unstable_cache } from 'next/cache';
+const PUBLIC_STORE_SETTING_KEYS = new Set<string>([
+  "shipping_config",
+  "cookie_consent_enabled",
+  "popup_config",
+  "active_promotion",
+  "checkout_controls",
+]);
 
 const getCachedSiteSetting = unstable_cache(
   async (id: string): Promise<any> => {
@@ -14,7 +20,7 @@ const getCachedSiteSetting = unstable_cache(
         .from('store_settings')
         .select('value')
         .eq('key', id)
-        .single();
+        .maybeSingle();
 
       if (error || !data) return null;
       return data.value;
@@ -24,13 +30,19 @@ const getCachedSiteSetting = unstable_cache(
   },
   ['site-setting-cache-wevino'],
   {
-    revalidate: 86400, // 24h cache
-    tags: ['settings']
+    revalidate: 3600,
+    tags: ['settings', 'store_settings']
   }
 );
 
-// Direct DB fetch via cache
+// Direct DB fetch via cache — restricts non-public keys to authorized admins
 export async function getSiteSetting(id: string): Promise<any> {
+  if (!PUBLIC_STORE_SETTING_KEYS.has(id)) {
+    const isAuth = await isAdminAuthorized();
+    if (!isAuth) {
+      return null;
+    }
+  }
   return getCachedSiteSetting(id);
 }
 
@@ -42,8 +54,9 @@ export async function updateSiteSetting(id: string, value: any) {
     .from('store_settings')
     .upsert({
       key: id,
-      value
-    })
+      value,
+      updated_at: new Date().toISOString()
+    }, { onConflict: 'key' })
     .select()
     .single();
 
@@ -52,8 +65,13 @@ export async function updateSiteSetting(id: string, value: any) {
     throw new Error(error.message);
   }
 
-  revalidatePath('/ro', 'page');
+  revalidateTag('settings', 'max');
+  revalidateTag('store_settings', 'max');
+  revalidatePath('/', 'layout');
+  revalidatePath('/fr', 'page');
+  revalidatePath('/nl', 'page');
   revalidatePath('/en', 'page');
+  revalidatePath('/de', 'page');
   return data.value;
 }
 
@@ -64,13 +82,15 @@ export async function uploadPromoImage(formData: FormData) {
   const file = formData.get('file') as File;
   if (!file) throw new Error('No file provided');
 
-  const fileExt = file.name.split('.').pop();
-  const fileName = `promo-${Date.now()}.${fileExt}`;
+  const { validateImageUpload } = await import('@/lib/security');
+  const { ext, contentType } = validateImageUpload(file);
+  const fileName = `promo-${Date.now()}.${ext}`;
   const filePath = `promotie/${fileName}`;
 
   const { error } = await supabaseAdmin.storage
     .from('marketing')
     .upload(filePath, file, {
+      contentType,
       cacheControl: '3600',
       upsert: false
     });

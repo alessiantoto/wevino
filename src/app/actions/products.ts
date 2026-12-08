@@ -5,8 +5,9 @@ import { uploadBufferToR2, deleteFromR2 } from '@/lib/r2';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabase-admin';
 import type { Product, ProductVideo } from '@/lib/api';
 import { WEVINO_PRODUCTS } from '@/lib/data/wines';
+import { isRealWineImage } from '@/lib/data/wine-media';
 import { isAdminAuthorized } from './admin-auth';
-import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache';
+import { revalidatePath, revalidateTag, unstable_cache, updateTag } from 'next/cache';
 
 // Helper to safely parse JSONB fields from DB
 const parseJSONB = (val: any) => {
@@ -16,33 +17,51 @@ const parseJSONB = (val: any) => {
   return val;
 };
 
-const MOCK_BUNDLE_VARIANTS: Record<string, any> = {
-  "pachet-maieu-jeleuri": {
-    size: {
-      label: { ro: "Mărime", en: "Size" },
-      options: ["S", "M", "L", "XL"]
-    },
-    flavor: {
-      label: { ro: "Aromă Jeleuri", en: "Gummies Flavor" },
-      options: [
-        { name: { ro: "Căpșuni Dulci", en: "Sweet Strawberry" }, imageIndex: 0 },
-        { name: { ro: "Explozie de Afine", en: "Blueberry Blast" }, imageIndex: 0 },
-        { name: { ro: "Pepene Roșu", en: "Watermelon" }, imageIndex: 0 },
-        { name: { ro: "Lemon & Lime", en: "Lemon & Lime" }, imageIndex: 0 }
-      ]
-    }
-  }
-};
-
 // Map DB row to Product interface
 const mapProduct = (p: any): Product => {
   // name and description might be JSONB for i18n
-  const nameStr = typeof p.name === 'object' ? (p.name.ro || p.name.en || '') : (p.name || '');
-  const descStr = typeof p.description === 'object' ? (p.description.ro || p.description.en || '') : (p.description || '');
+  const nameStr =
+    typeof p.name === 'object' && p.name !== null
+      ? (p.name.fr || p.name.nl || p.name.en || p.name.de || '')
+      : (p.name || '');
+  const descStr =
+    typeof p.description === 'object' && p.description !== null
+      ? (p.description.fr || p.description.nl || p.description.en || p.description.de || '')
+      : (p.description || '');
 
-  const DEFAULT_IMAGE = '/images/placeholder.jpg';
-  const mainImage = p.main_image || DEFAULT_IMAGE;
-  const allImages = p.images && p.images.length > 0 ? p.images : [mainImage];
+  const DEFAULT_IMAGE = '/images/wine/red-wine-cutout.png';
+  const staticFallback = WEVINO_PRODUCTS.find((w) => w.slug === p.slug);
+  const parsedMeta = parseJSONB(p.metadata);
+  const metaObj =
+    parsedMeta && typeof parsedMeta === 'object' ? (parsedMeta as Record<string, unknown>) : {};
+  const fallbackMeta = staticFallback?.metadata || {};
+
+  const dbHasRealMain = isRealWineImage(p.main_image);
+  const dbRealGallery = Array.isArray(p.images)
+    ? (p.images as string[]).filter((x) => isRealWineImage(x))
+    : [];
+
+  const mainImage = dbHasRealMain
+    ? p.main_image
+    : staticFallback?.image || p.main_image || DEFAULT_IMAGE;
+  const allImages =
+    dbRealGallery.length > 0
+      ? dbRealGallery
+      : staticFallback?.images && staticFallback.images.some((x) => isRealWineImage(x))
+      ? staticFallback.images
+      : [mainImage];
+
+  const mergedMeta: Record<string, unknown> = {
+    ...fallbackMeta,
+    ...metaObj,
+    ...(metaObj.e_label ? {} : fallbackMeta.e_label ? { e_label: fallbackMeta.e_label } : {}),
+    ...(metaObj.abv ? {} : fallbackMeta.abv ? { abv: fallbackMeta.abv } : {}),
+    ...(metaObj.certification
+      ? {}
+      : fallbackMeta.certification
+      ? { certification: fallbackMeta.certification }
+      : {}),
+  };
 
   return {
     id: p.id,
@@ -53,8 +72,8 @@ const mapProduct = (p: any): Product => {
     description: descStr,
     image: mainImage,
     images: allImages,
-    stock_quantity: p.stock_quantity || 0,
-    weight: p.weight || 0.5,
+    stock_quantity: p.stock_quantity ?? 0,
+    weight: p.weight || 1.35,
     length_mm: p.length_mm || 100,
     width_mm: p.width_mm || 100,
     height_mm: p.height_mm || 100,
@@ -66,34 +85,37 @@ const mapProduct = (p: any): Product => {
     specs: parseJSONB(p.specs_summary) || undefined,
     specs_summary: parseJSONB(p.specs_summary) || undefined,
     badge: p.badge || undefined,
-    brand: p.brand || p.metadata?.producer || 'WeVino',
-    metadata: parseJSONB(p.metadata) || undefined,
+    brand: p.brand || (mergedMeta.producer as string | undefined) || 'WeVino',
+    metadata: mergedMeta,
   };
 };
 
-const PUBLIC_PRODUCT_COLUMNS = 'id, slug, name, brand, price_numeric, original_price_numeric, description, main_image, images, stock_quantity, weight, length_mm, width_mm, height_mm, is_active, variants, advantages, usage_signs, specs_summary, badge, metadata';
+const PUBLIC_PRODUCT_COLUMNS = 'id, slug, name, brand, price_numeric, original_price_numeric, description, main_image, images, stock_quantity, weight, length_mm, width_mm, height_mm, is_active, variants, advantages, usage_signs, specs_summary, badge, metadata, updated_at, created_at';
 
 const getCachedProducts = unstable_cache(
   async (): Promise<Product[]> => {
     if (!isSupabaseAdminConfigured) {
       return WEVINO_PRODUCTS;
     }
+    try {
+      const { data, error } = await supabaseAdmin
+        .from('products')
+        .select(PUBLIC_PRODUCT_COLUMNS)
+        .eq('is_active', true)
+        .order('created_at', { ascending: false })
+        .limit(1000);
 
-    const { data, error } = await supabaseAdmin
-      .from('products')
-      .select(PUBLIC_PRODUCT_COLUMNS)
-      .eq('is_active', true)
-      .order('created_at', { ascending: false })
-      .limit(100);
+      if (error || !data || data.length === 0) {
+        if (error) console.error('Error fetching products:', error);
+        return WEVINO_PRODUCTS;
+      }
 
-    if (error || !data || data.length === 0) {
-      if (error) console.error('Error fetching products:', error);
+      return data.map(mapProduct);
+    } catch {
       return WEVINO_PRODUCTS;
     }
-
-    return data.map(mapProduct);
   },
-  ['public-products-list-wevino-v1'],
+  ['public-products-list-wevino-v2'],
   {
     revalidate: 86400, // 24 hours cache
     tags: ['products']
@@ -102,6 +124,36 @@ const getCachedProducts = unstable_cache(
 
 export async function getProductsServer(): Promise<Product[]> {
   return getCachedProducts();
+}
+
+const getCachedActiveProductCount = unstable_cache(
+  async (): Promise<number> => {
+    if (!isSupabaseAdminConfigured) {
+      return WEVINO_PRODUCTS.length;
+    }
+    try {
+      const { count, error } = await supabaseAdmin
+        .from('products')
+        .select('id', { count: 'exact', head: true })
+        .eq('is_active', true);
+
+      if (error || typeof count !== 'number' || count <= 0) {
+        return WEVINO_PRODUCTS.length;
+      }
+      return count;
+    } catch {
+      return WEVINO_PRODUCTS.length;
+    }
+  },
+  ['public-products-count-wevino-v1'],
+  {
+    revalidate: 86400,
+    tags: ['products'],
+  }
+);
+
+export async function getActiveProductCountServer(): Promise<number> {
+  return getCachedActiveProductCount();
 }
 
 export async function getAdminProductsServer(): Promise<Product[]> {
@@ -129,20 +181,23 @@ const getCachedProductBySlug = unstable_cache(
     if (!isSupabaseAdminConfigured) {
       return fallback;
     }
+    try {
+      const { data, error } = await supabaseAdmin
+        .from('products')
+        .select(PUBLIC_PRODUCT_COLUMNS)
+        .eq('slug', slug)
+        .single();
 
-    const { data, error } = await supabaseAdmin
-      .from('products')
-      .select(PUBLIC_PRODUCT_COLUMNS)
-      .eq('slug', slug)
-      .single();
+      if (error || !data) {
+        return fallback;
+      }
 
-    if (error || !data) {
+      return mapProduct(data);
+    } catch {
       return fallback;
     }
-
-    return mapProduct(data);
   },
-  ['product-by-slug-wevino-v1'],
+  ['product-by-slug-wevino-v2'],
   {
     revalidate: 86400, // 24 hours cache
     tags: ['products']
@@ -153,6 +208,23 @@ export async function getProductBySlugServer(slug: string): Promise<Product | nu
   return getCachedProductBySlug(slug);
 }
 
+export async function getAdminProductBySlugServer(slug: string): Promise<Product | null> {
+  const isAuthorized = await isAdminAuthorized();
+  if (!isAuthorized) return null;
+  if (!isSupabaseAdminConfigured) {
+    return WEVINO_PRODUCTS.find((p) => p.slug === slug) || null;
+  }
+  const { data, error } = await supabaseAdmin
+    .from('products')
+    .select(PUBLIC_PRODUCT_COLUMNS)
+    .eq('slug', slug)
+    .maybeSingle();
+  if (error || !data) {
+    return WEVINO_PRODUCTS.find((p) => p.slug === slug) || null;
+  }
+  return mapProduct(data);
+}
+
 import { getActiveVideosServer } from './admin-videos';
 
 const getCachedPublicInfluencers = unstable_cache(
@@ -161,7 +233,7 @@ const getCachedPublicInfluencers = unstable_cache(
   },
   ['public-influencers-list-v3'],
   {
-    revalidate: 86400, // 24h, invalidat prin revalidateTag('videos') din admin
+    revalidate: 86400, // 24h, invalidated via revalidateTag('videos') from admin
     tags: ['videos', 'influencers']
   }
 );
@@ -173,8 +245,8 @@ export async function getPublicInfluencers(): Promise<ProductVideo[]> {
 async function deleteImageFromAnyStorage(urlOrKey: string) {
   if (!urlOrKey) return;
   try {
-    if (urlOrKey.includes('media.primeratop.ro/')) {
-      const key = urlOrKey.split('media.primeratop.ro/')[1]?.split('#')[0].split('?')[0];
+    if (urlOrKey.includes('media.wevino.be/')) {
+      const key = urlOrKey.split('media.wevino.be/')[1]?.split('#')[0].split('?')[0];
       if (key) await deleteFromR2(key);
     } else if (urlOrKey.includes('/public/products/')) {
       const path = urlOrKey.split('/public/products/')[1]?.split('#')[0].split('?')[0];
@@ -221,11 +293,16 @@ export async function deleteProductServer(id: string): Promise<{ success: boolea
       return { success: false, error: error.message };
     }
 
-    revalidateTag('products', 'max');
-    revalidatePath('/ro', 'page');
+    updateTag('products');
+    revalidatePath('/fr', 'page');
+    revalidatePath('/nl', 'page');
     revalidatePath('/en', 'page');
-    revalidatePath('/ro/shop', 'page');
+    revalidatePath('/de', 'page');
+    revalidatePath('/fr/shop', 'page');
+    revalidatePath('/nl/shop', 'page');
     revalidatePath('/en/shop', 'page');
+    revalidatePath('/de/shop', 'page');
+    revalidatePath('/admin/products');
 
     return { success: true };
   } catch (error: any) {
@@ -248,7 +325,7 @@ export async function saveProductServer(formData: FormData): Promise<{ success: 
     const productData = JSON.parse(formData.get('product') as string);
     const variantsData = JSON.parse(formData.get('variants') as string);
 
-    const isNew = productData.id === 'nou' || !productData.id;
+    const isNew = productData.id === 'new' || productData.id === 'nou' || !productData.id;
     let oldProduct: any = null;
     if (!isNew) {
       const { data } = await supabaseAdmin.from('products').select('*').eq('id', productData.id).single();
@@ -259,16 +336,18 @@ export async function saveProductServer(formData: FormData): Promise<{ success: 
 
     let mainImageUrl = productData.image || null;
 
+    const { validateImageUpload } = await import('@/lib/security');
+
     // 1. Upload Main Image to Cloudflare R2
     const mainImageFile = formData.get('mainImage') as File | null;
     if (mainImageFile) {
+      const { ext, contentType } = validateImageUpload(mainImageFile);
       if (oldProduct && oldProduct.main_image) {
         await deleteImageFromAnyStorage(oldProduct.main_image);
       }
-      const ext = mainImageFile.name.split('.').pop() || 'webp';
       const r2Key = `products/main/${Date.now()}_main.${ext}`;
       const buffer = Buffer.from(await mainImageFile.arrayBuffer());
-      const { publicUrl } = await uploadBufferToR2(r2Key, buffer, mainImageFile.type || 'image/webp');
+      const { publicUrl } = await uploadBufferToR2(r2Key, buffer, contentType);
       mainImageUrl = publicUrl;
     }
 
@@ -278,6 +357,7 @@ export async function saveProductServer(formData: FormData): Promise<{ success: 
       let vImageUrl = v.image || null;
       const vFile = formData.get(`variantImage_${v.id}`) as File | null;
       if (vFile) {
+        const { ext, contentType } = validateImageUpload(vFile);
         if (oldProduct) {
           const oldVariants = parseJSONB(oldProduct.variants);
           const oldVar = oldVariants?.options?.find((opt:any) => opt.id === v.id);
@@ -285,10 +365,10 @@ export async function saveProductServer(formData: FormData): Promise<{ success: 
             await deleteImageFromAnyStorage(oldVar.image);
           }
         }
-        const ext = vFile.name.split('.').pop() || 'webp';
-        const r2Key = `products/variants/${Date.now()}_var_${v.id}.${ext}`;
+        const safeVarId = String(v.id || 'v').replace(/[^a-zA-Z0-9_-]/g, '');
+        const r2Key = `products/variants/${Date.now()}_var_${safeVarId}.${ext}`;
         const buffer = Buffer.from(await vFile.arrayBuffer());
-        const { publicUrl } = await uploadBufferToR2(r2Key, buffer, vFile.type || 'image/webp');
+        const { publicUrl } = await uploadBufferToR2(r2Key, buffer, contentType);
         vImageUrl = publicUrl;
       }
       finalVariants.push({
@@ -328,16 +408,26 @@ export async function saveProductServer(formData: FormData): Promise<{ success: 
     };
 
     const payload = {
-      name: { ro: productData.name || 'Produs Nou', en: productData.name || 'New Product' },
+      name: {
+        fr: productData.name || 'New Product',
+        nl: productData.name || 'New Product',
+        en: productData.name || 'New Product',
+        de: productData.name || 'New Product',
+      },
       slug,
       price_numeric: parseFloat(productData.price) || 0,
       original_price_numeric: productData.originalPrice ? parseFloat(productData.originalPrice) : null,
       stock_quantity: parseInt(productData.inventory) || 0,
-      weight: parseFloat(productData.weight) || 0.5,
+      weight: parseFloat(productData.weight) || 1.35,
       length_mm: parseInt(productData.length_mm) || 100,
       width_mm: parseInt(productData.width_mm) || 100,
       height_mm: parseInt(productData.height_mm) || 100,
-      description: { ro: productData.description || '', en: productData.description || '' },
+      description: {
+        fr: productData.description || '',
+        nl: productData.description || '',
+        en: productData.description || '',
+        de: productData.description || '',
+      },
       main_image: mainImageUrl,
       variants: variantsJsonb,
       is_active: productData.status === 'active',
@@ -365,11 +455,16 @@ export async function saveProductServer(formData: FormData): Promise<{ success: 
       }
     }
 
-    revalidateTag('products', 'max');
-    revalidatePath('/ro', 'page');
+    updateTag('products');
+    revalidatePath('/fr', 'page');
+    revalidatePath('/nl', 'page');
     revalidatePath('/en', 'page');
-    revalidatePath('/ro/shop', 'page');
+    revalidatePath('/de', 'page');
+    revalidatePath('/fr/shop', 'page');
+    revalidatePath('/nl/shop', 'page');
     revalidatePath('/en/shop', 'page');
+    revalidatePath('/de/shop', 'page');
+    revalidatePath('/admin/products');
 
     return { success: true };
   } catch (error: any) {

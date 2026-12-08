@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { useWeVinoStore } from "@/store/useWeVinoStore";
 
 interface WeVinoLogoProps {
   variant?: "light" | "dark";
@@ -175,6 +176,7 @@ export function WeVinoLogo({
   className,
 }: WeVinoLogoProps) {
   const isDark = variant === "dark";
+  const biz = useWeVinoStore((s) => s.businessConfig);
 
   const wordSize =
     size === "sm"
@@ -211,10 +213,10 @@ export function WeVinoLogo({
           <span
             className={cn(
               "text-[7.5px] sm:text-[8.5px] font-bold uppercase tracking-[0.26em] leading-none",
-              isDark ? "text-[#C8A253]/90" : "text-[#8A6928]"
+              isDark ? "text-[#C8A253]/90" : "text-[#6E5118]"
             )}
           >
-            Liedekerke · Est. 2007
+            {biz.city || "Liedekerke"} · Est. {biz.foundedYear || "2007"}
           </span>
         </div>
       )}

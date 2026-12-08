@@ -21,6 +21,9 @@ import {
 const SUPPORTED_LOCALES = ["fr", "nl", "en", "de"] as const;
 type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 
+export const revalidate = 86400;
+export const dynamicParams = false;
+
 function normalizeLocale(locale: string): SupportedLocale {
   if (locale === "nl" || locale === "en" || locale === "de" || locale === "fr") {
     return locale;
@@ -100,7 +103,7 @@ export async function generateMetadata({
         "fr-BE": getRegionUrl(regionMeta.slug, "fr"),
         "nl-BE": getRegionUrl(regionMeta.slug, "nl"),
         en: getRegionUrl(regionMeta.slug, "en"),
-        de: getRegionUrl(regionMeta.slug, "de"),
+        "de-DE": getRegionUrl(regionMeta.slug, "de"),
         "x-default": getRegionUrl(regionMeta.slug, "fr"),
       },
     },
@@ -116,7 +119,7 @@ export async function generateMetadata({
           : lang === "nl"
           ? "nl_BE"
           : lang === "en"
-          ? "en_BE"
+          ? "en_GB"
           : "fr_BE",
       images: [
         {

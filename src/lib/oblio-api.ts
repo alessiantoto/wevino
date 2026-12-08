@@ -1,17 +1,10 @@
 /**
- * 🇷🇴 Integrare Oblio API v2 & Transmitere Automată în ANAF SPV (e-Factura)
- * 
- * Documentație oficială Oblio: https://www.oblio.eu/api/docs/
- * 
- * Pentru a transmite automat facturile în ANAF SPV prin Oblio:
- * 1. Creează cont pe https://www.oblio.eu și configurează datele firmei.
- * 2. Mergi în contul Oblio la: Setări -> e-Factura / SPV -> Conectează certificatul digital ANAF și bifează „Trimite automat facturile în SPV”.
- * 3. Generează o Cheie API din Oblio: Setări -> Date cont -> API -> Adaugă secret API.
- * 4. Adaugă variabilele în .env.local:
- *    - OBLIO_EMAIL=email@tau.ro
- *    - OBLIO_SECRET=cheie_secreta_oblio
- *    - OBLIO_CIF=RO12345678 (CUI-ul firmei tale)
- *    - OBLIO_SERIES_NAME=PRIMERA (Numele seriei create în Oblio, ex: FAC sau PRIMERA)
+ * Oblio API v2 Invoicing Integration
+ * Environment variables:
+ * - OBLIO_EMAIL
+ * - OBLIO_SECRET
+ * - OBLIO_CIF
+ * - OBLIO_SERIES_NAME=WEVINO
  */
 
 interface OblioTokenResponse {
@@ -24,7 +17,7 @@ let cachedToken: string | null = null;
 let tokenExpiresAt: number = 0;
 
 /**
- * Obține token-ul Bearer de autentificare pentru Oblio REST API
+ * Fetches Bearer access token for Oblio REST API
  * Conform: https://www.oblio.eu/api#authorize
  */
 async function getOblioAccessToken(): Promise<string> {
@@ -33,17 +26,16 @@ async function getOblioAccessToken(): Promise<string> {
 
   if (!email || !secret) {
     throw new Error(
-      'Configurație Oblio incompletă. Adaugă OBLIO_EMAIL și OBLIO_SECRET în variabilele de mediu (.env.local).'
+      'Incomplete Oblio configuration. Please add OBLIO_EMAIL and OBLIO_SECRET to environment variables.'
     );
   }
 
-  // Folosim token-ul din cache dacă este încă valid
+  // Reuse cached token if still valid
   const now = Date.now();
   if (cachedToken && tokenExpiresAt > now + 60000) {
     return cachedToken;
   }
 
-  // Oficial: Content-Type: application/x-www-form-urlencoded la https://www.oblio.eu/api/authorize/token
   const params = new URLSearchParams();
   params.append('client_id', email);
   params.append('client_secret', secret);
@@ -61,7 +53,7 @@ async function getOblioAccessToken(): Promise<string> {
   if (!response.ok) {
     const errorText = await response.text();
     console.error('❌ [OBLIO AUTH ERROR]:', response.status, errorText);
-    throw new Error(`Autentificare Oblio eșuată (${response.status}): ${errorText}`);
+    throw new Error(`Oblio authentication failed (${response.status}): ${errorText}`);
   }
 
   const data: OblioTokenResponse = await response.json();
@@ -81,37 +73,37 @@ export interface OblioIssueInvoiceResult {
 }
 
 /**
- * Emite o factură fiscală în Oblio pe baza datelor unei comenzi din magazin
+ * Issues a fiscal invoice in Oblio from store order data
  * Conform: https://www.oblio.eu/api#docs_issue
  */
 export async function issueOblioInvoice(order: any): Promise<OblioIssueInvoiceResult> {
   const cif = process.env.OBLIO_CIF?.trim();
-  const seriesName = process.env.OBLIO_SERIES_NAME?.trim() || 'PRIMERA';
+  const seriesName = process.env.OBLIO_SERIES_NAME?.trim() || 'WEVINO';
 
   if (!cif) {
-    throw new Error('Lipsește CUI/CIF-ul firmei. Configurează OBLIO_CIF în variabilele de mediu (.env.local).');
+    throw new Error('Missing company VAT / Tax ID. Configure OBLIO_CIF in environment variables.');
   }
 
   const token = await getOblioAccessToken();
 
-  // Extrage identificatorul oficial al comenzii (ex: PRIMERA-0003-110926)
+  // Extract official order reference
   const displayOrderId = order.receipt_url?.match(/[A-Z0-9]+-\d{4}-\d{6}/)?.[0]
-    || order.receipt_url?.match(/(PRIMERA|[A-Z0-9]+)-[A-Za-z0-9-]+/)?.[0]
+    || order.receipt_url?.match(/(WEVINO|[A-Z0-9]+)-[A-Za-z0-9-]+/)?.[0]
     || (typeof order.id === 'string' && !order.id.includes('-') === false ? order.id : null)
     || order.receipt_url?.split('/').slice(-2, -1)[0]
     || order.payment_intent_id
     || order.id;
 
-  // Pregătim datele clientului
-  const customerName = `${order.customer_firstname || ''} ${order.customer_lastname || ''}`.trim() || order.customer || 'Client';
+  // Prepare customer details
+  const customerName = `${order.customer_firstname || ''} ${order.customer_lastname || ''}`.trim() || order.customer || 'Customer';
   const customerEmail = order.customer_email || order.customerEmail || '';
   const customerPhone = order.customer_phone || order.customerPhone || '';
-  const address = `${order.addr_line1 || ''} ${order.addr_line2 || ''}`.trim() || 'România';
-  const city = order.addr_city || 'București';
-  const state = order.addr_county || order.addr_city || 'București';
-  const country = order.addr_country || 'România';
+  const address = `${order.addr_line1 || ''} ${order.addr_line2 || ''}`.trim() || 'Belgium';
+  const city = order.addr_city || 'Liedekerke';
+  const state = order.addr_county || order.addr_city || 'Vlaams-Brabant';
+  const country = order.addr_country || 'BE';
 
-  // Parsăm produsele comenzii
+  // Parse order items
   let rawItems = order.items || [];
   if (typeof rawItems === 'string') {
     try {
@@ -123,8 +115,8 @@ export async function issueOblioInvoice(order: any): Promise<OblioIssueInvoiceRe
 
   const products = (Array.isArray(rawItems) ? rawItems : []).map((item: any) => {
     let name = typeof item.name === 'object'
-      ? (item.name?.ro || item.name?.en || 'Produs')
-      : (item.name || item.title || 'Produs');
+      ? (item.name?.fr || item.name?.en || item.name?.nl || 'Wine')
+      : (item.name || item.title || 'Wine');
 
     const variant = item.selectedVariant?.name || item.variant || '';
     if (variant && typeof variant === 'string' && !name.includes(variant)) {
@@ -137,113 +129,113 @@ export async function issueOblioInvoice(order: any): Promise<OblioIssueInvoiceRe
     return {
       name: name.substring(0, 200),
       code: String(item.id || item.productId || '').substring(0, 50),
-      measuringUnit: 'buc',
-      currency: (order.currency || 'RON').toUpperCase(),
+      measuringUnit: 'pcs',
+      currency: (order.currency || 'EUR').toUpperCase(),
       quantity: qty > 0 ? qty : 1,
       price: unitPrice > 0 ? unitPrice : 0,
-      vatName: 'Nu este cazul', // Neplătitor de TVA (sau se ia din setările firmei din Oblio)
-      vatPercentage: 0,
+      vatName: 'TVA 21%',
+      vatPercentage: 21,
       vatIncluded: 1,
-      productType: 'Marfa',
+      productType: 'Goods',
       save: 1,
     };
   });
 
-  // Dacă comanda are transport plătit, îl adăugăm ca linie separată
+  // Add shipping line if paid
   const shippingCost = Number(order.shipping_amount ?? order.shipping_cost ?? order.carrier_metadata?.shipping_cost ?? 0);
   if (shippingCost > 0) {
     products.push({
-      name: 'Servicii de livrare curier',
-      code: 'TRANSPORT',
-      measuringUnit: 'buc',
-      currency: (order.currency || 'RON').toUpperCase(),
+      name: 'Courier shipping service',
+      code: 'SHIPPING',
+      measuringUnit: 'pcs',
+      currency: (order.currency || 'EUR').toUpperCase(),
       quantity: 1,
       price: Math.round(shippingCost * 100) / 100,
-      vatName: 'Nu este cazul',
-      vatPercentage: 0,
+      vatName: 'TVA 21%',
+      vatPercentage: 21,
       vatIncluded: 1,
-      productType: 'Serviciu',
+      productType: 'Service',
       save: 0,
     });
   }
 
-  // Opțiuni suplimentare comandă (procesare prioritară / împachetare cadou)
+  // Optional order add-ons
   if (order.priority_processing) {
     products.push({
-      name: 'Serviciu Procesare Prioritară Comandă',
-      code: 'PROCESARE_PRIORITARA',
-      measuringUnit: 'buc',
-      currency: (order.currency || 'RON').toUpperCase(),
+      name: 'Priority Order Processing',
+      code: 'PRIORITY_PROCESSING',
+      measuringUnit: 'pcs',
+      currency: (order.currency || 'EUR').toUpperCase(),
       quantity: 1,
-      price: Math.round(Number(order.priority_cost || 6.90) * 100) / 100,
-      vatName: 'Nu este cazul',
-      vatPercentage: 0,
+      price: Math.round(Number(order.priority_cost || 2.50) * 100) / 100,
+      vatName: 'TVA 21%',
+      vatPercentage: 21,
       vatIncluded: 1,
-      productType: 'Serviciu',
+      productType: 'Service',
       save: 0,
     });
   }
 
   if (order.gift_packaging) {
     products.push({
-      name: 'Serviciu Împachetare Premium Cadou',
-      code: 'IMPACHETARE_CADOU',
-      measuringUnit: 'buc',
-      currency: (order.currency || 'RON').toUpperCase(),
+      name: 'Gift Packaging Service',
+      code: 'GIFT_PACKAGING',
+      measuringUnit: 'pcs',
+      currency: (order.currency || 'EUR').toUpperCase(),
       quantity: 1,
-      price: Math.round(Number(order.gift_cost || 14.90) * 100) / 100,
-      vatName: 'Nu este cazul',
-      vatPercentage: 0,
+      price: Math.round(Number(order.gift_cost || 5.00) * 100) / 100,
+      vatName: 'TVA 21%',
+      vatPercentage: 21,
       vatIncluded: 1,
-      productType: 'Serviciu',
+      productType: 'Service',
       save: 0,
     });
   }
 
-  // Reduceri (cupon + discount card)
+  // Discounts (coupon + card discount)
   const cardDiscount = Number(order.carrier_metadata?.card_discount || 0);
   const totalDiscount = Number(order.discount_total || 0) + cardDiscount;
   if (totalDiscount > 0) {
     products.push({
-      name: 'Reducere promoțională / Cupon',
+      name: 'Promotional / Coupon Discount',
       discount: Math.round(totalDiscount * 100) / 100,
       discountType: 'valoric',
       discountAllAbove: 1,
     } as any);
   }
 
-  // Dacă nu avem produse parsate, creăm o linie generică cu totalul comenzii
+  // Fallback line if no parsed items
   if (products.length === 0) {
     products.push({
-      name: `Comandă magazin online #${displayOrderId}`,
-      code: 'COMANDA',
-      measuringUnit: 'buc',
-      currency: (order.currency || 'RON').toUpperCase(),
+      name: `Online store order #${displayOrderId}`,
+      code: 'ORDER',
+      measuringUnit: 'pcs',
+      currency: (order.currency || 'EUR').toUpperCase(),
       quantity: 1,
       price: Number(order.total_amount || order.total || 0),
-      vatName: 'Nu este cazul',
-      vatPercentage: 0,
+      vatName: 'TVA 21%',
+      vatPercentage: 21,
       vatIncluded: 1,
-      productType: 'Marfa',
+      productType: 'Goods',
       save: 0,
     });
   }
 
-  // Metodă de încasare document
-  const isCod = order.payment_method === 'cod' || order.payment_method === 'ramburs';
+  // Payment collection method
+  const isCod = order.payment_method === 'cod' || order.payment_method === 'pickup_pay';
   const collectData = isCod
-    ? { type: 'Ramburs' }
+    ? { type: 'Cash on delivery' }
     : { type: 'Card', documentNumber: order.payment_intent_id || order.receipt_url?.split('/').slice(-2, -1)[0] || '' };
 
   const payload: Record<string, any> = {
     cif: cif,
     seriesName: seriesName,
-    orderNumber: String(displayOrderId), // Apare pe factura Oblio și în XML e-Factura (BT-13)
-    language: 'RO',
-    currency: (order.currency || 'RON').toUpperCase(),
+    orderNumber: String(displayOrderId),
+    language: 'EN',
+    currency: (order.currency || 'EUR').toUpperCase(),
     precision: 2,
-    sendEmail: 0, // trimitem noi factura pe email prin sistemul magazinului
-    spvExtern: 1, // Activează trimiterea automată în SPV dacă e configurat în Oblio
+    sendEmail: 0,
+    spvExtern: 0,
     client: {
       name: customerName,
       address: address,
@@ -257,11 +249,10 @@ export async function issueOblioInvoice(order: any): Promise<OblioIssueInvoiceRe
     },
     collect: collectData,
     products: products,
-    internalNote: `Comandă magazin #${displayOrderId}`,
-    mentions: `Comandă online #${displayOrderId}. Modalitate plată: ${isCod ? 'Ramburs la livrare' : 'Card bancar online'}.`,
+    internalNote: `Store order #${displayOrderId}`,
+    mentions: `Online order #${displayOrderId}. Payment method: ${isCod ? 'Cash / On pickup' : 'Online card payment'}.`,
   };
 
-  // Endpoint oficial Oblio REST API: https://www.oblio.eu/api/docs/invoice
   const response = await fetch('https://www.oblio.eu/api/docs/invoice', {
     method: 'POST',
     headers: {
@@ -278,7 +269,7 @@ export async function issueOblioInvoice(order: any): Promise<OblioIssueInvoiceRe
     console.error('❌ [OBLIO ISSUE ERROR]:', resData);
     return {
       success: false,
-      error: resData.statusMessage || resData.error || resData.message || 'Eroare la emiterea facturii în Oblio',
+      error: resData.statusMessage || resData.error || resData.message || 'Error issuing Oblio invoice',
     };
   }
 
@@ -289,13 +280,12 @@ export async function issueOblioInvoice(order: any): Promise<OblioIssueInvoiceRe
     seriesName: invoiceData.seriesName || seriesName,
     number: String(invoiceData.number || ''),
     link: invoiceData.link || '',
-    einvoiceStatus: 'Trimis automat către ANAF SPV',
+    einvoiceStatus: 'Issued',
   };
 }
 
 /**
- * Verifică conexiunea la contul Oblio descărcând lista companiilor
- * Conform: https://www.oblio.eu/api#nomenclature
+ * Checks Oblio API connectivity by listing configured companies.
  */
 export async function testOblioConnection(): Promise<{ success: boolean; companyName?: string; error?: string }> {
   try {
@@ -321,7 +311,7 @@ export async function testOblioConnection(): Promise<{ success: boolean; company
 
     return {
       success: true,
-      companyName: matched?.company || companies[0]?.company || 'Companie conectată',
+      companyName: matched?.company || companies[0]?.company || 'Connected company',
     };
   } catch (err: any) {
     return { success: false, error: err.message };
@@ -329,7 +319,7 @@ export async function testOblioConnection(): Promise<{ success: boolean; company
 }
 
 /**
- * Verifică dacă cheile Oblio sunt configurate în variabilele de mediu
+ * Checks if Oblio credentials are configured in environment variables.
  */
 export function isOblioConfigured(): boolean {
   return Boolean(

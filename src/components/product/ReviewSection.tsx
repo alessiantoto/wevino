@@ -28,6 +28,121 @@ interface ReviewSectionProps {
 export function ReviewSection({ productId, productData }: ReviewSectionProps) {
   const t = useTranslations("Review");
   const locale = useLocale();
+  const reviewsLocale = (locale === 'nl' || locale === 'en' || locale === 'de' ? locale : 'fr') as 'fr' | 'nl' | 'en' | 'de';
+  const rc = ({
+    fr: {
+      eyebrow: 'Avis Vérifiés · Retours Clients',
+      verifiedResults: 'AVIS VÉRIFIÉS',
+      addReview: 'Laisser un avis',
+      firstToReview: 'Soyez le premier à donner votre avis',
+      step1Badge: 'Laissez un avis et recevez -5 % de remise',
+      step1Title: 'Comment évaluez-vous cette cuvée ?',
+      step1Sub: 'Choisissez une note pour continuer.',
+      step2Title: 'Qu\'avez-vous le plus apprécié ?',
+      step2Placeholder: 'Décrivez vos notes de dégustation (arômes, équilibre, service)...',
+      photoAttached: 'Photo ajoutée',
+      addPhoto: 'Ajouter une photo (Optionnel)',
+      back: 'Retour',
+      next: 'Continuer',
+      step3Title: 'Presque terminé !',
+      step3Sub: 'Vos coordonnées pour recevoir votre remise :',
+      namePlaceholder: 'Votre nom',
+      emailPlaceholder: 'Votre adresse e-mail',
+      submitting: 'ENVOI EN COURS...',
+      submit: 'Publier l\'avis',
+      thankYou: 'Merci !',
+      thankYouSub: 'Votre avis compte énormément pour nous. Voici un cadeau de remerciement :',
+      badgeOff: '-5 % DE REMISE',
+      valid30: 'VALABLE 30 JOURS',
+      copyClose: 'Copier le code & fermer',
+      selectedBy: (n: string) => `Sélection de ${n}`,
+      inStock: 'EN STOCK · LIVRAISON SOIGNÉE',
+    },
+    nl: {
+      eyebrow: 'Geverifieerde Beoordelingen · Klantenreviews',
+      verifiedResults: 'GEVERIFIEERDE REVIEWS',
+      addReview: 'Beoordeling schrijven',
+      firstToReview: 'Schrijf als eerste een beoordeling',
+      step1Badge: 'Schrijf een beoordeling en ontvang 5% korting',
+      step1Title: 'Hoe beoordeelt u deze wijn?',
+      step1Sub: 'Selecteer een score om door te gaan.',
+      step2Title: 'Wat waardeerde u het meest?',
+      step2Placeholder: 'Beschrijf uw proefnotitie (aroma\'s, balans, gerecht)...',
+      photoAttached: 'Foto toegevoegd',
+      addPhoto: 'Foto toevoegen (Optioneel)',
+      back: 'Terug',
+      next: 'Doorgaan',
+      step3Title: 'Bijna klaar!',
+      step3Sub: 'Uw gegevens om de korting te ontvangen:',
+      namePlaceholder: 'Uw naam',
+      emailPlaceholder: 'Uw e-mailadres',
+      submitting: 'VERZENDEN...',
+      submit: 'Beoordeling versturen',
+      thankYou: 'Bedankt!',
+      thankYouSub: 'Uw feedback betekent veel voor ons. Als dank ontvangt u een geschenkcode:',
+      badgeOff: '5% KORTING',
+      valid30: '30 DAGEN GELDIG',
+      copyClose: 'Code kopiëren & sluiten',
+      selectedBy: (n: string) => `Selectie van ${n}`,
+      inStock: 'OP VOORRAAD · SNELLE LEVERING',
+    },
+    en: {
+      eyebrow: 'Verified Reviews · Customer Feedback',
+      verifiedResults: 'VERIFIED REVIEWS',
+      addReview: 'Write a Review',
+      firstToReview: 'Be the first to review',
+      step1Badge: 'Leave a review and get 5% off',
+      step1Title: 'How would you rate this bottle?',
+      step1Sub: 'Select a rating to continue.',
+      step2Title: 'What did you like the most?',
+      step2Placeholder: 'Describe your tasting experience (aroma, palate, pairing)...',
+      photoAttached: 'Photo attached',
+      addPhoto: 'Add a photo (Optional)',
+      back: 'Back',
+      next: 'Continue',
+      step3Title: 'Almost done!',
+      step3Sub: 'Your details to receive the discount:',
+      namePlaceholder: 'Your name',
+      emailPlaceholder: 'Email address',
+      submitting: 'SUBMITTING...',
+      submit: 'Submit Review',
+      thankYou: 'Thank you!',
+      thankYouSub: 'Your feedback means a lot to us. As a token of appreciation, here is a special gift:',
+      badgeOff: '5% OFF',
+      valid30: 'VALID FOR 30 DAYS',
+      copyClose: 'Copy Code & Close',
+      selectedBy: (n: string) => `${n}'s Selection`,
+      inStock: 'IN STOCK · CLIMATE SHIPPING',
+    },
+    de: {
+      eyebrow: 'Verifizierte Bewertungen · Kundenstimmen',
+      verifiedResults: 'VERIFIZIERTE BEWERTUNGEN',
+      addReview: 'Bewertung schreiben',
+      firstToReview: 'Als Erster bewerten',
+      step1Badge: 'Bewertung abgeben & 5 % Rabatt erhalten',
+      step1Title: 'Wie bewerten Sie diesen Wein?',
+      step1Sub: 'Wählen Sie eine Bewertung, um fortzufahren.',
+      step2Title: 'Was hat Ihnen am besten gefallen?',
+      step2Placeholder: 'Beschreiben Sie Ihren Eindruck (Aromen, Balance, Begleitung)...',
+      photoAttached: 'Foto angehängt',
+      addPhoto: 'Foto hinzufügen (Optional)',
+      back: 'Zurück',
+      next: 'Weiter',
+      step3Title: 'Fast fertig!',
+      step3Sub: 'Ihre Daten für den Rabattcode:',
+      namePlaceholder: 'Ihr Name',
+      emailPlaceholder: 'E-Mail-Adresse',
+      submitting: 'WIRD GESENDET...',
+      submit: 'Bewertung absenden',
+      thankYou: 'Vielen Dank!',
+      thankYouSub: 'Ihr Feedback bedeutet uns viel. Als Dankeschön haben wir ein kleines Geschenk für Sie:',
+      badgeOff: '5 % RABATT',
+      valid30: '30 TAGE GÜLTIG',
+      copyClose: 'Code kopieren & schließen',
+      selectedBy: (n: string) => `Auswahl von ${n}`,
+      inStock: 'AUF LAGER · SCHNELLER VERSAND',
+    },
+  } as const)[locale === 'nl' || locale === 'en' || locale === 'de' ? locale : 'fr'];
   const { currency } = useRegionStore();
   const [reviews, setReviews] = useState<Review[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -192,7 +307,7 @@ export function ReviewSection({ productId, productData }: ReviewSectionProps) {
         comment,
         image_url: imageUrl || undefined,
         email,
-        locale: locale as 'ro' | 'en'
+        locale: reviewsLocale,
       });
 
       if (result.success && result.couponCode) {
@@ -221,7 +336,7 @@ export function ReviewSection({ productId, productData }: ReviewSectionProps) {
       <div className="mb-10 md:mb-16">
         <div className="max-w-2xl mb-6 md:mb-10">
           <p className="text-[9px] font-bold text-[#4A5D23]/70 uppercase tracking-[0.2em] mb-1.5">
-            Păreri Verificate · Recenzii Clienți
+            {rc.eyebrow}
           </p>
           <h2 className="text-3xl md:text-5xl font-black text-zinc-900 tracking-tight mb-2 md:mb-4 leading-none">{t("title")}</h2>
           <p className="text-zinc-600 font-medium text-xs md:text-base">{t("subtitle")}</p>
@@ -241,7 +356,7 @@ export function ReviewSection({ productId, productData }: ReviewSectionProps) {
                 ))}
               </div>
               <p className="text-[10px] md:text-[12px] font-bold uppercase tracking-[0.2em] text-[#4A5D23]/60">
-                <span className="text-[#3A4D13]">{stats.count}</span> REZULTATE VERIFICATE
+                <span className="text-[#3A4D13]">{stats.count}</span> {rc.verifiedResults}
               </p>
             </div>
           </div>
@@ -253,7 +368,7 @@ export function ReviewSection({ productId, productData }: ReviewSectionProps) {
             }}
             className="w-full md:w-auto px-6 py-3 bg-[#4A5D23] hover:bg-[#3A4D13] text-white rounded-xl text-[11px] font-bold uppercase tracking-widest transition-colors whitespace-nowrap"
           >
-            Adaugă o Recenzie
+            {rc.addReview}
           </button>
         </div>
       </div>
@@ -307,7 +422,7 @@ export function ReviewSection({ productId, productData }: ReviewSectionProps) {
             }}
             className="px-8 py-3 bg-[#C9A875] hover:bg-[#B89764] text-white rounded-xl text-[11px] font-bold uppercase tracking-widest transition-colors"
           >
-            Fii primul care o testează
+            {rc.firstToReview}
           </button>
         </div>
       ) : (
@@ -446,12 +561,12 @@ export function ReviewSection({ productId, productData }: ReviewSectionProps) {
                     <div className="mb-6 inline-flex items-center gap-2 bg-[#C9A875]/10 text-[#B89764] px-4 py-2 rounded-full border border-[#C9A875]/20 shadow-sm animate-pulse">
                       <Gift className="w-4 h-4" />
                       <span className="text-[10px] md:text-xs font-black uppercase tracking-widest">
-                        {locale === 'ro' ? "Lasă o recenzie și primești 5% reducere" : "Leave a review and get 5% off"}
+                        {rc.step1Badge}
                       </span>
                     </div>
                     
-                    <h3 className="text-2xl md:text-3xl font-black text-[#3A4D13] mb-2">{locale === 'ro' ? "Cum evaluezi produsul?" : "How would you rate this product?"}</h3>
-                    <p className="text-zinc-500 mb-8">{locale === 'ro' ? "Alege o notă pentru a continua." : "Select a rating to continue."}</p>
+                    <h3 className="text-2xl md:text-3xl font-black text-[#3A4D13] mb-2">{rc.step1Title}</h3>
+                    <p className="text-zinc-500 mb-8">{rc.step1Sub}</p>
                     
                     <div className="flex justify-center gap-2 md:gap-4 mb-4">
                       {[1, 2, 3, 4, 5].map((star) => (
@@ -487,13 +602,13 @@ export function ReviewSection({ productId, productData }: ReviewSectionProps) {
                     exit={{ opacity: 0, x: 20 }}
                     className="flex flex-col"
                   >
-                    <h3 className="text-xl md:text-2xl font-black text-[#3A4D13] mb-6">{locale === 'ro' ? "Ce ți-a plăcut cel mai mult?" : "What did you like the most?"}</h3>
+                    <h3 className="text-xl md:text-2xl font-black text-[#3A4D13] mb-6">{rc.step2Title}</h3>
                     
                     <textarea
                       value={comment}
                       onChange={(e) => setComment(e.target.value)}
                       className="w-full bg-[#F8F5F0] border-none text-[#3A4D13] placeholder:text-zinc-400 rounded-[1.5rem] p-6 min-h-[160px] text-base focus:ring-2 focus:ring-[#4A5D23]/20 outline-none transition-all mb-6 resize-none shadow-inner"
-                      placeholder={locale === 'ro' ? "Descrie experiența ta (gust, aromă, ambalaj)..." : "Describe your experience (taste, aroma, packaging)..."}
+                      placeholder={rc.step2Placeholder}
                       required
                     />
 
@@ -502,7 +617,7 @@ export function ReviewSection({ productId, productData }: ReviewSectionProps) {
                       <div className="relative h-16 rounded-2xl overflow-hidden border border-[#4A5D23]/20 bg-white flex items-center justify-between px-4 mb-8 shadow-sm">
                         <div className="flex items-center gap-3">
                           <img src={imagePreview} className="w-10 h-10 object-cover rounded-lg" alt="Preview" />
-                          <span className="text-xs font-bold text-[#4A5D23] uppercase tracking-widest">{locale === 'ro' ? "Poză atașată" : "Photo attached"}</span>
+                          <span className="text-xs font-bold text-[#4A5D23] uppercase tracking-widest">{rc.photoAttached}</span>
                         </div>
                         <button type="button" onClick={removeImage} className="bg-red-50 text-red-500 rounded-full p-2 hover:bg-red-100 transition-colors">
                           <X className="w-4 h-4" />
@@ -510,13 +625,13 @@ export function ReviewSection({ productId, productData }: ReviewSectionProps) {
                       </div>
                     ) : (
                       <button type="button" onClick={() => fileInputRef.current?.click()} className="flex justify-center items-center gap-2 bg-white border border-[#4A5D23]/20 text-[#4A5D23] px-6 py-4 rounded-2xl h-14 transition-colors hover:bg-[#F8F5F0] mb-8 w-full font-bold text-sm">
-                        <Camera className="w-5 h-5" /> <span>{locale === 'ro' ? "Adaugă o fotografie (Opțional)" : "Add a photo (Optional)"}</span>
+                        <Camera className="w-5 h-5" /> <span>{rc.addPhoto}</span>
                       </button>
                     )}
 
                     <div className="flex gap-4">
                       <Button type="button" variant="outline" onClick={() => setStep(1)} className="h-14 px-6 rounded-2xl border-[#4A5D23]/20 text-[#4A5D23] hover:bg-[#F8F5F0]">
-                        {locale === 'ro' ? "Înapoi" : "Back"}
+                        {rc.back}
                       </Button>
                       <Button 
                         type="button" 
@@ -524,7 +639,7 @@ export function ReviewSection({ productId, productData }: ReviewSectionProps) {
                         onClick={() => setStep(3)} 
                         className="flex-1 h-14 bg-[#4A5D23] hover:bg-[#3A4D13] text-white font-bold rounded-2xl"
                       >
-                        {locale === 'ro' ? "Continuă" : "Continue"}
+                        {rc.next}
                       </Button>
                     </div>
                   </motion.div>
@@ -539,14 +654,14 @@ export function ReviewSection({ productId, productData }: ReviewSectionProps) {
                     exit={{ opacity: 0, x: 20 }}
                     className="flex flex-col"
                   >
-                    <h3 className="text-xl md:text-2xl font-black text-[#3A4D13] mb-2">{locale === 'ro' ? "Aproape gata!" : "Almost done!"}</h3>
-                    <p className="text-zinc-500 mb-6">{locale === 'ro' ? "Datele tale pentru a primi reducerea:" : "Your details to receive the discount:"}</p>
+                    <h3 className="text-xl md:text-2xl font-black text-[#3A4D13] mb-2">{rc.step3Title}</h3>
+                    <p className="text-zinc-500 mb-6">{rc.step3Sub}</p>
                     
                     <Input
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       className="bg-[#F8F5F0] border-none text-[#3A4D13] rounded-2xl h-14 md:h-16 px-6 focus:ring-2 focus:ring-[#4A5D23]/20 mb-4 shadow-inner text-lg"
-                      placeholder={locale === 'ro' ? "Numele tău" : "Your name"}
+                      placeholder={rc.namePlaceholder}
                       required
                     />
 
@@ -555,20 +670,20 @@ export function ReviewSection({ productId, productData }: ReviewSectionProps) {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className="bg-[#F8F5F0] border-none text-[#3A4D13] rounded-2xl h-14 md:h-16 px-6 focus:ring-2 focus:ring-[#4A5D23]/20 mb-8 shadow-inner text-lg"
-                      placeholder={locale === 'ro' ? "Adresa de email" : "Email address"}
+                      placeholder={rc.emailPlaceholder}
                       required
                     />
 
                     <div className="flex gap-4">
                       <Button type="button" variant="outline" onClick={() => setStep(2)} className="h-14 px-6 rounded-2xl border-[#4A5D23]/20 text-[#4A5D23] hover:bg-[#F8F5F0]">
-                        {locale === 'ro' ? "Înapoi" : "Back"}
+                        {rc.back}
                       </Button>
                       <Button
                         type="submit"
                         disabled={isSubmitting || !name || !email}
                         className="flex-1 h-14 md:h-16 bg-[#C9A875] hover:bg-[#B89764] text-white font-bold uppercase tracking-widest text-sm rounded-2xl shadow-lg transform transition-transform active:scale-[0.98]"
                       >
-                        {isSubmitting ? (locale === 'ro' ? "SE TRIMITE..." : "SUBMITTING...") : (locale === 'ro' ? "Trimite Recenzia" : "Submit Review")}
+                        {isSubmitting ? rc.submitting : rc.submit}
                       </Button>
                     </div>
                   </motion.div>
@@ -585,20 +700,18 @@ export function ReviewSection({ productId, productData }: ReviewSectionProps) {
                     <div className="w-16 h-16 bg-[#4A5D23]/10 rounded-full flex items-center justify-center mb-6">
                        <CheckCircle2 className="w-8 h-8 text-[#4A5D23]" />
                     </div>
-                    <h3 className="text-2xl md:text-3xl font-black text-[#3A4D13] mb-2">{locale === 'ro' ? "Mulțumim!" : "Thank you!"}</h3>
+                    <h3 className="text-2xl md:text-3xl font-black text-[#3A4D13] mb-2">{rc.thankYou}</h3>
                     <p className="text-[#4A5D23]/80 mb-8 max-w-sm mx-auto leading-relaxed">
-                      {locale === 'ro' 
-                        ? "Părerea ta înseamnă enorm pentru noi. Drept mulțumire, ți-am pregătit un cadou special:" 
-                        : "Your feedback means the world to us. As a token of appreciation, here is a special gift:"}
+                      {rc.thankYouSub}
                     </p>
                     
                     <div className="bg-[#F8F5F0] border-2 border-dashed border-[#C9A875] rounded-[2rem] p-8 w-full mb-8 relative shadow-inner">
                       <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#C9A875] text-white text-[10px] font-black uppercase tracking-widest px-4 py-1 rounded-full shadow-sm whitespace-nowrap">
-                         {locale === 'ro' ? "-5% REDUCERE" : "5% OFF"}
+                         {rc.badgeOff}
                       </div>
                       <p className="font-mono text-3xl font-black text-[#3A4D13] tracking-widest mb-2 select-all">{rewardCode}</p>
                       <p className="text-[10px] text-[#4A5D23]/60 font-bold uppercase tracking-widest">
-                         {locale === 'ro' ? "VALABIL 30 DE ZILE" : "VALID FOR 30 DAYS"}
+                         {rc.valid30}
                       </p>
                     </div>
 
@@ -616,7 +729,7 @@ export function ReviewSection({ productId, productData }: ReviewSectionProps) {
                       }} 
                       className="w-full h-14 bg-[#4A5D23] hover:bg-[#3A4D13] text-white font-bold uppercase tracking-widest text-xs rounded-2xl flex items-center justify-center gap-2 shadow-lg"
                     >
-                      <span>{locale === 'ro' ? "Copiază Codul & Închide" : "Copy Code & Close"}</span>
+                      <span>{rc.copyClose}</span>
                     </Button>
                   </motion.div>
                 )}
@@ -708,7 +821,7 @@ export function ReviewSection({ productId, productData }: ReviewSectionProps) {
                       </div>
                       <div className="min-w-0">
                         <p className="text-[10px] font-black text-primary uppercase tracking-widest mb-1.5 opacity-80">
-                          {locale === 'ro' ? `Echipamentul lui ${selectedReview.customer_name}` : `${selectedReview.customer_name}'s Gear`}
+                          {rc.selectedBy(selectedReview.customer_name)}
                         </p>
                         <h5 className="font-heading font-black text-white uppercase tracking-tighter text-lg leading-none mb-2 truncate max-w-[200px]">{productData.name}</h5>
                         <div className="flex items-center gap-2">
@@ -730,7 +843,7 @@ export function ReviewSection({ productId, productData }: ReviewSectionProps) {
                       </Button>
                       <p className="text-[9px] font-black text-center text-zinc-400 uppercase tracking-widest flex items-center justify-center gap-2">
                         <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                        ÎN STOC • LIVRARE RAPIDA
+                        {rc.inStock}
                       </p>
                     </div>
                   </div>

@@ -1,14 +1,21 @@
 "use client";
 
 import { Link } from "@/i18n/routing";
+import { useLocale } from "next-intl";
 import { ArrowRight, BookOpen, Clock } from "lucide-react";
-import { WEVINO_BLOG_POSTS, WEVINO_BLOG_CATEGORIES } from "@/lib/data/wevino-blog";
+import { WEVINO_BLOG_CATEGORIES } from "@/lib/data/wevino-blog-meta";
+import type { WeVinoBlogPost } from "@/lib/data/wevino-blog-types";
 import { calcReadTime } from "@/lib/blog-utils";
-import { useWeVinoStore } from "@/store/useWeVinoStore";
+import type { WeVinoLang } from "@/store/useWeVinoStore";
 
-export function HomeJournalPreview() {
-  const lang = useWeVinoStore((s) => s.lang);
-  const featuredPosts = WEVINO_BLOG_POSTS.slice(0, 3);
+export type BlogPostPreview = Omit<WeVinoBlogPost, "content"> & {
+  content?: WeVinoBlogPost["content"];
+  readMinutesByLang?: Record<WeVinoLang, string>;
+};
+
+export function HomeJournalPreview({ posts }: { posts?: BlogPostPreview[] }) {
+  const lang = useLocale() as WeVinoLang;
+  const featuredPosts = (posts || []).slice(0, 3);
 
   const headerCopy = {
     fr: {
@@ -63,7 +70,9 @@ export function HomeJournalPreview() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
           {featuredPosts.map((post) => {
             const catMeta = WEVINO_BLOG_CATEGORIES[post.category];
-            const readTime = calcReadTime(post.content[lang]);
+            const readTime =
+              post.readMinutesByLang?.[lang] ||
+              calcReadTime(post.content?.[lang] || "");
             return (
               <Link
                 key={post.slug}

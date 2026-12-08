@@ -1,31 +1,30 @@
 import { NextResponse } from 'next/server';
-import { processAbandonedCartsAutomated } from '@/app/actions/admin-abandoned-carts';
+import { runAbandonedCartsCron } from '@/lib/abandoned-carts-runner';
+import { timingSafeEqualStrings } from '@/lib/security';
 
 // For Vercel Cron
-export const maxDuration = 60; // seconds
+export const maxDuration = 60;
 
 export async function GET(request: Request) {
-  // Vercel trimite header-ul doar când CRON_SECRET este configurat.
   const authHeader = request.headers.get('authorization');
   const cronSecret = process.env.CRON_SECRET;
-  
   const isDev = process.env.NODE_ENV === 'development';
-  if (!isDev) {
+
+  if (!isDev || cronSecret) {
     if (!cronSecret) {
       return NextResponse.json({ error: 'CRON_SECRET is not configured' }, { status: 503 });
     }
-    if (authHeader !== `Bearer ${cronSecret}`) {
+    const expected = `Bearer ${cronSecret}`;
+    if (!authHeader || !timingSafeEqualStrings(authHeader, expected)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-  } else if (cronSecret && authHeader && authHeader !== `Bearer ${cronSecret}`) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
-    const result = await processAbandonedCartsAutomated();
+    const result = await runAbandonedCartsCron();
     return NextResponse.json(result);
   } catch (err: any) {
-    console.error("Cron Error:", err);
+    console.error('Cron Error:', err);
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }

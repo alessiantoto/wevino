@@ -35,7 +35,7 @@ export function calculateOrderTotal(
   options?: { priority_processing?: boolean; gift_packaging?: boolean; payment_method?: string },
   shippingConfig?: { free_shipping_ro_ron?: number; free_shipping_intl_eur?: number }
 ): CalculationResult {
-  const targetCurrency = typeof currency === 'string' ? currency.toUpperCase() : 'RON';
+  const targetCurrency = typeof currency === 'string' ? currency.toUpperCase() : 'EUR';
   
   const ZERO_DECIMAL_CURRENCIES = ['HUF', 'JPY', 'KRW', 'BIF', 'CLP', 'PYG', 'VND', 'XAF', 'XOF', 'XPF'];
   const isZeroDecimal = ZERO_DECIMAL_CURRENCIES.includes(targetCurrency);
@@ -75,19 +75,18 @@ export function calculateOrderTotal(
     const shippingPrice = getShippingCost(country, shippingType, totalWeight, targetCurrency, serviceId);
     shippingSubunits = Math.round(shippingPrice * multiplier);
     
-    // Free Shipping Thresholds (dynamic from admin, fallback 200 RON RO, 200 EUR INTL)
-    const isRo = country.toUpperCase() === 'RO';
+    // Free Shipping Thresholds (dynamic from admin, fallback 200 EUR / free shipping BE-NL-LU)
+    const isBenelux = ['BE', 'NL', 'LU'].includes(country.toUpperCase());
     const effectiveSubtotalMajor = (
       subtotalSubunits - bundleDiscountSubunits - couponDiscountSubunits
     ) / multiplier;
     
     let isFreeShipping = false;
-    if (isRo) {
-      const roThreshold = getProductPrice(shippingConfig?.free_shipping_ro_ron ?? 200, targetCurrency);
-      if (effectiveSubtotalMajor >= roThreshold) isFreeShipping = true;
+    if (isBenelux) {
+      const localThreshold = getProductPrice(shippingConfig?.free_shipping_intl_eur ?? shippingConfig?.free_shipping_ro_ron ?? 150, targetCurrency);
+      if (effectiveSubtotalMajor >= localThreshold) isFreeShipping = true;
     } else {
-      const intlThresholdRon = (shippingConfig?.free_shipping_intl_eur ?? 200) * 5.4;
-      const intlThreshold = getProductPrice(intlThresholdRon, targetCurrency);
+      const intlThreshold = getProductPrice(shippingConfig?.free_shipping_intl_eur ?? 200, targetCurrency);
       if (effectiveSubtotalMajor >= intlThreshold) isFreeShipping = true;
     }
 
@@ -99,16 +98,16 @@ export function calculateOrderTotal(
   // 5.1 Calculate Options
   let optionsSubunits = 0;
   if (options?.priority_processing) {
-    optionsSubunits += Math.round(getProductPrice({ RON: 6.90 }, targetCurrency) * multiplier);
+    optionsSubunits += Math.round(getProductPrice(2.50, targetCurrency) * multiplier);
   }
   if (options?.gift_packaging) {
-    optionsSubunits += Math.round(getProductPrice({ RON: 14.90 }, targetCurrency) * multiplier);
+    optionsSubunits += Math.round(getProductPrice(5.00, targetCurrency) * multiplier);
   }
 
-  // 5.2 Card discount (5 RON base converted dynamically to target currency)
+  // 5.2 Card discount (0 by default unless configured)
   let cardDiscountSubunits = 0;
   if (options?.payment_method === 'online') {
-    const cardDiscountMajor = getProductPrice({ RON: 5 }, targetCurrency);
+    const cardDiscountMajor = getProductPrice(0, targetCurrency);
     cardDiscountSubunits = Math.round(cardDiscountMajor * multiplier);
   }
 

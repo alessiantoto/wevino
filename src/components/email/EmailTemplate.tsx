@@ -2,23 +2,19 @@
 import * as React from 'react';
 import { BaseEmailLayout } from './BaseEmailLayout';
 import { getProductPrice } from '@/utils/pricing';
+import { type EmailLocale, resolveEmailLocale, templateText, localizedName, buildTrackingUrl } from '@/lib/email-i18n';
 
 interface EmailTemplateProps {
   orderId: string;
   customerName: string;
   totalAmount: string;
   items: any[];
-  locale: 'ro' | 'en';
+  locale?: 'fr' | 'nl' | 'en' | 'de' | (string & {});
   trackingNumber?: string;
   baseUrl?: string;
   currency?: string;
   templateData?: {
-    heading_ro: string;
-    heading_en: string;
-    body_ro: string;
-    body_en: string;
-    cta_ro: string;
-    cta_en: string;
+    [key: string]: any;
   };
   userEmail?: string;
   upsellProducts?: any[];
@@ -33,33 +29,166 @@ interface EmailTemplateProps {
   cardDiscount?: number | string;
 }
 
-const DEFAULT_FALLBACK_IMAGE = "https://media.primeratop.ro/products/main/ulei_500.jpg";
+const DEFAULT_FALLBACK_IMAGE = "https://www.wevino.be/images/wevino-logo.jpg";
 
 function safeImageUrl(img: string | undefined, baseUrl: string): string {
   if (!img || typeof img !== 'string') return DEFAULT_FALLBACK_IMAGE;
   const trimmed = img.trim();
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-    // If it points to the dead old gym supabase, replace with current supabase or fallback
     if (trimmed.includes('buwvlmuvutfuvtxngqoi.supabase.co')) {
       return DEFAULT_FALLBACK_IMAGE;
     }
     return trimmed;
   }
   if (trimmed.startsWith('/')) {
-    return `${baseUrl || 'https://primeratop.ro'}${trimmed}`;
+    return `${baseUrl || 'https://www.wevino.be'}${trimmed}`;
   }
   return DEFAULT_FALLBACK_IMAGE;
 }
+
+interface OrderEmailCopy {
+  greeting: string;
+  defaultBody: string;
+  defaultCta: string;
+  thanks: string;
+  subheading: string;
+  status: string;
+  shipped: string;
+  upsell: string;
+  upsell_desc: string;
+  total: string;
+  buy_now: string;
+  what_next_with_awb: string;
+  what_next_no_awb: string;
+  pending_awb: string;
+  cardDiscountLabel: string;
+  quantity: string;
+  subtotalLabel: string;
+  shippingLabel: string;
+  freeLabel: string;
+  couponLabel: string;
+  priorityLabel: string;
+  giftLabel: string;
+  giftMessageLabel: string;
+  invoiceNotice: string;
+}
+
+const COPY: Record<EmailLocale, OrderEmailCopy> = {
+  fr: {
+    greeting: "Bonjour, {{name}} !",
+    defaultBody: "Merci d'avoir choisi WeVino ! Nous préparons avec soin votre sélection de vins depuis notre cave de Liedekerke.",
+    defaultCta: "SUIVRE MA COMMANDE",
+    thanks: "MERCI POUR VOTRE COMMANDE !",
+    subheading: "COMMANDE CONFIRMÉE",
+    status: "STATUT : EN COURS DE PRÉPARATION",
+    shipped: "DÉTAILS DE LA COMMANDE",
+    upsell: "VOUS AIMEREZ AUSSI",
+    upsell_desc: "Découvrez d'autres Grands Crus et cuvées de notre cave à Liedekerke",
+    total: "TOTAL",
+    buy_now: "DÉCOUVRIR",
+    what_next_with_awb: "Notre équipe prépare votre colis ! Cliquez ci-dessous pour suivre votre livraison en temps réel.",
+    what_next_no_awb: "Notre équipe prépare déjà votre colis ! Vous recevrez un nouvel e-mail avec le lien de suivi dès son expédition.",
+    pending_awb: "EN COURS DE PRÉPARATION",
+    cardDiscountLabel: "Remise paiement par carte",
+    quantity: "Quantité :",
+    subtotalLabel: "Sous-total",
+    shippingLabel: "Livraison",
+    freeLabel: "OFFERTE",
+    couponLabel: "Code promotionnel",
+    priorityLabel: "Traitement prioritaire",
+    giftLabel: "Emballage cadeau",
+    giftMessageLabel: "Message cadeau :",
+    invoiceNotice: "Votre facture a été émise et jointe au format PDF à cet e-mail.",
+  },
+  nl: {
+    greeting: "Hallo, {{name}}!",
+    defaultBody: "Bedankt voor uw keuze voor WeVino! Wij stellen uw wijnselectie uit onze kelder in Liedekerke zorgvuldig samen.",
+    defaultCta: "MIJN BESTELLING VOLGEN",
+    thanks: "BEDANKT VOOR UW BESTELLING!",
+    subheading: "BESTELLING BEVESTIGD",
+    status: "STATUS: WORDT VOORBEREID",
+    shipped: "BESTELGEGEVENS",
+    upsell: "DIT ZOU U OOK KUNNEN BEVALLEN",
+    upsell_desc: "Ontdek meer Grands Crus en fijne wijnen uit onze kelder in Liedekerke",
+    total: "TOTAAL",
+    buy_now: "ONTDEKKEN",
+    what_next_with_awb: "Ons team bereidt uw pakket voor! Klik hieronder om uw levering in real time te volgen.",
+    what_next_no_awb: "Ons team bereidt uw pakket al voor! U ontvangt een nieuwe e-mail met de trackinglink zodra het is verzonden.",
+    pending_awb: "WORDT VOORBEREID",
+    cardDiscountLabel: "Korting bij kaartbetaling",
+    quantity: "Aantal:",
+    subtotalLabel: "Subtotaal",
+    shippingLabel: "Verzending",
+    freeLabel: "GRATIS",
+    couponLabel: "Kortingscode",
+    priorityLabel: "Voorrangsverwerking",
+    giftLabel: "Geschenkverpakking",
+    giftMessageLabel: "Geschenkbericht:",
+    invoiceNotice: "Uw factuur is opgesteld en als pdf aan deze e-mail toegevoegd.",
+  },
+  en: {
+    greeting: "Hello, {{name}}!",
+    defaultBody: "Thank you for choosing WeVino! We are carefully preparing your wine selection from our Liedekerke cellar.",
+    defaultCta: "TRACK MY ORDER",
+    thanks: "THANK YOU FOR YOUR ORDER!",
+    subheading: "ORDER CONFIRMED",
+    status: "STATUS: PREPARING FOR SHIPMENT",
+    shipped: "ORDER DETAILS",
+    upsell: "YOU MIGHT ALSO LIKE",
+    upsell_desc: "Discover more Grands Crus and fine wines from our Liedekerke cellar",
+    total: "TOTAL",
+    buy_now: "DISCOVER",
+    what_next_with_awb: "Our team is preparing your parcel! Click below to follow your delivery in real time.",
+    what_next_no_awb: "Our team is already preparing your parcel! You will receive another email with your tracking link as soon as it ships.",
+    pending_awb: "PREPARING FOR DISPATCH",
+    cardDiscountLabel: "Card payment discount",
+    quantity: "Quantity:",
+    subtotalLabel: "Subtotal",
+    shippingLabel: "Shipping",
+    freeLabel: "FREE",
+    couponLabel: "Promo code",
+    priorityLabel: "Priority processing",
+    giftLabel: "Gift packaging",
+    giftMessageLabel: "Gift message:",
+    invoiceNotice: "Your invoice has been issued and attached to this email as a PDF.",
+  },
+  de: {
+    greeting: "Guten Tag, {{name}}!",
+    defaultBody: "Vielen Dank, dass Sie sich für WeVino entschieden haben! Wir stellen Ihre Weinauswahl aus unserem Keller in Liedekerke sorgfältig zusammen.",
+    defaultCta: "BESTELLUNG VERFOLGEN",
+    thanks: "VIELEN DANK FÜR IHRE BESTELLUNG!",
+    subheading: "BESTELLUNG BESTÄTIGT",
+    status: "STATUS: WIRD VORBEREITET",
+    shipped: "BESTELLDETAILS",
+    upsell: "DAS KÖNNTE IHNEN AUCH GEFALLEN",
+    upsell_desc: "Entdecken Sie weitere Grands Crus und edle Weine aus unserem Keller in Liedekerke",
+    total: "GESAMT",
+    buy_now: "ENTDECKEN",
+    what_next_with_awb: "Unser Team bereitet Ihr Paket vor! Klicken Sie unten, um Ihre Lieferung in Echtzeit zu verfolgen.",
+    what_next_no_awb: "Unser Team bereitet Ihr Paket bereits vor! Sobald es versandt wurde, erhalten Sie eine weitere E-Mail mit dem Tracking-Link.",
+    pending_awb: "IN VORBEREITUNG",
+    cardDiscountLabel: "Rabatt bei Kartenzahlung",
+    quantity: "Menge:",
+    subtotalLabel: "Zwischensumme",
+    shippingLabel: "Versand",
+    freeLabel: "KOSTENLOS",
+    couponLabel: "Gutscheincode",
+    priorityLabel: "Vorrangige Bearbeitung",
+    giftLabel: "Geschenkverpackung",
+    giftMessageLabel: "Geschenknachricht:",
+    invoiceNotice: "Ihre Rechnung wurde erstellt und als PDF an diese E-Mail angehängt.",
+  },
+};
 
 export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
   orderId,
   customerName,
   totalAmount,
   items,
-  locale = 'ro',
+  locale = 'fr',
   trackingNumber,
-  baseUrl = "https://primeratop.ro",
-  currency = "RON",
+  baseUrl = "https://www.wevino.be",
+  currency = "EUR",
   templateData,
   userEmail,
   upsellProducts = [],
@@ -73,45 +202,16 @@ export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
   giftCost,
   giftMessage
 }) => {
-  const isEn = locale === 'en';
-  
-  const headingText = isEn ? templateData?.heading_en : templateData?.heading_ro;
-  const bodyText = isEn ? templateData?.body_en : templateData?.body_ro;
-  const ctaText = isEn ? templateData?.cta_en : templateData?.cta_ro;
+  const resolvedLocale: EmailLocale = resolveEmailLocale(locale);
+  const headingText = templateText(templateData, 'heading', resolvedLocale);
+  const bodyText = templateText(templateData, 'body', resolvedLocale);
+  const ctaText = templateText(templateData, 'cta', resolvedLocale);
+  const c = COPY[resolvedLocale];
 
-  const safeWelcome = (headingText || (isEn ? "Hello, {{name}}!" : "Salut, {{name}}!")).replace('{{name}}', customerName.split(' ')[0] || '');
-  const safeBody = bodyText || (isEn 
-    ? "Thank you for choosing Primera Top! We are meticulously preparing your cold-pressed extra virgin olive oil selection to arrive in perfect condition." 
-    : "Îți mulțumim pentru comandă și pentru încrederea acordată Primera Top. Pregătim cu grijă selecția ta de ulei de măsline extravirgin presat la rece pentru a ajunge în siguranță la tine.");
-  const safeCta = ctaText || (isEn ? "TRACK ORDER PROGRESS" : "URMĂREȘTE LIVRAREA");
-
-  const staticTranslations = isEn ? {
-    thanks: "THANK YOU FOR YOUR ORDER!",
-    subheading: "ORDER CONFIRMED",
-    status: "ORDER STATUS: PREPARING FOR SHIPMENT",
-    shipped: "ORDER DETAILS",
-    upsell: "YOU MIGHT ALSO LIKE",
-    upsell_desc: "Discover more of our authentic Andalusian extra-virgin selections",
-    total: "TOTAL",
-    buy_now: "DISCOVER",
-    what_next_with_awb: "Our team is preparing your package! Below you can find your tracking number. Click the button below to view the real-time progress of your delivery.",
-    what_next_no_awb: "Our team is already preparing your package! You will receive another email containing your courier tracking information as soon as it is handed over.",
-    pending_awb: "PREPARING FOR DISPATCH",
-    cardDiscountLabel: "Card Payment Discount"
-  } : {
-    thanks: "MULȚUMIM PENTRU COMANDĂ!",
-    subheading: "COMANDĂ CONFIRMATĂ",
-    status: "STATUS COMANDĂ: ÎN CURS DE PREGĂTIRE",
-    shipped: "DETALII COMANDĂ",
-    upsell: "S-AR PUTEA SĂ-ȚI PLACĂ ȘI...",
-    upsell_desc: "Descoperă și alte sortimente din selecția noastră andaluză extravirgină",
-    total: "TOTAL",
-    buy_now: "VEZI PRODUSUL",
-    what_next_with_awb: "Echipa noastră pregătește deja coletul tău! Mai jos găsești numărul de urmărire (AWB). Apasă pe buton pentru a vedea progresul în timp real.",
-    what_next_no_awb: "Echipa noastră pregătește deja coletul tău! Vei primi un nou email cu numărul de AWB de îndată ce coletul este predat curierului.",
-    pending_awb: "ÎN CURS DE EXPEDIERE",
-    cardDiscountLabel: "Reducere plată cu cardul"
-  };
+  const safeWelcome = (headingText || c.greeting).replace('{{name}}', customerName.split(' ')[0] || '');
+  const safeBody = bodyText || c.defaultBody;
+  const safeCta = ctaText || c.defaultCta;
+  const staticTranslations = c;
 
   const parsedCardDiscount = cardDiscount !== undefined && !isNaN(Number(cardDiscount)) ? Number(cardDiscount) : 0;
 
@@ -123,7 +223,7 @@ export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
         <div style={{
           display: 'inline-block',
           backgroundColor: '#F3EFE6',
-          color: '#4A5D23',
+          color: '#5E1724',
           fontSize: '11px',
           fontWeight: '800',
           letterSpacing: '2px',
@@ -138,7 +238,7 @@ export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
         <h1 style={{ 
           fontSize: '28px', 
           fontWeight: '900', 
-          color: '#16200D', 
+          color: '#190D10', 
           margin: '0 0 10px 0', 
           textTransform: 'uppercase', 
           letterSpacing: '-0.5px',
@@ -149,13 +249,13 @@ export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
         <p style={{ 
           fontSize: '17px', 
           fontWeight: '700', 
-          color: '#4A5D23', 
+          color: '#5E1724', 
           margin: '0 0 10px 0' 
         }}>
           {safeWelcome}
         </p>
         <p style={{ 
-          color: '#556345', 
+          color: '#5E1724', 
           fontSize: '14px', 
           maxWidth: '480px', 
           margin: '0 auto', 
@@ -179,7 +279,7 @@ export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
           fontSize: '11px', 
           fontWeight: '800', 
           letterSpacing: '2px', 
-          color: '#4A5D23',
+          color: '#5E1724',
           marginBottom: '16px',
           textTransform: 'uppercase'
         }}>
@@ -199,14 +299,14 @@ export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
           <div style={{ 
             width: trackingNumber ? '100%' : '50%', 
             height: '100%', 
-            backgroundColor: '#4A5D23', 
+            backgroundColor: '#5E1724', 
             borderRadius: '3px' 
           }} />
         </div>
 
         <p style={{ 
           fontSize: '13px', 
-          color: '#4A5538', 
+          color: '#3D0E17', 
           margin: '0 0 24px 0', 
           lineHeight: '1.6',
           maxWidth: '440px',
@@ -218,10 +318,10 @@ export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
         
         {trackingNumber ? (
           <a 
-            href={`https://sameday.ro/awb-tracking/?awb=${trackingNumber}`} 
+            href={buildTrackingUrl(undefined, trackingNumber, resolvedLocale)} 
             style={{
               display: 'inline-block',
-              backgroundColor: '#4A5D23',
+              backgroundColor: '#5E1724',
               color: '#FFFFFF',
               padding: '14px 28px',
               borderRadius: '8px',
@@ -239,7 +339,7 @@ export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
           <span style={{
             display: 'inline-block',
             backgroundColor: '#EFEAE1',
-            color: '#656E56',
+            color: '#6B5E60',
             padding: '12px 24px',
             borderRadius: '8px',
             fontWeight: '800',
@@ -256,7 +356,7 @@ export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
       {/* ═══ Order Details / Items ═══ */}
       <div style={{ padding: '0 24px', marginBottom: '40px' }}>
         <div style={{ 
-          borderBottom: '2px solid #16200D', 
+          borderBottom: '2px solid #190D10', 
           paddingBottom: '12px', 
           marginBottom: '22px',
           display: 'flex',
@@ -268,12 +368,12 @@ export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
             fontWeight: '900', 
             letterSpacing: '1.5px', 
             textTransform: 'uppercase', 
-            color: '#16200D',
+            color: '#190D10',
             margin: '0'
           }}>
             {staticTranslations.shipped}
           </h2>
-          <span style={{ fontSize: '12px', color: '#778266', fontWeight: '700' }}>
+          <span style={{ fontSize: '12px', color: '#6B5E60', fontWeight: '700' }}>
             #{orderId}
           </span>
         </div>
@@ -281,8 +381,8 @@ export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
         {items.map((item, index) => {
           const itemImgUrl = safeImageUrl(item.image, baseUrl);
           const itemName = typeof item.name === 'object' && item.name !== null 
-            ? (item.name[locale] || item.name['ro'] || item.name['en'] || 'Ulei Extravirgin Primera Top') 
-            : (item.name || 'Ulei Extravirgin Primera Top');
+            ? localizedName(item.name, resolvedLocale, 'WeVino') 
+            : (item.name || 'WeVino');
 
           return (
             <div key={index} style={{ 
@@ -319,15 +419,15 @@ export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
                   fontWeight: '800', 
                   margin: '0 0 4px 0', 
                   fontSize: '15px', 
-                  color: '#16200D',
+                  color: '#190D10',
                   lineHeight: '1.3'
                 }}>
                   {itemName}
                 </p>
-                <p style={{ color: '#778266', fontSize: '13px', margin: '0 0 4px 0' }}>
-                  Cantitate: <strong style={{ color: '#16200D' }}>x{item.quantity}</strong>
+                <p style={{ color: '#6B5E60', fontSize: '13px', margin: '0 0 4px 0' }}>
+                  {staticTranslations.quantity} <strong style={{ color: '#190D10' }}>x{item.quantity}</strong>
                 </p>
-                <p style={{ fontWeight: '800', margin: '0', fontSize: '15px', color: '#4A5D23' }}>
+                <p style={{ fontWeight: '800', margin: '0', fontSize: '15px', color: '#5E1724' }}>
                   {item.price} {currency}
                 </p>
               </div>
@@ -342,102 +442,102 @@ export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
             {subtotal !== undefined && (
               <tr>
                 <td style={{ verticalAlign: 'middle', padding: '6px 0' }}>
-                  <span style={{ fontWeight: '600', fontSize: '14px', color: '#656E56' }}>Subtotal</span>
+                  <span style={{ fontWeight: '600', fontSize: '14px', color: '#6B5E60' }}>{c.subtotalLabel}</span>
                 </td>
                 <td style={{ textAlign: 'right', verticalAlign: 'middle', padding: '6px 0' }}>
-                  <span style={{ fontWeight: '700', fontSize: '14px', color: '#16200D' }}>
+                  <span style={{ fontWeight: '700', fontSize: '14px', color: '#190D10' }}>
                     {Number(subtotal).toFixed(2)} {currency}
                   </span>
                 </td>
               </tr>
             )}
 
-            {/* 2. Livrare */}
+            {/* 2. Shipping */}
             {shipping !== undefined && (
               <tr>
                 <td style={{ verticalAlign: 'middle', padding: '6px 0' }}>
-                  <span style={{ fontWeight: '600', fontSize: '14px', color: '#656E56' }}>
-                    {isEn ? 'Shipping' : 'Livrare'}
+                  <span style={{ fontWeight: '600', fontSize: '14px', color: '#6B5E60' }}>
+                    {c.shippingLabel}
                   </span>
                 </td>
                 <td style={{ textAlign: 'right', verticalAlign: 'middle', padding: '6px 0' }}>
-                  <span style={{ fontWeight: '700', fontSize: '14px', color: '#16200D' }}>
-                    {Number(shipping) > 0 ? `${Number(shipping).toFixed(2)} ${currency}` : (isEn ? 'FREE' : 'GRATUIT')}
+                  <span style={{ fontWeight: '700', fontSize: '14px', color: '#190D10' }}>
+                    {Number(shipping) > 0 ? `${Number(shipping).toFixed(2)} ${currency}` : c.freeLabel}
                   </span>
                 </td>
               </tr>
             )}
 
-            {/* 3. Reducere Cupon */}
+            {/* 3. Coupon Discount */}
             {discount !== undefined && Number(discount) > 0 && (
               <tr>
                 <td style={{ verticalAlign: 'middle', padding: '6px 0' }}>
-                  <span style={{ fontWeight: '700', fontSize: '14px', color: '#4A5D23' }}>
-                    {isEn ? 'Coupon Discount' : 'Reducere Cupon'}
+                  <span style={{ fontWeight: '700', fontSize: '14px', color: '#5E1724' }}>
+                    {c.couponLabel}
                   </span>
                 </td>
                 <td style={{ textAlign: 'right', verticalAlign: 'middle', padding: '6px 0' }}>
-                  <span style={{ fontWeight: '700', fontSize: '14px', color: '#4A5D23' }}>
+                  <span style={{ fontWeight: '700', fontSize: '14px', color: '#5E1724' }}>
                     -{Number(discount).toFixed(2)} {currency}
                   </span>
                 </td>
               </tr>
             )}
 
-            {/* 4. Procesare Prioritară */}
+            {/* 4. Priority Processing */}
             {priorityProcessing && (
               <tr>
                 <td style={{ verticalAlign: 'middle', padding: '6px 0' }}>
-                  <span style={{ fontWeight: '600', fontSize: '14px', color: '#656E56' }}>
-                    {isEn ? 'Priority Processing' : 'Procesare Prioritară'}
+                  <span style={{ fontWeight: '600', fontSize: '14px', color: '#6B5E60' }}>
+                    {c.priorityLabel}
                   </span>
                 </td>
                 <td style={{ textAlign: 'right', verticalAlign: 'middle', padding: '6px 0' }}>
-                  <span style={{ fontWeight: '700', fontSize: '14px', color: '#16200D' }}>
+                  <span style={{ fontWeight: '700', fontSize: '14px', color: '#190D10' }}>
                     +{(priorityCost !== undefined ? Number(priorityCost) : getProductPrice(6.90, currency)).toFixed(2)} {currency}
                   </span>
                 </td>
               </tr>
             )}
 
-            {/* 5. Împachetare Cadou */}
+            {/* 5. Gift Packaging */}
             {giftPackaging && (
               <tr>
                 <td style={{ verticalAlign: 'middle', padding: '6px 0' }}>
-                  <span style={{ fontWeight: '600', fontSize: '14px', color: '#656E56' }}>
-                    {isEn ? 'Gift Packaging' : 'Împachetare Cadou'}
+                  <span style={{ fontWeight: '600', fontSize: '14px', color: '#6B5E60' }}>
+                    {c.giftLabel}
                   </span>
                 </td>
                 <td style={{ textAlign: 'right', verticalAlign: 'middle', padding: '6px 0' }}>
-                  <span style={{ fontWeight: '700', fontSize: '14px', color: '#16200D' }}>
+                  <span style={{ fontWeight: '700', fontSize: '14px', color: '#190D10' }}>
                     +{(giftCost !== undefined ? Number(giftCost) : getProductPrice(14.90, currency)).toFixed(2)} {currency}
                   </span>
                 </td>
               </tr>
             )}
 
-            {/* Mesaj Cadou */}
+            {/* Gift Message */}
             {giftMessage && (
               <tr>
                 <td colSpan={2} style={{ padding: '8px 0 12px 0' }}>
-                  <span style={{ fontWeight: '700', fontSize: '13px', color: '#4A5D23' }}>
-                    {isEn ? 'Gift Message:' : 'Mesaj Cadou:'}
+                  <span style={{ fontWeight: '700', fontSize: '13px', color: '#5E1724' }}>
+                    {c.giftMessageLabel}
                   </span><br/>
-                  <span style={{ fontSize: '13px', fontStyle: 'italic', color: '#556345' }}>"{giftMessage}"</span>
+                  <span style={{ fontSize: '13px', fontStyle: 'italic', color: '#5E1724' }}>"{giftMessage}"</span>
                 </td>
               </tr>
             )}
 
-            {/* 6. REDUCERE PLATĂ CARD (Apare DOAR la plăți cu cardul unde parsedCardDiscount > 0) */}
+            {/* 6. Card Payment Discount */}
             {parsedCardDiscount > 0 && (
               <tr>
                 <td style={{ verticalAlign: 'middle', padding: '8px 0', borderTop: '1px dashed #D5CEBE' }}>
-                  <span style={{ fontWeight: '800', fontSize: '14px', color: '#4A5D23' }}>
+                  <span style={{ fontWeight: '800', fontSize: '14px', color: '#5E1724' }}>
                     💳 {staticTranslations.cardDiscountLabel}
                   </span>
                 </td>
                 <td style={{ textAlign: 'right', verticalAlign: 'middle', padding: '8px 0', borderTop: '1px dashed #D5CEBE' }}>
-                  <span style={{ fontWeight: '800', fontSize: '15px', color: '#4A5D23' }}>
+                  <span style={{ fontWeight: '800', fontSize: '15px', color: '#5E1724' }}>
                     -{parsedCardDiscount.toFixed(2)} {currency}
                   </span>
                 </td>
@@ -446,13 +546,13 @@ export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
 
             {/* 7. Total Final */}
             <tr>
-              <td style={{ verticalAlign: 'bottom', paddingTop: '16px', borderTop: '2px solid #16200D' }}>
-                <span style={{ fontWeight: '900', fontSize: '20px', letterSpacing: '0.5px', color: '#16200D', textTransform: 'uppercase' }}>
+              <td style={{ verticalAlign: 'bottom', paddingTop: '16px', borderTop: '2px solid #190D10' }}>
+                <span style={{ fontWeight: '900', fontSize: '20px', letterSpacing: '0.5px', color: '#190D10', textTransform: 'uppercase' }}>
                   {staticTranslations.total}
                 </span>
               </td>
-              <td style={{ textAlign: 'right', verticalAlign: 'bottom', paddingTop: '16px', borderTop: '2px solid #16200D' }}>
-                <span style={{ fontWeight: '900', fontSize: '24px', letterSpacing: '-0.5px', color: '#16200D' }}>
+              <td style={{ textAlign: 'right', verticalAlign: 'bottom', paddingTop: '16px', borderTop: '2px solid #190D10' }}>
+                <span style={{ fontWeight: '900', fontSize: '24px', letterSpacing: '-0.5px', color: '#190D10' }}>
                   {totalAmount} {currency}
                 </span>
               </td>
@@ -460,7 +560,7 @@ export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
           </tbody>
         </table>
 
-        {/* Factură atasată notice */}
+        {/* Invoice attached notice */}
         <div style={{
           marginTop: '24px',
           padding: '12px 16px',
@@ -471,10 +571,8 @@ export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
           alignItems: 'center'
         }}>
           <span style={{ fontSize: '20px', marginRight: '10px' }}>📎</span>
-          <span style={{ fontSize: '12px', color: '#556345', lineHeight: '1.5' }}>
-            {isEn 
-              ? "Your fiscal invoice has been generated and attached as a PDF document to this email." 
-              : "Factura fiscală aferentă comenzii tale a fost emisă și este atașată în format PDF la acest e-mail."}
+          <span style={{ fontSize: '12px', color: '#5E1724', lineHeight: '1.5' }}>
+            {c.invoiceNotice}
           </span>
         </div>
       </div>
@@ -492,14 +590,14 @@ export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
             fontWeight: '900', 
             marginBottom: '6px', 
             letterSpacing: '1px',
-            color: '#16200D',
+            color: '#190D10',
             textTransform: 'uppercase'
           }}>
             {staticTranslations.upsell}
           </h3>
           <p style={{
             fontSize: '13px',
-            color: '#778266',
+            color: '#6B5E60',
             margin: '0 auto 28px auto',
             maxWidth: '420px'
           }}>
@@ -511,7 +609,7 @@ export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
               <tr>
                 {upsellProducts.slice(0, 2).map((prod, idx) => {
                   const productName = typeof prod.name === 'object' 
-                    ? (locale === 'ro' ? (prod.name.ro || prod.name) : (prod.name.en || prod.name)) 
+                    ? (prod.name[resolvedLocale] || prod.name.fr || prod.name.en || prod.name) 
                     : prod.name;
                   const prodImg = safeImageUrl(prod.image, baseUrl);
 
@@ -524,7 +622,7 @@ export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
                         border: '1px solid #E8E2D5',
                         boxShadow: '0 2px 8px rgba(0,0,0,0.03)'
                       }}>
-                        <a href={`${baseUrl}/${locale}/product/${prod.slug}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+                        <a href={`${baseUrl}/${resolvedLocale}/product/${prod.slug}`} style={{ textDecoration: 'none', color: 'inherit' }}>
                           <div style={{ 
                             overflow: 'hidden', 
                             borderRadius: '8px', 
@@ -549,13 +647,13 @@ export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
                               margin: '0', 
                               fontSize: '13px', 
                               lineHeight: '1.3',
-                              color: '#16200D' 
+                              color: '#190D10' 
                             }}>
                               {productName}
                             </p>
                           </div>
                           <p style={{ 
-                            color: '#4A5D23', 
+                            color: '#5E1724', 
                             fontWeight: '900', 
                             fontSize: '14px', 
                             margin: '0 0 14px 0' 
@@ -564,10 +662,10 @@ export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
                           </p>
                         </a>
                         <a 
-                          href={`${baseUrl}/${locale}/product/${prod.slug}`} 
+                          href={`${baseUrl}/${resolvedLocale}/product/${prod.slug}`} 
                           style={{
                             display: 'block',
-                            backgroundColor: '#4A5D23',
+                            backgroundColor: '#5E1724',
                             color: '#FFFFFF',
                             padding: '10px 0',
                             borderRadius: '6px',

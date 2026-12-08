@@ -1,6 +1,14 @@
 "use client";
 
-import { Suspense, useState, useMemo, useEffect, useRef, useCallback } from "react";
+import {
+  Suspense,
+  useState,
+  useMemo,
+  useEffect,
+  useRef,
+  useCallback,
+  useDeferredValue,
+} from "react";
 import { useSearchParams } from "next/navigation";
 import {
   Search,
@@ -21,6 +29,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link, useRouter, usePathname } from "@/i18n/routing";
+import { useLocale } from "next-intl";
 import { ProductCard } from "@/components/product/ProductCard";
 import {
   WEVINO_WINES,
@@ -37,6 +46,7 @@ import { cn } from "@/lib/utils";
 import { WeVinoSelect } from "@/components/ui/WeVinoSelect";
 
 interface SommelierCatalogProps {
+  wines?: WineEntry[];
   initialRegion?: string;
   initialCountry?: string;
   initialAppellation?: string;
@@ -184,7 +194,8 @@ function matchesFilters(
     rareOnly: boolean;
     inStockOnly: boolean;
     vatMode: VatMode;
-  }
+  },
+  precomputedHay?: string
 ): boolean {
   if (opts.color !== "all" && w.color !== opts.color) return false;
   if (opts.country !== "all" && w.country !== opts.country) return false;
@@ -211,10 +222,9 @@ function matchesFilters(
   }
 
   if (opts.search) {
-    const tastingDe = (w.tastingNotes as Record<string, string>).de ?? "";
-    const pairingsDe = (w.pairings as Record<string, string>).de ?? "";
     const hay =
-      `${w.name} ${w.producer} ${w.region} ${w.appellation} ${w.country} ${w.vintage} ${w.grapes} ${w.format} ${w.tastingNotes.fr} ${w.tastingNotes.nl} ${w.tastingNotes.en} ${tastingDe} ${w.pairings.fr} ${w.pairings.nl} ${w.pairings.en} ${pairingsDe}`.toLowerCase();
+      precomputedHay ??
+      `${w.name} ${w.producer} ${w.region} ${w.appellation} ${w.country} ${w.vintage} ${w.grapes} ${w.format} ${w.tastingNotes.fr} ${w.tastingNotes.nl} ${w.tastingNotes.en} ${(w.tastingNotes as Record<string, string>).de ?? ""} ${w.pairings.fr} ${w.pairings.nl} ${w.pairings.en} ${(w.pairings as Record<string, string>).de ?? ""}`.toLowerCase();
     if (!hay.includes(opts.search)) return false;
   }
 
@@ -338,7 +348,7 @@ const DE_CATALOG_FALLBACK: (typeof WEVINO_COPY)["fr"]["catalog"] = {
   outOfStock: "Ausverkauft",
   addToCart: "In den Keller",
   added: "Hinzugefügt",
-  orderWhatsApp: "1-Klick WhatsApp",
+  orderWhatsApp: "Beratung anfragen",
   alertStock: "Verfügbarkeit anfragen",
   colWine: "Flasche & Weingut",
   colRegion: "Region / Appellation",
@@ -359,6 +369,7 @@ const DE_COLORS_FALLBACK: Record<string, string> = {
 };
 
 export function SommelierCatalog({
+  wines,
   initialRegion = "all",
   initialCountry = "all",
   initialAppellation = "all",
@@ -374,8 +385,39 @@ export function SommelierCatalog({
   previewLimit,
   isPreview = false,
 }: SommelierCatalogProps) {
-  const { lang: rawLang, vatMode, toggleVatMode } = useWeVinoStore();
-  const lang = rawLang as "fr" | "nl" | "en" | "de";
+  const activeWines = useMemo(
+    () => (wines && wines.length > 0 ? wines : WEVINO_WINES),
+    [wines]
+  );
+
+  const dynamicAppellations = useMemo(
+    () => Array.from(new Set(activeWines.map((w) => w.appellation))).sort((a, b) => a.localeCompare(b, "fr")),
+    [activeWines]
+  );
+
+  const dynamicCountries = useMemo(() => {
+    const counts = activeWines.reduce<Record<string, number>>((acc, w) => {
+      acc[w.country] = (acc[w.country] ?? 0) + 1;
+      return acc;
+    }, {});
+    return Array.from(new Set(activeWines.map((w) => w.country))).sort(
+      (a, b) => (counts[b] ?? 0) - (counts[a] ?? 0) || a.localeCompare(b, "fr")
+    );
+  }, [activeWines]);
+
+  const dynamicFormats = useMemo(
+    () =>
+      Array.from(new Set(activeWines.map((w) => w.format))).sort((a, b) => {
+        if (a === "75 cl") return -1;
+        if (b === "75 cl") return 1;
+        return a.localeCompare(b, "fr");
+      }),
+    [activeWines]
+  );
+
+  const hasOutOfStock = useMemo(() => activeWines.some((w) => w.stock <= 0), [activeWines]);
+  const { vatMode, toggleVatMode } = useWeVinoStore();
+  const lang = useLocale() as "fr" | "nl" | "en" | "de";
   const { items: cartItems, addItem } = useCartStore();
   const copyMap = WEVINO_COPY as Record<string, (typeof WEVINO_COPY)["fr"]>;
   const localizedCopy = copyMap[lang];
@@ -459,10 +501,24 @@ export function SommelierCatalog({
   }, [cartItems]);
 
   const normalizedSearch = search.trim().toLowerCase();
+  const deferredSearch = useDeferredValue(normalizedSearch);
+
+  const searchIndexMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const w of activeWines) {
+      const tastingDe = (w.tastingNotes as Record<string, string>).de ?? "";
+      const pairingsDe = (w.pairings as Record<string, string>).de ?? "";
+      map.set(
+        w.id,
+        `${w.name} ${w.producer} ${w.region} ${w.appellation} ${w.country} ${w.vintage} ${w.grapes} ${w.format} ${w.tastingNotes.fr} ${w.tastingNotes.nl} ${w.tastingNotes.en} ${tastingDe} ${w.pairings.fr} ${w.pairings.nl} ${w.pairings.en} ${pairingsDe}`.toLowerCase()
+      );
+    }
+    return map;
+  }, [activeWines]);
 
   const currentFilters = useMemo(
     () => ({
-      search: normalizedSearch,
+      search: deferredSearch,
       color: selectedColor,
       country: selectedCountry,
       region: selectedRegion,
@@ -475,7 +531,7 @@ export function SommelierCatalog({
       vatMode,
     }),
     [
-      normalizedSearch,
+      deferredSearch,
       selectedColor,
       selectedCountry,
       selectedRegion,
@@ -510,103 +566,114 @@ export function SommelierCatalog({
       bulles: 0,
       liquoreux: 0,
     };
-    (["rouge", "blanc", "bulles", "liquoreux"] as WineColor[]).forEach((c) => {
-      colors[c] = WEVINO_WINES.filter((w) =>
-        matchesFilters(w, { ...currentFilters, color: c })
-      ).length;
-    });
-
     const countries: Record<string, number> = {};
-    WINE_COUNTRIES.forEach((c) => {
-      countries[c] = WEVINO_WINES.filter((w) =>
-        matchesFilters(w, {
-          ...currentFilters,
-          country: c,
-          region: "all",
-          appellation: "all",
-        })
-      ).length;
-    });
+    for (const c of dynamicCountries) countries[c] = 0;
 
     const regions: Record<string, number> = {};
-    WINE_REGIONS.forEach((r) => {
-      regions[r] = WEVINO_WINES.filter((w) =>
-        matchesFilters(w, {
-          ...currentFilters,
-          country: "all",
-          region: r,
-          appellation: "all",
-        })
-      ).length;
-    });
-
-    const allRegionsCount = WEVINO_WINES.filter((w) =>
-      matchesFilters(w, {
-        ...currentFilters,
-        country: "all",
-        region: "all",
-        appellation: "all",
-      })
-    ).length;
+    for (const r of WINE_REGIONS) regions[r] = 0;
 
     const appellations: Record<string, number> = {};
-    WINE_APPELLATIONS.forEach((a) => {
-      appellations[a] = WEVINO_WINES.filter((w) =>
-        matchesFilters(w, { ...currentFilters, appellation: a })
-      ).length;
-    });
-
-    const allAppellationsCount = WEVINO_WINES.filter((w) =>
-      matchesFilters(w, { ...currentFilters, appellation: "all" })
-    ).length;
+    for (const a of dynamicAppellations) appellations[a] = 0;
 
     const formats: Record<string, number> = {};
-    WINE_FORMATS.forEach((f) => {
-      formats[f] = WEVINO_WINES.filter((w) =>
-        matchesFilters(w, { ...currentFilters, format: f })
-      ).length;
-    });
+    for (const f of dynamicFormats) formats[f] = 0;
 
     const vintages: Record<VintageBucket, number> = {
-      all: WEVINO_WINES.filter((w) =>
-        matchesFilters(w, { ...currentFilters, vintage: "all" })
-      ).length,
-      nv: WEVINO_WINES.filter((w) =>
-        matchesFilters(w, { ...currentFilters, vintage: "nv" })
-      ).length,
-      mature: WEVINO_WINES.filter((w) =>
-        matchesFilters(w, { ...currentFilters, vintage: "mature" })
-      ).length,
-      prime: WEVINO_WINES.filter((w) =>
-        matchesFilters(w, { ...currentFilters, vintage: "prime" })
-      ).length,
-      young: WEVINO_WINES.filter((w) =>
-        matchesFilters(w, { ...currentFilters, vintage: "young" })
-      ).length,
+      all: 0,
+      nv: 0,
+      mature: 0,
+      prime: 0,
+      young: 0,
     };
-
     const prices: Record<PriceBucket, number> = {
-      all: WEVINO_WINES.filter((w) =>
-        matchesFilters(w, { ...currentFilters, price: "all" })
-      ).length,
-      under25: WEVINO_WINES.filter((w) =>
-        matchesFilters(w, { ...currentFilters, price: "under25" })
-      ).length,
-      "25to60": WEVINO_WINES.filter((w) =>
-        matchesFilters(w, { ...currentFilters, price: "25to60" })
-      ).length,
-      over60: WEVINO_WINES.filter((w) =>
-        matchesFilters(w, { ...currentFilters, price: "over60" })
-      ).length,
+      all: 0,
+      under25: 0,
+      "25to60": 0,
+      over60: 0,
     };
 
-    const rareCount = WEVINO_WINES.filter((w) =>
-      matchesFilters(w, { ...currentFilters, rareOnly: true })
-    ).length;
+    let allRegionsCount = 0;
+    let allAppellationsCount = 0;
+    let rareCount = 0;
+    let inStockCount = 0;
 
-    const inStockCount = WEVINO_WINES.filter((w) =>
-      matchesFilters(w, { ...currentFilters, inStockOnly: true })
-    ).length;
+    const f = currentFilters;
+
+    for (const w of activeWines) {
+      if (f.search) {
+        const hay = searchIndexMap.get(w.id) || "";
+        if (!hay.includes(f.search)) continue;
+      }
+
+      const activePrice = f.vatMode === "excl" ? w.priceExclVat : w.priceInclVat;
+      const pBucket: PriceBucket =
+        activePrice < 25 ? "under25" : activePrice <= 60 ? "25to60" : "over60";
+      const vBucket: VintageBucket =
+        w.vintage === "NV"
+          ? "nv"
+          : w.vintage <= 2016
+            ? "mature"
+            : w.vintage <= 2019
+              ? "prime"
+              : "young";
+
+      const mColor = f.color === "all" || w.color === f.color;
+      const mCountry = f.country === "all" || w.country === f.country;
+      const mRegion = f.region === "all" || w.region === f.region;
+      const mApp = f.appellation === "all" || w.appellation === f.appellation;
+      const mFormat = f.format === "all" || w.format === f.format;
+      const mRare = !f.rareOnly || Boolean(w.isRare);
+      const mStock = !f.inStockOnly || w.stock > 0;
+      const mPrice = f.price === "all" || f.price === pBucket;
+      const mVintage = f.vintage === "all" || f.vintage === vBucket;
+
+      const nonGeoPass =
+        mColor && mFormat && mRare && mStock && mPrice && mVintage;
+
+      if (nonGeoPass) {
+        countries[w.country] = (countries[w.country] ?? 0) + 1;
+        regions[w.region] = (regions[w.region] ?? 0) + 1;
+        allRegionsCount += 1;
+      }
+
+      const miss =
+        (mColor ? 0 : 1) +
+        (mCountry ? 0 : 1) +
+        (mRegion ? 0 : 1) +
+        (mApp ? 0 : 1) +
+        (mFormat ? 0 : 1) +
+        (mRare ? 0 : 1) +
+        (mStock ? 0 : 1) +
+        (mPrice ? 0 : 1) +
+        (mVintage ? 0 : 1);
+
+      if (miss > 1) continue;
+
+      if (miss === (mColor ? 0 : 1)) {
+        colors[w.color] = (colors[w.color] ?? 0) + 1;
+      }
+      if (miss === (mApp ? 0 : 1)) {
+        appellations[w.appellation] = (appellations[w.appellation] ?? 0) + 1;
+        allAppellationsCount += 1;
+      }
+      if (miss === (mFormat ? 0 : 1)) {
+        formats[w.format] = (formats[w.format] ?? 0) + 1;
+      }
+      if (miss === (mVintage ? 0 : 1)) {
+        vintages.all += 1;
+        vintages[vBucket] += 1;
+      }
+      if (miss === (mPrice ? 0 : 1)) {
+        prices.all += 1;
+        prices[pBucket] += 1;
+      }
+      if (miss === (mRare ? 0 : 1) && w.isRare) {
+        rareCount += 1;
+      }
+      if (miss === (mStock ? 0 : 1) && w.stock > 0) {
+        inStockCount += 1;
+      }
+    }
 
     return {
       colors,
@@ -621,19 +688,19 @@ export function SommelierCatalog({
       rareCount,
       inStockCount,
     };
-  }, [currentFilters]);
+  }, [activeWines, dynamicCountries, dynamicAppellations, dynamicFormats, currentFilters, searchIndexMap]);
 
   const handleSelectRegion = (nextRegion: string) => {
     setSelectedRegion(nextRegion);
     if (nextRegion !== "all") {
       if (selectedCountry !== "all") {
-        const hasMatchInCountry = WEVINO_WINES.some(
+        const hasMatchInCountry = activeWines.some(
           (w) => w.region === nextRegion && w.country === selectedCountry
         );
         if (!hasMatchInCountry) setSelectedCountry("all");
       }
       if (selectedAppellation !== "all") {
-        const hasMatchInApp = WEVINO_WINES.some(
+        const hasMatchInApp = activeWines.some(
           (w) => w.region === nextRegion && w.appellation === selectedAppellation
         );
         if (!hasMatchInApp) setSelectedAppellation("all");
@@ -646,13 +713,13 @@ export function SommelierCatalog({
     if (nextCountry !== "all") {
       if (
         selectedRegion !== "all" &&
-        !WEVINO_WINES.some((w) => w.country === nextCountry && w.region === selectedRegion)
+        !activeWines.some((w) => w.country === nextCountry && w.region === selectedRegion)
       ) {
         setSelectedRegion("all");
       }
       if (
         selectedAppellation !== "all" &&
-        !WEVINO_WINES.some(
+        !activeWines.some(
           (w) => w.country === nextCountry && w.appellation === selectedAppellation
         )
       ) {
@@ -662,14 +729,16 @@ export function SommelierCatalog({
   };
 
   const visibleAppellations = useMemo(() => {
-    if (selectedRegion === "all" && selectedCountry === "all") return WINE_APPELLATIONS;
-    return WINE_APPELLATIONS.filter(
+    if (selectedRegion === "all" && selectedCountry === "all") return dynamicAppellations;
+    return dynamicAppellations.filter(
       (a) => (facetCounts.appellations[a] ?? 0) > 0 || selectedAppellation === a
     );
-  }, [selectedRegion, selectedCountry, selectedAppellation, facetCounts.appellations]);
+  }, [dynamicAppellations, selectedRegion, selectedCountry, selectedAppellation, facetCounts.appellations]);
 
   const filteredWines = useMemo(() => {
-    const list = WEVINO_WINES.filter((w) => matchesFilters(w, currentFilters));
+    const list = activeWines.filter((w) =>
+      matchesFilters(w, currentFilters, searchIndexMap.get(w.id))
+    );
     const getUnit = (w: WineEntry) =>
       vatMode === "excl" ? w.priceExclVat : w.priceInclVat;
 
@@ -705,7 +774,7 @@ export function SommelierCatalog({
 
       return getUnit(a) - getUnit(b);
     });
-  }, [currentFilters, sortBy, vatMode]);
+  }, [activeWines, currentFilters, searchIndexMap, sortBy, vatMode]);
 
   const filterSignature = `${normalizedSearch}|${selectedColor}|${selectedCountry}|${selectedRegion}|${selectedAppellation}|${selectedFormat}|${vintageBucket}|${priceBucket}|${rareOnly}|${inStockOnly}|${sortBy}`;
   const prevFilterSigRef = useRef(filterSignature);
@@ -1477,7 +1546,7 @@ export function SommelierCatalog({
                       {labels.countryGroup}
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      {WINE_COUNTRIES.map((ctry) => {
+                      {dynamicCountries.map((ctry) => {
                         const count = facetCounts.countries[ctry] ?? 0;
                         const active = selectedCountry === ctry;
                         return (
@@ -1539,7 +1608,7 @@ export function SommelierCatalog({
                       {labels.formatGroup}
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      {WINE_FORMATS.map((fmt) => {
+                      {dynamicFormats.map((fmt) => {
                         const count = facetCounts.formats[fmt] ?? 0;
                         const active = selectedFormat === fmt;
                         return (
@@ -1642,7 +1711,7 @@ export function SommelierCatalog({
                       {labels.specialGroup}
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      {HAS_OUT_OF_STOCK && (
+                      {hasOutOfStock && (
                         <button
                           disabled={facetCounts.inStockCount === 0 && !inStockOnly}
                           onClick={() => setInStockOnly(!inStockOnly)}
@@ -1835,8 +1904,8 @@ export function SommelierCatalog({
         </div>
       ) : viewMode === "grid" ? (
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-5 items-stretch">
-          {displayedWines.map((wine) => (
-            <ProductCard key={wine.id} product={wineToProduct(wine)} />
+          {displayedWines.map((wine, idx) => (
+            <ProductCard key={wine.id} product={wineToProduct(wine)} priority={idx < 4} />
           ))}
         </div>
       ) : (

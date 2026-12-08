@@ -96,8 +96,8 @@ export function ImageCropperModal({
               <CropIcon size={20} />
             </div>
             <div>
-              <h2 className="text-lg font-black text-slate-900">Decupează imaginea</h2>
-              <p className="text-sm text-slate-500 font-medium">Formatează imaginea pentru un aspect perfect</p>
+              <h2 className="text-lg font-black text-slate-900">Crop Image</h2>
+              <p className="text-sm text-slate-500 font-medium">Format the image for a clean aspect ratio</p>
             </div>
           </div>
           <button 
@@ -133,13 +133,13 @@ export function ImageCropperModal({
           <div className="flex items-center gap-2">
             <button 
               onClick={() => handleAspectChange(1)} 
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${currentAspect === 1 ? 'bg-secondary text-black shadow-sm' : 'text-slate-500 bg-slate-100 hover:bg-slate-200'}`}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${currentAspect === 1 ? 'bg-[#5E1724] text-white shadow-sm' : 'text-slate-500 bg-slate-100 hover:bg-slate-200'}`}
             >
-              1:1 Pătrat
+              1:1 Square
             </button>
             <button 
               onClick={() => handleAspectChange(4/5)} 
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${currentAspect === 4/5 ? 'bg-secondary text-black shadow-sm' : 'text-slate-500 bg-slate-100 hover:bg-slate-200'}`}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${currentAspect === 4/5 ? 'bg-[#5E1724] text-white shadow-sm' : 'text-slate-500 bg-slate-100 hover:bg-slate-200'}`}
             >
               4:5 Vertical
             </button>
@@ -149,17 +149,17 @@ export function ImageCropperModal({
               onClick={onClose}
               className="px-6 py-3 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors"
             >
-              Anulează
+              Cancel
             </button>
             <button
               onClick={handleCropSave}
               disabled={!completedCrop || isProcessing}
-              className="px-6 py-3 rounded-xl font-bold text-black bg-secondary hover:bg-[#3B4A1C] transition-colors flex items-center gap-2 disabled:opacity-50"
+              className="px-6 py-3 rounded-xl font-bold text-white bg-[#5E1724] hover:bg-[#3D0E17] transition-colors flex items-center gap-2 disabled:opacity-50"
             >
               {isProcessing ? (
-                <><Loader2 size={18} className="animate-spin" /> Se procesează...</>
+                <><Loader2 size={18} className="animate-spin" /> Processing...</>
               ) : (
-                <><Check size={18} /> Aplică & Salvează</>
+                <><Check size={18} /> Apply & Save</>
               )}
             </button>
           </div>

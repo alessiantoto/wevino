@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import Image from "next/image";
+import { useLocale } from "next-intl";
 import { useCartStore } from "@/store/useCartStore";
-import { useWeVinoStore, buildWhatsAppUrl } from "@/store/useWeVinoStore";
+import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
 import {
   COUNTRY_OPTIONS,
   getCountryOption,
@@ -13,13 +15,24 @@ import {
   type ReceiveMethod,
 } from "@/utils/shipping";
 import { formatRawPrice } from "@/utils/currency";
-import { getProductPrice, getExclVatPrice } from "@/utils/pricing";
+import { computeCouponEffect, getProductPrice, getExclVatPrice } from "@/utils/pricing";
+import { CouponInput } from "@/components/cart/CouponInput";
+import {
+  WeVinoStripePaymentBox,
+  type WeVinoStripeBoxHandle,
+} from "@/components/checkout/WeVinoStripePaymentBox";
 import { Link } from "@/i18n/routing";
 import { WineBottleVisual } from "@/components/product/WineBottleVisual";
 import type { WineColor } from "@/lib/data/wines";
+import { isRealWineImage } from "@/lib/data/wine-media";
+import {
+  trackCheckoutSession,
+  restoreAbandonedCartSession,
+  clearActiveCheckoutSession,
+} from "@/app/actions/checkout-tracking";
 import {
   Wine,
-  MessageCircle,
+  Mail,
   Truck,
   MapPin,
   CheckCircle2,
@@ -60,6 +73,17 @@ interface LocalOrderHistoryEntry {
   isGift: boolean;
   requestOwc?: boolean;
   country?: CountryCode;
+  couponCode?: string | null;
+  couponFreeShipping?: boolean;
+  subtotalIncl?: number;
+  subtotalExcl?: number;
+  discountIncl?: number;
+  discountExcl?: number;
+  shippingIncl?: number;
+  shippingExcl?: number;
+  totalExcl?: number;
+  vatAmount?: number;
+  totalIncl?: number;
 }
 
 function saveOrderToLocalHistory(entry: LocalOrderHistoryEntry): void {
@@ -112,6 +136,8 @@ function isValidEmail(val: string): boolean {
 }
 
 interface SubmittedOrderItem {
+  id?: string;
+  slug?: string;
   name: string;
   quantity: number;
   unitIncl: number;
@@ -146,6 +172,10 @@ interface SubmittedOrderSnapshot {
   items: SubmittedOrderItem[];
   subtotalIncl: number;
   subtotalExcl: number;
+  discountIncl: number;
+  discountExcl: number;
+  couponCode?: string | null;
+  couponFreeShipping?: boolean;
   shippingIncl: number;
   shippingExcl: number;
   vatAmount: number;
@@ -201,9 +231,9 @@ function CountryFlag({ code }: { code: CountryCode }) {
 }
 
 export default function CheckoutPage() {
-  const { items, clearCart } = useCartStore();
+  const { items, appliedCoupon, setCoupon, setCartItems, clearCart } = useCartStore();
+  const lang = useLocale() as WeVinoLang;
   const {
-    lang,
     vatMode,
     setVatMode,
     receiveMethod,
@@ -211,6 +241,7 @@ export default function CheckoutPage() {
     shippingCountry,
     setShippingCountry,
     shippingConfig,
+    businessConfig,
   } = useWeVinoStore();
   const activeLang: CheckoutLang =
     (lang as string) === "de"
@@ -244,7 +275,13 @@ export default function CheckoutPage() {
   const [requestOwc, setRequestOwc] = useState(false);
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("sepa");
-  const [mollieAvailable, setMollieAvailable] = useState(false);
+  const [stripeAvailable, setStripeAvailable] = useState(false);
+  const [stripeClientSecret, setStripeClientSecret] = useState<string | null>(null);
+  const [stripePiId, setStripePiId] = useState<string | null>(null);
+  const [stripeInitLoading, setStripeInitLoading] = useState(false);
+  const [stripeInitError, setStripeInitError] = useState("");
+  const stripeBoxRef = useRef<WeVinoStripeBoxHandle | null>(null);
+  const stripePiIdRef = useRef<string | null>(null);
   const [notes, setNotes] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
 
@@ -267,15 +304,23 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/wevino-mollie")
+    const hasPublishableKey = Boolean(
+      process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim()
+    );
+    if (!hasPublishableKey) {
+      return () => {
+        active = false;
+      };
+    }
+    fetch("/api/wevino-stripe")
       .then((res) => (res.ok ? res.json() : { available: false }))
       .then((data) => {
         if (active && data?.available === true) {
-          setMollieAvailable(true);
+          setStripeAvailable(true);
         }
       })
       .catch(() => {
-        // Keep false if Mollie check fails
+        // Keep false if Stripe availability check fails
       });
     return () => {
       active = false;
@@ -295,12 +340,6 @@ export default function CheckoutPage() {
   }, [receiveMethod, paymentMethod]);
 
   useEffect(() => {
-    if (!mollieAvailable && paymentMethod === "online") {
-      setPaymentMethod("sepa");
-    }
-  }, [mollieAvailable, paymentMethod]);
-
-  useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
       if (countryRef.current && !countryRef.current.contains(e.target as Node)) {
         setCountryOpen(false);
@@ -314,6 +353,55 @@ export default function CheckoutPage() {
     country,
     shippingConfig.shippingRatesEur
   );
+
+  const lastTrackedSigRef = useRef<string>("");
+  const [restoredSessionId, setRestoredSessionId] = useState<string | null>(null);
+
+  // Restore abandoned cart & customer details when arriving from a recovery email link (?session=...&t=...)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get("session");
+    const token = params.get("t");
+    if (!sessionId || !token) return;
+
+    let active = true;
+    restoreAbandonedCartSession(sessionId, token)
+      .then((res) => {
+        if (!active || !res.success) return;
+        setRestoredSessionId(sessionId);
+        const c = res.customer;
+        if (c) {
+          if (c.firstName) setFirstName((prev) => prev || c.firstName);
+          if (c.lastName) setLastName((prev) => prev || c.lastName);
+          if (c.email) setEmail((prev) => prev || c.email);
+          if (c.phone) setPhone((prev) => prev || c.phone);
+          if (c.line1) setStreet((prev) => prev || c.line1);
+          if (c.postalCode) setPostalCode((prev) => prev || c.postalCode);
+          if (c.city) setCity((prev) => prev || c.city);
+          if (c.country && ["BE", "NL", "LU", "DE", "FR"].includes(c.country)) {
+            setCountry(c.country as CountryCode);
+          }
+          if (c.shippingType === "pickup") {
+            setReceiveMethod("pickup");
+          } else if (c.shippingType === "hd") {
+            setReceiveMethod("delivery");
+          }
+        }
+        if (
+          Array.isArray(res.items) &&
+          res.items.length > 0 &&
+          useCartStore.getState().items.length === 0
+        ) {
+          setCartItems(res.items as any);
+        }
+      })
+      .catch(() => { });
+
+    return () => {
+      active = false;
+    };
+  }, [setCartItems, setCountry, setReceiveMethod]);
 
   const {
     totalBottles,
@@ -329,6 +417,9 @@ export default function CheckoutPage() {
     }
   }, [totalBottles, requestOwc]);
 
+  const vatRatePercent = businessConfig.vatRatePercent || 21;
+  const vatDivisor = 1 + vatRatePercent / 100;
+
   const subtotalIncl =
     items.reduce(
       (sum, item) =>
@@ -336,28 +427,22 @@ export default function CheckoutPage() {
         Math.round(getProductPrice(item.price, "EUR") * item.quantity * 100),
       0
     ) / 100;
-  const subtotalExcl =
-    items.reduce(
-      (sum, item) =>
-        sum +
-        Math.round(
-          getExclVatPrice(
-            getProductPrice(item.price, "EUR"),
-            item.metadata?.price_excl_vat
-          ) *
-          item.quantity *
-          100
-        ),
-      0
-    ) / 100;
+  const subtotalExcl = Number((subtotalIncl / vatDivisor).toFixed(2));
 
-  const {
-    parcelRateInclEur,
-    shippingInclEur: shippingIncl,
-    qualifiesFreeShipping,
-    amountToFreeEur,
-  } = calculateDpdShipping({
+  const couponEffect = computeCouponEffect({
+    coupon: appliedCoupon,
     subtotalInclEur: subtotalIncl,
+    vatRatePercent,
+  });
+  const discountIncl = couponEffect.discountInclEur;
+  const discountExcl = couponEffect.discountExclEur;
+  const displayDiscount = vatMode === "excl" ? discountExcl : discountIncl;
+  const netSubtotalIncl = Math.max(0, Number((subtotalIncl - discountIncl).toFixed(2)));
+  const activeCouponCode =
+    appliedCoupon && couponEffect.eligible ? appliedCoupon.code : null;
+
+  const dpdShipping = calculateDpdShipping({
+    subtotalInclEur: netSubtotalIncl,
     receiveMethod,
     country,
     parcelCount,
@@ -365,24 +450,234 @@ export default function CheckoutPage() {
     freeShippingThresholdEur: shippingConfig.freeShippingThresholdEur,
     shippingRatesEur: shippingConfig.shippingRatesEur,
   });
-  const shippingExcl = Number((shippingIncl / 1.21).toFixed(2));
-  const totalIncl = Number((subtotalIncl + shippingIncl).toFixed(2));
-  const totalExcl = Number((subtotalExcl + shippingExcl).toFixed(2));
+  const parcelRateInclEur = dpdShipping.parcelRateInclEur;
+  const shippingIncl =
+    couponEffect.freeShipping && receiveMethod === "delivery"
+      ? 0
+      : dpdShipping.shippingInclEur;
+  const qualifiesFreeShipping =
+    couponEffect.freeShipping || dpdShipping.qualifiesFreeShipping;
+  const amountToFreeEur = couponEffect.freeShipping ? 0 : dpdShipping.amountToFreeEur;
+
+  const shippingExcl = Number((shippingIncl / vatDivisor).toFixed(2));
+  const totalIncl = Math.max(0, Number((subtotalIncl - discountIncl + shippingIncl).toFixed(2)));
+  const totalExcl = Number((totalIncl / vatDivisor).toFixed(2));
   const vatAmount = Number((totalIncl - totalExcl).toFixed(2));
+
+  // Clear active abandoned-cart session if shopper intentionally empties their cart
+  useEffect(() => {
+    if (submitted || items.length > 0 || !isValidEmail(email)) return;
+    const cleanEmail = email.trim().toLowerCase();
+    const timer = window.setTimeout(() => {
+      clearActiveCheckoutSession(cleanEmail).catch(() => {});
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [submitted, items.length, email]);
+
+  // Track live checkout session in Supabase for abandoned-cart recovery (24h / 72h emails)
+  useEffect(() => {
+    if (submitted || !isValidEmail(email) || items.length === 0) return;
+
+    const cleanEmail = email.trim().toLowerCase();
+    const serializedItems = items.map((it) => ({
+      id: it.id,
+      slug: it.slug,
+      name: it.name,
+      image: it.image,
+      price: it.price,
+      price_numeric: getProductPrice(it.price, "EUR"),
+      quantity: it.quantity,
+      weight: it.weight,
+      stock_quantity: it.stock_quantity,
+      metadata: it.metadata,
+    }));
+
+    const sig = JSON.stringify({
+      email: cleanEmail,
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      phone: phone.trim(),
+      street: street.trim(),
+      postalCode: postalCode.trim(),
+      city: city.trim(),
+      country,
+      receiveMethod,
+      totalIncl,
+      step,
+      items: serializedItems.map((x) => `${x.id}:${x.quantity}`),
+    });
+
+    if (lastTrackedSigRef.current === sig) return;
+
+    const timer = window.setTimeout(() => {
+      lastTrackedSigRef.current = sig;
+      trackCheckoutSession({
+        email: cleanEmail,
+        firstName: firstName.trim() || undefined,
+        lastName: lastName.trim() || undefined,
+        phone: phone.trim() || undefined,
+        line1: street.trim() || undefined,
+        postalCode: postalCode.trim() || undefined,
+        city: city.trim() || undefined,
+        country,
+        shippingType: receiveMethod === "pickup" ? "pickup" : "hd",
+        items: serializedItems,
+        totalAmount: totalIncl,
+        currency: "EUR",
+        locale: activeLang,
+      }).catch(() => { });
+    }, 1200);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    submitted,
+    email,
+    firstName,
+    lastName,
+    phone,
+    street,
+    postalCode,
+    city,
+    country,
+    receiveMethod,
+    totalIncl,
+    step,
+    items,
+    activeLang,
+  ]);
+
+  useEffect(() => {
+    if ((!stripeAvailable || totalIncl <= 0) && paymentMethod === "online") {
+      setPaymentMethod(receiveMethod === "pickup" ? "pickup_pay" : "sepa");
+    }
+  }, [stripeAvailable, paymentMethod, receiveMethod, totalIncl]);
+
+  const stripeItemsSig = items.map((it) => `${it.id}:${it.quantity}`).join(",");
+  useEffect(() => {
+    if (
+      submitted ||
+      step !== 3 ||
+      !stripeAvailable ||
+      paymentMethod !== "online" ||
+      items.length === 0 ||
+      totalIncl < 0.5
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setStripeInitLoading((prev) => (stripePiIdRef.current ? prev : true));
+      setStripeInitError("");
+      try {
+        const orderItems = items.map((item) => ({
+          id: item.id,
+          slug: item.slug,
+          name: getLocalizedItemName(
+            item.name as string | Record<string, string | undefined>,
+            activeLang
+          ),
+          quantity: item.quantity,
+        }));
+        const res = await fetch("/api/wevino-stripe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "init",
+            paymentIntentId: stripePiIdRef.current,
+            lang: activeLang,
+            firstName: firstName.trim(),
+            lastName: lastName.trim(),
+            email: email.trim(),
+            phone: phone.trim(),
+            companyName: companyName.trim(),
+            vatNumber: vatNumber.trim().replace(/\s+/g, " ").toUpperCase(),
+            receiveMethod,
+            country,
+            street: street.trim(),
+            postalCode: postalCode.trim(),
+            city: city.trim(),
+            vatMode,
+            isGift,
+            giftMessage: isGift ? giftMessage.trim() : "",
+            requestOwc: totalBottles >= 6 && requestOwc,
+            notes: notes.trim(),
+            couponCode: activeCouponCode || undefined,
+            restoredSessionId: restoredSessionId || undefined,
+            items: orderItems,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (cancelled) return;
+        if (!res.ok || !data?.clientSecret || !data?.paymentIntentId) {
+          setStripeInitError(data?.error || "Payment initialization failed.");
+          return;
+        }
+        const prevId = stripePiIdRef.current;
+        stripePiIdRef.current = data.paymentIntentId;
+        setStripePiId(data.paymentIntentId);
+        setStripeClientSecret(data.clientSecret);
+        if (prevId && prevId === data.paymentIntentId) {
+          stripeBoxRef.current?.fetchUpdates().catch(() => {});
+        }
+      } catch {
+        if (!cancelled) {
+          setStripeInitError("Unable to initialize online payment.");
+        }
+      } finally {
+        if (!cancelled) {
+          setStripeInitLoading(false);
+        }
+      }
+    }, 180);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [
+    submitted,
+    step,
+    stripeAvailable,
+    paymentMethod,
+    stripeItemsSig,
+    totalIncl,
+    receiveMethod,
+    country,
+    vatMode,
+    activeCouponCode,
+    activeLang,
+    restoredSessionId,
+    totalBottles,
+    items,
+    firstName,
+    lastName,
+    email,
+    phone,
+    companyName,
+    vatNumber,
+    street,
+    postalCode,
+    city,
+    isGift,
+    giftMessage,
+    requestOwc,
+    notes,
+  ]);
 
   const displaySubtotal = vatMode === "incl" ? subtotalIncl : subtotalExcl;
   const displayShipping = vatMode === "incl" ? shippingIncl : shippingExcl;
   const displayParcelRate =
     vatMode === "incl"
       ? parcelRateInclEur
-      : Number((parcelRateInclEur / 1.21).toFixed(2));
+      : Number((parcelRateInclEur / vatDivisor).toFixed(2));
   const displayLiveTotal = vatMode === "incl" ? totalIncl : totalExcl;
   const freeShippingThresholdEur = shippingConfig.freeShippingThresholdEur;
   const freeShippingActive =
     shippingConfig.freeShippingEnabled && freeShippingThresholdEur > 0;
 
   const dpdPreview = calculateDpdShipping({
-    subtotalInclEur: subtotalIncl,
+    subtotalInclEur: netSubtotalIncl,
     receiveMethod: "delivery",
     country,
     parcelCount,
@@ -390,10 +685,11 @@ export default function CheckoutPage() {
     freeShippingThresholdEur: shippingConfig.freeShippingThresholdEur,
     shippingRatesEur: shippingConfig.shippingRatesEur,
   });
-  const dpdPreviewDisplayShipping =
-    vatMode === "incl"
+  const dpdPreviewDisplayShipping = couponEffect.freeShipping
+    ? 0
+    : vatMode === "incl"
       ? dpdPreview.shippingInclEur
-      : Number((dpdPreview.shippingInclEur / 1.21).toFixed(2));
+      : Number((dpdPreview.shippingInclEur / vatDivisor).toFixed(2));
 
   const t = {
     fr: {
@@ -406,15 +702,15 @@ export default function CheckoutPage() {
       firstName: "Prénom *",
       lastName: "Nom *",
       email: "Adresse e-mail *",
-      phone: "Téléphone / WhatsApp",
+      phone: "Téléphone",
       firstNamePh: "Jean",
       lastNamePh: "Dupont",
       emailPh: "nom@exemple.be",
       b2bToggle: "Commande entreprise / N° de TVA",
-      b2bHint: "Optionnel — utile pour la facturation Horeca ou société",
-      companyLabel: "Nom de société / Établissement",
+      b2bHint: "Optionnel — nom de société et/ou N° TVA pour votre facture",
+      companyLabel: "Nom de société / Établissement (optionnel)",
       companyPh: "Brasserie du Centre SRL",
-      vatNumberLabel: "N° TVA / BTW",
+      vatNumberLabel: "N° TVA / BTW (optionnel)",
       vatNumberPh: "BE 0xxx.xxx.xxx",
       deliveryOpt: "Livraison à domicile (DPD)",
       deliverySub: "Expédition assurée ~48h en caisse renforcée",
@@ -458,12 +754,12 @@ export default function CheckoutPage() {
       paymentMethodLabel: "Mode de paiement *",
       sepaTitle: "Virement bancaire SEPA anticipé",
       sepaDesc:
-        "À réception de la confirmation de stock par e-mail (coordonnées bancaires transmises par Jurgen De Weghe).",
+        "À réception de la confirmation de stock par e-mail (coordonnées bancaires transmises par WeVino).",
       pickupPayTitle: "Paiement sur place lors du retrait à Liedekerke",
       pickupPayDesc:
         "Bancontact / Payconiq / Espèces lors du retrait à Liedekerke.",
       onlineTitle: "Paiement en ligne",
-      onlineDesc: "Bancontact · Payconiq · iDEAL · Carte",
+      onlineDesc: "Carte bancaire · Bancontact · Apple Pay · Google Pay · iDEAL",
       sepaQrTitle: "Scanner pour payer (QR SEPA)",
       sepaQrDesc:
         "Depuis un ordinateur, scannez ce QR avec votre app bancaire. Sur le même téléphone, utilisez les boutons Copier ci-dessous :",
@@ -488,16 +784,16 @@ export default function CheckoutPage() {
         "Pays-Bas (Alcoholwet) : contrôle obligatoire d'une pièce d'identité (18+) à la livraison DPD ; aucune remise aux mineurs ni aux voisins.",
       confirmOrder: "Confirmer la commande",
       submittingOrder: "Envoi en cours...",
-      whatsappHelp: "Une question ? Finaliser avec Jurgen sur WhatsApp",
+      contactHelp: "Une question ? Contacter l'équipe WeVino",
       edit: "Modifier",
       orderRefLabel: "Référence",
       doneTitle: "Commande enregistrée",
       doneDescSepa:
-        "Un e-mail récapitulatif vient de vous être envoyé. Jurgen De Weghe confirmera la disponibilité des bouteilles et vous transmettra les coordonnées de virement SEPA.",
+        "Un e-mail récapitulatif vient de vous être envoyé. L'équipe WeVino confirmera la disponibilité des bouteilles et vous transmettra les coordonnées de virement SEPA.",
       doneDescSepaWithQr:
-        "Un e-mail récapitulatif vient de vous être envoyé. Vous pouvez régler dès maintenant via le code QR ou l'IBAN ci-dessous, ou attendre l'e-mail de confirmation de stock de Jurgen De Weghe.",
+        "Un e-mail récapitulatif vient de vous être envoyé. Vous pouvez régler dès maintenant via le code QR ou l'IBAN ci-dessous, ou attendre l'e-mail de confirmation de stock de l'équipe WeVino.",
       doneDescPickup:
-        "Un e-mail récapitulatif vient de vous être envoyé. Jurgen De Weghe confirmera la disponibilité des bouteilles et conviendra avec vous du rendez-vous de retrait à Liedekerke (paiement sur place).",
+        "Un e-mail récapitulatif vient de vous être envoyé. L'équipe WeVino confirmera la disponibilité des bouteilles et conviendra avec vous du rendez-vous de retrait à Liedekerke (paiement sur place).",
       printReceipt: "Imprimer le reçu",
       downloadPdf: "Télécharger la facture PDF",
       myOrdersLink: "Mes commandes",
@@ -523,14 +819,6 @@ export default function CheckoutPage() {
         "Veuillez confirmer que vous avez 18 ans ou plus et accepter les conditions de commande.",
       errSubmit: "Erreur lors de l'envoi. Veuillez réessayer.",
       errNetwork: "Erreur réseau. Veuillez réessayer.",
-      waOrderTitle: "Commande WeVino",
-      waClientFallback: "Client",
-      waPhone: "Tél",
-      waCompany: "Société",
-      waVat: "TVA",
-      waReception: "Réception",
-      waPayment: "Paiement",
-      waNotes: "Remarque",
       maxStock: "Stock max",
     },
     nl: {
@@ -543,15 +831,15 @@ export default function CheckoutPage() {
       firstName: "Voornaam *",
       lastName: "Achternaam *",
       email: "E-mailadres *",
-      phone: "Telefoon / WhatsApp",
+      phone: "Telefoon",
       firstNamePh: "Jan",
       lastNamePh: "Peeters",
       emailPh: "naam@voorbeeld.be",
       b2bToggle: "Zakelijke bestelling / Btw-nummer",
-      b2bHint: "Optioneel — voor horeca- of bedrijfsfacturatie",
-      companyLabel: "Bedrijfsnaam / Zaak",
+      b2bHint: "Optioneel — bedrijfsnaam en/of btw-nummer voor uw factuur",
+      companyLabel: "Bedrijfsnaam / Zaak (optioneel)",
       companyPh: "Bistro Het Centrum BV",
-      vatNumberLabel: "Btw-nummer",
+      vatNumberLabel: "Btw-nummer (optioneel)",
       vatNumberPh: "BE 0xxx.xxx.xxx",
       deliveryOpt: "Thuislevering (DPD)",
       deliverySub: "Verzekerde verzending ~48u in stevige wijndoos",
@@ -595,12 +883,12 @@ export default function CheckoutPage() {
       paymentMethodLabel: "Betaalmethode *",
       sepaTitle: "Voorafgaande SEPA-overschrijving",
       sepaDesc:
-        "Na voorraadbevestiging per e-mail (bankgegevens bezorgd door Jurgen De Weghe).",
+        "Na voorraadbevestiging per e-mail (bankgegevens bezorgd door WeVino).",
       pickupPayTitle: "Betaling ter plaatse bij afhaling in Liedekerke",
       pickupPayDesc:
         "Bancontact / Payconiq / Contant bij afhaling in Liedekerke.",
       onlineTitle: "Online betalen",
-      onlineDesc: "Bancontact · Payconiq · iDEAL · Kaart",
+      onlineDesc: "Bancontact · Kaart · Apple Pay · Google Pay · iDEAL",
       sepaQrTitle: "Scan om te betalen (SEPA QR)",
       sepaQrDesc:
         "Op een computer scant u deze QR met uw bankapp. Op dezelfde smartphone gebruikt u de Kopieer-knoppen hieronder:",
@@ -625,16 +913,16 @@ export default function CheckoutPage() {
         "Nederland (Alcoholwet): verplichte 18+ identiteitscontrole door DPD bij aflevering; afgifte aan minderjarigen of buren is niet toegestaan.",
       confirmOrder: "Bestelling bevestigen",
       submittingOrder: "Bezig met verzenden...",
-      whatsappHelp: "Vraag? Rond af met Jurgen via WhatsApp",
+      contactHelp: "Een vraag? Contacteer het WeVino-team",
       edit: "Wijzig",
       orderRefLabel: "Referentie",
       doneTitle: "Bestelling geregistreerd",
       doneDescSepa:
-        "U ontving zojuist een bevestigingsmail. Jurgen De Weghe controleert de beschikbaarheid en bezorgt u de SEPA-overschrijvingsgegevens.",
+        "U ontving zojuist een bevestigingsmail. Het WeVino-team controleert de beschikbaarheid en bezorgt u de SEPA-overschrijvingsgegevens.",
       doneDescSepaWithQr:
-        "U ontving zojuist een bevestigingsmail. U kunt meteen betalen met de QR-code of IBAN-gegevens hieronder, of eerst de voorraadbevestiging per e-mail van Jurgen De Weghe afwachten.",
+        "U ontving zojuist een bevestigingsmail. U kunt meteen betalen met de QR-code of IBAN-gegevens hieronder, of eerst de voorraadbevestiging per e-mail van het WeVino-team afwachten.",
       doneDescPickup:
-        "U ontving zojuist een bevestigingsmail. Jurgen De Weghe bevestigt de beschikbaarheid en spreekt een afhaalmoment in Liedekerke af (betaling ter plaatse).",
+        "U ontving zojuist een bevestigingsmail. Het WeVino-team bevestigt de beschikbaarheid en spreekt een afhaalmoment in Liedekerke af (betaling ter plaatse).",
       printReceipt: "Bestelbon afdrukken",
       downloadPdf: "Download PDF-factuur",
       myOrdersLink: "Mijn bestellingen",
@@ -659,14 +947,6 @@ export default function CheckoutPage() {
         "Bevestig eerst dat u 18+ bent en akkoord gaat met de voorwaarden.",
       errSubmit: "Fout bij het verzenden. Probeer het opnieuw.",
       errNetwork: "Netwerkfout. Probeer het opnieuw.",
-      waOrderTitle: "WeVino-bestelling",
-      waClientFallback: "Klant",
-      waPhone: "Tel",
-      waCompany: "Bedrijf",
-      waVat: "Btw",
-      waReception: "Ontvangst",
-      waPayment: "Betaling",
-      waNotes: "Opmerking",
       maxStock: "Max. voorraad",
     },
     en: {
@@ -679,15 +959,15 @@ export default function CheckoutPage() {
       firstName: "First name *",
       lastName: "Last name *",
       email: "Email address *",
-      phone: "Phone / WhatsApp",
+      phone: "Phone",
       firstNamePh: "John",
       lastNamePh: "Smith",
       emailPh: "name@example.com",
       b2bToggle: "Company order / VAT number",
-      b2bHint: "Optional — for Horeca or business invoicing",
-      companyLabel: "Company / Establishment",
+      b2bHint: "Optional — enter company name and/or VAT number for invoicing",
+      companyLabel: "Company / Establishment (optional)",
       companyPh: "Example Bistro Ltd",
-      vatNumberLabel: "VAT number",
+      vatNumberLabel: "VAT number (optional)",
       vatNumberPh: "BE 0xxx.xxx.xxx",
       deliveryOpt: "Home delivery (DPD)",
       deliverySub: "Insured shipping ~48h in reinforced wine packaging",
@@ -731,12 +1011,12 @@ export default function CheckoutPage() {
       paymentMethodLabel: "Payment method *",
       sepaTitle: "Advance SEPA bank transfer",
       sepaDesc:
-        "Upon email stock confirmation (bank details sent by Jurgen De Weghe).",
+        "Upon email stock confirmation (bank details sent by WeVino).",
       pickupPayTitle: "On-site payment on pickup in Liedekerke",
       pickupPayDesc:
         "Bancontact / Payconiq / Cash upon pickup in Liedekerke.",
       onlineTitle: "Online payment",
-      onlineDesc: "Bancontact · Payconiq · iDEAL · Card",
+      onlineDesc: "Card · Bancontact · Apple Pay · Google Pay · iDEAL",
       sepaQrTitle: "Scan to Pay (SEPA QR)",
       sepaQrDesc:
         "From a computer, scan this QR in your banking app. On the same phone, tap Copy below to paste directly:",
@@ -761,16 +1041,16 @@ export default function CheckoutPage() {
         "Netherlands (Alcoholwet): mandatory 18+ ID check by DPD upon delivery; no handover to minors or neighbors.",
       confirmOrder: "Confirm order",
       submittingOrder: "Submitting order...",
-      whatsappHelp: "Need help? Complete with Jurgen on WhatsApp",
+      contactHelp: "Need help? Contact the WeVino team",
       edit: "Edit",
       orderRefLabel: "Reference",
       doneTitle: "Order recorded",
       doneDescSepa:
-        "A confirmation email has been sent to you. Jurgen De Weghe will confirm bottle availability and send SEPA bank transfer details.",
+        "A confirmation email has been sent to you. The WeVino team will confirm bottle availability and send SEPA bank transfer details.",
       doneDescSepaWithQr:
-        "A confirmation email has been sent to you. You can pay right away using the QR code or IBAN details below, or wait for Jurgen De Weghe's email confirming bottle availability.",
+        "A confirmation email has been sent to you. You can pay right away using the QR code or IBAN details below, or wait for the WeVino team's email confirming bottle availability.",
       doneDescPickup:
-        "A confirmation email has been sent to you. Jurgen De Weghe will confirm availability and coordinate your pickup slot in Liedekerke (payment on-site).",
+        "A confirmation email has been sent to you. The WeVino team will confirm availability and coordinate your pickup slot in Liedekerke (payment on-site).",
       printReceipt: "Print receipt",
       downloadPdf: "Download PDF invoice",
       myOrdersLink: "My orders",
@@ -795,14 +1075,6 @@ export default function CheckoutPage() {
         "Please confirm you are 18+ and accept the order terms before submitting.",
       errSubmit: "Submission failed. Please try again.",
       errNetwork: "Network error. Please try again.",
-      waOrderTitle: "WeVino Order",
-      waClientFallback: "Customer",
-      waPhone: "Phone",
-      waCompany: "Company",
-      waVat: "VAT",
-      waReception: "Reception",
-      waPayment: "Payment",
-      waNotes: "Notes",
       maxStock: "Max stock",
     },
     de: {
@@ -815,15 +1087,15 @@ export default function CheckoutPage() {
       firstName: "Vorname *",
       lastName: "Nachname *",
       email: "E-Mail-Adresse *",
-      phone: "Telefon / WhatsApp",
+      phone: "Telefon",
       firstNamePh: "Max",
       lastNamePh: "Mustermann",
       emailPh: "name@beispiel.de",
       b2bToggle: "Firmenbestellung / USt-IdNr.",
-      b2bHint: "Optional — für Gastronomie- oder Firmenrechnungen",
-      companyLabel: "Firma / Betrieb",
+      b2bHint: "Optional — Firmenname und/oder USt-IdNr. für Ihre Rechnung",
+      companyLabel: "Firma / Betrieb (optional)",
       companyPh: "Weinbar Beispiel GmbH",
-      vatNumberLabel: "USt-IdNr.",
+      vatNumberLabel: "USt-IdNr. (optional)",
       vatNumberPh: "DE xxx xxx xxx",
       deliveryOpt: "Hauslieferung (DPD)",
       deliverySub: "Versicherter Versand ~48 Std. im verstärkten Weinkarton",
@@ -867,12 +1139,12 @@ export default function CheckoutPage() {
       paymentMethodLabel: "Zahlungsart *",
       sepaTitle: "SEPA-Vorabüberweisung",
       sepaDesc:
-        "Nach Bestätigung der Verfügbarkeit per E-Mail (Bankdaten durch Jurgen De Weghe).",
+        "Nach Bestätigung der Verfügbarkeit per E-Mail (Bankdaten durch WeVino).",
       pickupPayTitle: "Zahlung vor Ort bei Abholung in Liedekerke",
       pickupPayDesc:
         "Bancontact / Payconiq / Bar bei Abholung in Liedekerke.",
       onlineTitle: "Online-Zahlung",
-      onlineDesc: "Bancontact · Payconiq · iDEAL · Karte",
+      onlineDesc: "Kreditkarte · Bancontact · Apple Pay · Google Pay · iDEAL",
       sepaQrTitle: "Scannen zum Bezahlen (SEPA-QR)",
       sepaQrDesc:
         "Am Computer scannen Sie diesen QR-Code mit Ihrer Banking-App. Auf demselben Smartphone nutzen Sie die Kopieren-Buttons unten:",
@@ -897,16 +1169,16 @@ export default function CheckoutPage() {
         "Niederlande (Alcoholwet): verpflichtende 18+-Ausweiskontrolle durch DPD bei Zustellung; keine Abgabe an Minderjährige oder Nachbarn.",
       confirmOrder: "Bestellung abschließen",
       submittingOrder: "Wird gesendet...",
-      whatsappHelp: "Frage? Direkt mit Jurgen über WhatsApp abschließen",
+      contactHelp: "Frage? WeVino-Team kontaktieren",
       edit: "Ändern",
       orderRefLabel: "Referenz",
       doneTitle: "Bestellung erfasst",
       doneDescSepa:
-        "Eine Bestätigungs-E-Mail wurde an Sie gesendet. Jurgen De Weghe prüft die Verfügbarkeit der Flaschen und sendet Ihnen die SEPA-Bankdaten.",
+        "Eine Bestätigungs-E-Mail wurde an Sie gesendet. Das WeVino-Team prüft die Verfügbarkeit der Flaschen und sendet Ihnen die SEPA-Bankdaten.",
       doneDescSepaWithQr:
-        "Eine Bestätigungs-E-Mail wurde an Sie gesendet. Sie können direkt über den QR-Code oder die IBAN-Daten unten bezahlen oder zunächst die Bestandsbestätigung per E-Mail von Jurgen De Weghe abwarten.",
+        "Eine Bestätigungs-E-Mail wurde an Sie gesendet. Sie können direkt über den QR-Code oder die IBAN-Daten unten bezahlen oder zunächst die Bestandsbestätigung per E-Mail vom WeVino-Team abwarten.",
       doneDescPickup:
-        "Eine Bestätigungs-E-Mail wurde an Sie gesendet. Jurgen De Weghe bestätigt die Verfügbarkeit und vereinbart mit Ihnen den Abholtermin in Liedekerke (Zahlung vor Ort).",
+        "Eine Bestätigungs-E-Mail wurde an Sie gesendet. Das WeVino-Team bestätigt die Verfügbarkeit und vereinbart mit Ihnen den Abholtermin in Liedekerke (Zahlung vor Ort).",
       printReceipt: "Beleg drucken",
       downloadPdf: "PDF-Rechnung herunterladen",
       myOrdersLink: "Meine Bestellungen",
@@ -932,14 +1204,6 @@ export default function CheckoutPage() {
         "Bitte bestätigen Sie, dass Sie mindestens 18 Jahre alt sind und den Bedingungen zustimmen.",
       errSubmit: "Fehler beim Senden. Bitte versuchen Sie es erneut.",
       errNetwork: "Netzwerkfehler. Bitte versuchen Sie es erneut.",
-      waOrderTitle: "WeVino-Bestellung",
-      waClientFallback: "Kunde",
-      waPhone: "Tel.",
-      waCompany: "Firma",
-      waVat: "USt-IdNr.",
-      waReception: "Empfang",
-      waPayment: "Zahlung",
-      waNotes: "Hinweis",
       maxStock: "Max. Bestand",
     },
   }[activeLang];
@@ -947,56 +1211,6 @@ export default function CheckoutPage() {
   const activeVatTag = vatMode === "incl" ? t.vatInclTag : t.vatExclTag;
   const parcelLabel = parcelCount > 1 ? t.parcelMany : t.parcelOne;
   const bottleLabel = totalBottles === 1 ? t.bottleOne : t.bottleMany;
-
-  const buildOrderSummaryText = () => {
-    const lines = items.map((item) => {
-      const itemName = getLocalizedItemName(
-        item.name as string | Record<string, string | undefined>,
-        activeLang
-      );
-      const p = getProductPrice(item.price, "EUR");
-      const unit =
-        vatMode === "incl" ? p : getExclVatPrice(p, item.metadata?.price_excl_vat);
-      return `• ${item.quantity}x ${itemName}: ${formatRawPrice(unit * item.quantity)}`;
-    });
-
-    const receptionLine =
-      receiveMethod === "pickup"
-        ? t.pickupOpt
-        : `DPD ${selectedCountry.label[activeLang]} (${parcelCount} ${parcelLabel}) - ${street}, ${postalCode} ${city}`;
-
-    const paymentLine =
-      paymentMethod === "online" && mollieAvailable
-        ? `${t.onlineTitle} (${t.onlineDesc})`
-        : receiveMethod === "pickup" && paymentMethod === "pickup_pay"
-          ? t.pickupPayTitle
-          : t.sepaTitle;
-
-    const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
-
-    return [
-      `${t.waOrderTitle} (${fullName || t.waClientFallback})`,
-      companyName.trim() ? `${t.waCompany}: ${companyName.trim()}` : "",
-      vatNumber.trim() ? `${t.waVat}: ${vatNumber.trim()}` : "",
-      email ? `Email: ${email}` : "",
-      phone ? `${t.waPhone}: ${phone}` : "",
-      `${t.waReception}: ${receptionLine}`,
-      `${t.waPayment}: ${paymentLine}`,
-      isGift ? t.giftBadge : "",
-      isGift && giftMessage.trim() ? `${t.giftMessageLabel}: ${giftMessage.trim()}` : "",
-      totalBottles >= 6 && requestOwc ? t.owcBadge : "",
-      notes.trim() ? `${t.waNotes}: ${notes.trim()}` : "",
-      "",
-      ...lines,
-      "",
-      `${t.subtotal} (${activeVatTag}): ${formatRawPrice(displaySubtotal)}`,
-      `${t.shipping}${shippingIncl > 0 ? ` (${activeVatTag})` : ""}: ${shippingIncl === 0 ? t.free : formatRawPrice(displayShipping)}`,
-      `${t.vatLine}: ${formatRawPrice(vatAmount)}`,
-      `${t.total} (${t.vatInclTag}): ${formatRawPrice(totalIncl)}`,
-    ]
-      .filter(Boolean)
-      .join("\n");
-  };
 
   const goToStep = (nextStep: CheckoutStep) => {
     setStep(nextStep);
@@ -1025,12 +1239,173 @@ export default function CheckoutPage() {
       return;
     }
     setFormError("");
+    if (items.length > 0 && isValidEmail(email)) {
+      trackCheckoutSession({
+        email: email.trim(),
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        phone: phone.trim(),
+        line1: street.trim(),
+        postalCode: postalCode.trim(),
+        city: city.trim(),
+        country,
+        shippingType: receiveMethod === "pickup" ? "pickup" : "hd",
+        items: items.map((it) => ({
+          id: it.id,
+          slug: it.slug,
+          name: it.name,
+          image: it.image,
+          price: getProductPrice(it.price, "EUR"),
+          quantity: it.quantity,
+          stock_quantity: it.stock_quantity,
+          metadata: it.metadata,
+        })),
+        totalAmount: totalIncl,
+        currency: "EUR",
+        locale: activeLang,
+      }).catch(() => { });
+    }
     goToStep(2);
   };
 
   const handleStep2Next = () => {
     setFormError("");
     goToStep(3);
+  };
+
+  const stripeReturnUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}${activeLang === "fr" ? "" : `/${activeLang}`}/checkout/success`
+      : "/checkout/success";
+
+  const buildOrderPayload = (effectivePaymentMethod: PaymentMethod) => {
+    const snapshotItems: SubmittedOrderItem[] = items.map((item) => {
+      const itemName = getLocalizedItemName(
+        item.name as string | Record<string, string | undefined>,
+        activeLang
+      );
+      const unitIncl = getProductPrice(item.price, "EUR");
+      const unitExcl = getExclVatPrice(unitIncl, item.metadata?.price_excl_vat);
+      return {
+        id: item.id,
+        slug: item.slug,
+        name: itemName,
+        quantity: item.quantity,
+        unitIncl,
+        unitExcl,
+        lineIncl: Number((unitIncl * item.quantity).toFixed(2)),
+        lineExcl: Number((unitExcl * item.quantity).toFixed(2)),
+      };
+    });
+
+    const orderItems = snapshotItems.map((it) => ({
+      id: it.id,
+      slug: it.slug,
+      name: it.name,
+      quantity: it.quantity,
+      lineTotal: formatRawPrice(vatMode === "incl" ? it.lineIncl : it.lineExcl),
+    }));
+
+    const effectiveRequestOwc = totalBottles >= 6 && requestOwc;
+    const cleanCompany = companyName.trim();
+    const cleanVat = vatNumber.trim().replace(/\s+/g, " ").toUpperCase();
+
+    return {
+      snapshotItems,
+      orderItems,
+      effectiveRequestOwc,
+      cleanCompany,
+      cleanVat,
+      payload: {
+        lang: activeLang,
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        companyName: cleanCompany,
+        vatNumber: cleanVat,
+        receiveMethod,
+        country,
+        street: street.trim(),
+        postalCode: postalCode.trim(),
+        city: city.trim(),
+        parcelCount,
+        paymentMethod: effectivePaymentMethod,
+        isGift,
+        giftMessage: isGift ? giftMessage.trim() : "",
+        requestOwc: effectiveRequestOwc,
+        notes: notes.trim(),
+        acceptedTerms: true,
+        vatMode,
+        couponCode: activeCouponCode || undefined,
+        restoredSessionId: restoredSessionId || undefined,
+        totalInclEur: totalIncl,
+        subtotalFormatted: formatRawPrice(displaySubtotal),
+        shippingFormatted:
+          shippingIncl === 0 ? t.free : formatRawPrice(displayShipping),
+        vatFormatted: formatRawPrice(vatAmount),
+        totalExclFormatted: formatRawPrice(totalExcl),
+        totalFormatted: formatRawPrice(totalIncl),
+        items: orderItems,
+      },
+    };
+  };
+
+  const prepareStripeBeforeConfirm = async (): Promise<boolean> => {
+    if (!acceptedTerms) {
+      setFormError(t.errTerms);
+      return false;
+    }
+    const { orderItems, effectiveRequestOwc, payload } = buildOrderPayload("online");
+    const res = await fetch("/api/wevino-stripe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...payload,
+        action: "prepare",
+        paymentIntentId: stripePiIdRef.current || stripePiId,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data?.clientSecret || !data?.paymentIntentId) {
+      setFormError(data.error || t.errSubmit);
+      return false;
+    }
+    stripePiIdRef.current = data.paymentIntentId;
+    setStripePiId(data.paymentIntentId);
+    setStripeClientSecret(data.clientSecret);
+
+    try {
+      const pendingEntry: Omit<LocalOrderHistoryEntry, "orderRef"> = {
+        dateIso: new Date().toISOString(),
+        totalFormatted: formatRawPrice(vatMode === "excl" ? totalExcl : totalIncl),
+        vatMode,
+        receiveMethod,
+        paymentMethod: "online",
+        items: orderItems,
+        isGift,
+        requestOwc: effectiveRequestOwc,
+        country,
+        couponCode: activeCouponCode,
+        couponFreeShipping: couponEffect.freeShipping,
+        subtotalIncl,
+        subtotalExcl,
+        discountIncl,
+        discountExcl,
+        shippingIncl,
+        shippingExcl,
+        totalExcl,
+        vatAmount,
+        totalIncl,
+      };
+      window.sessionStorage.setItem(
+        `wevino-pending-stripe-${data.paymentIntentId}`,
+        JSON.stringify(pendingEntry)
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+    return true;
   };
 
   const handleConfirmOrder = async () => {
@@ -1044,95 +1419,36 @@ export default function CheckoutPage() {
     let isRedirecting = false;
     try {
       const effectivePaymentMethod: PaymentMethod =
-        paymentMethod === "online" && mollieAvailable
+        paymentMethod === "online" && stripeAvailable
           ? "online"
           : receiveMethod === "pickup" && paymentMethod === "pickup_pay"
             ? "pickup_pay"
             : "sepa";
 
-      const snapshotItems: SubmittedOrderItem[] = items.map((item) => {
-        const itemName = getLocalizedItemName(
-          item.name as string | Record<string, string | undefined>,
-          activeLang
-        );
-        const unitIncl = getProductPrice(item.price, "EUR");
-        const unitExcl = getExclVatPrice(unitIncl, item.metadata?.price_excl_vat);
-        return {
-          name: itemName,
-          quantity: item.quantity,
-          unitIncl,
-          unitExcl,
-          lineIncl: Number((unitIncl * item.quantity).toFixed(2)),
-          lineExcl: Number((unitExcl * item.quantity).toFixed(2)),
-        };
-      });
-
-      const orderItems = snapshotItems.map((it) => ({
-        name: it.name,
-        quantity: it.quantity,
-        lineTotal: formatRawPrice(vatMode === "incl" ? it.lineIncl : it.lineExcl),
-      }));
-
-      const effectiveRequestOwc = totalBottles >= 6 && requestOwc;
-
-      const payload = {
-        lang: activeLang,
-        firstName,
-        lastName,
-        email,
-        phone,
-        companyName,
-        vatNumber,
-        receiveMethod,
-        country,
-        street,
-        postalCode,
-        city,
-        parcelCount,
-        paymentMethod: effectivePaymentMethod,
-        isGift,
-        giftMessage: isGift ? giftMessage.trim() : "",
-        requestOwc: effectiveRequestOwc,
-        notes,
-        acceptedTerms: true,
-        vatMode,
-        totalInclEur: totalIncl,
-        subtotalFormatted: formatRawPrice(displaySubtotal),
-        shippingFormatted:
-          shippingIncl === 0 ? t.free : formatRawPrice(displayShipping),
-        vatFormatted: formatRawPrice(vatAmount),
-        totalExclFormatted: formatRawPrice(totalExcl),
-        totalFormatted: formatRawPrice(totalIncl),
-        items: orderItems,
-      };
+      const {
+        snapshotItems,
+        orderItems,
+        effectiveRequestOwc,
+        cleanCompany,
+        cleanVat,
+        payload,
+      } = buildOrderPayload(effectivePaymentMethod);
 
       if (effectivePaymentMethod === "online") {
-        const res = await fetch("/api/wevino-mollie", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data?.checkoutUrl) {
-          setFormError(data.error || t.errSubmit);
+        if (!stripeBoxRef.current || !stripeClientSecret) {
+          setFormError(stripeInitError || t.errSubmit);
           return;
         }
-        if (data.orderRef) {
-          saveOrderToLocalHistory({
-            orderRef: data.orderRef,
-            dateIso: new Date().toISOString(),
-            totalFormatted: formatRawPrice(totalIncl),
-            vatMode,
-            receiveMethod,
-            paymentMethod: effectivePaymentMethod,
-            items: orderItems,
-            isGift,
-            requestOwc: effectiveRequestOwc,
-            country,
-          });
+        const prepared = await prepareStripeBeforeConfirm();
+        if (!prepared) {
+          return;
+        }
+        const result = await stripeBoxRef.current.confirmPayment();
+        if (!result.ok) {
+          setFormError(result.error || t.errSubmit);
+          return;
         }
         isRedirecting = true;
-        window.location.href = data.checkoutUrl;
         return;
       }
 
@@ -1159,11 +1475,21 @@ export default function CheckoutPage() {
 
       const nowIso = new Date().toISOString();
       const orderRef = data.orderRef || "";
+      const srv = data.authTotals || {};
+      const finalSubtotalIncl = typeof srv.subtotalInclEur === "number" ? srv.subtotalInclEur : subtotalIncl;
+      const finalSubtotalExcl = typeof srv.subtotalExclEur === "number" ? srv.subtotalExclEur : subtotalExcl;
+      const finalDiscountIncl = typeof srv.discountInclEur === "number" ? srv.discountInclEur : discountIncl;
+      const finalDiscountExcl = typeof srv.discountExclEur === "number" ? srv.discountExclEur : discountExcl;
+      const finalShippingIncl = typeof srv.shippingInclEur === "number" ? srv.shippingInclEur : shippingIncl;
+      const finalShippingExcl = typeof srv.shippingExclEur === "number" ? srv.shippingExclEur : shippingExcl;
+      const finalVatAmount = typeof srv.vatAmountEur === "number" ? srv.vatAmountEur : vatAmount;
+      const finalTotalIncl = typeof srv.totalInclEur === "number" ? srv.totalInclEur : totalIncl;
+      const finalTotalExcl = typeof srv.totalExclEur === "number" ? srv.totalExclEur : totalExcl;
 
       saveOrderToLocalHistory({
         orderRef,
         dateIso: nowIso,
-        totalFormatted: formatRawPrice(totalIncl),
+        totalFormatted: formatRawPrice(vatMode === "excl" ? finalTotalExcl : finalTotalIncl),
         vatMode,
         receiveMethod,
         paymentMethod: effectivePaymentMethod,
@@ -1171,6 +1497,17 @@ export default function CheckoutPage() {
         isGift,
         requestOwc: effectiveRequestOwc,
         country,
+        couponCode: activeCouponCode,
+        couponFreeShipping: couponEffect.freeShipping,
+        subtotalIncl: finalSubtotalIncl,
+        subtotalExcl: finalSubtotalExcl,
+        discountIncl: finalDiscountIncl,
+        discountExcl: finalDiscountExcl,
+        shippingIncl: finalShippingIncl,
+        shippingExcl: finalShippingExcl,
+        totalExcl: finalTotalExcl,
+        vatAmount: finalVatAmount,
+        totalIncl: finalTotalIncl,
       });
 
       setSubmittedOrder({
@@ -1183,8 +1520,8 @@ export default function CheckoutPage() {
         lastName: lastName.trim(),
         email: email.trim(),
         phone: phone.trim(),
-        companyName: companyName.trim(),
-        vatNumber: vatNumber.trim(),
+        companyName: cleanCompany,
+        vatNumber: cleanVat,
         receiveMethod,
         country,
         countryLabel: selectedCountry.label[activeLang],
@@ -1200,13 +1537,17 @@ export default function CheckoutPage() {
         requestOwc: effectiveRequestOwc,
         vatMode,
         items: snapshotItems,
-        subtotalIncl,
-        subtotalExcl,
-        shippingIncl,
-        shippingExcl,
-        vatAmount,
-        totalIncl,
-        totalExcl,
+        subtotalIncl: finalSubtotalIncl,
+        subtotalExcl: finalSubtotalExcl,
+        discountIncl: finalDiscountIncl,
+        discountExcl: finalDiscountExcl,
+        couponCode: activeCouponCode,
+        couponFreeShipping: couponEffect.freeShipping,
+        shippingIncl: finalShippingIncl,
+        shippingExcl: finalShippingExcl,
+        vatAmount: finalVatAmount,
+        totalIncl: finalTotalIncl,
+        totalExcl: finalTotalExcl,
         sepaQrDataUrl: data.sepaQrDataUrl || null,
         sepaIban: data.sepaIban || null,
         sepaBic: data.sepaBic || null,
@@ -1215,6 +1556,7 @@ export default function CheckoutPage() {
       });
       setSubmitted(true);
       clearCart();
+      setCoupon(null);
       if (typeof window !== "undefined") {
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
@@ -1440,6 +1782,11 @@ export default function CheckoutPage() {
                   {t.vatNumberLabel}: {r.vatNumber}
                 </p>
               )}
+              {(r.street || r.city) && (
+                <p className="text-xs text-[#3D3134]">
+                  {r.street}, {r.postalCode} {r.city} ({r.countryLabel})
+                </p>
+              )}
               <p className="text-[#3D3134]">{r.email}</p>
               {r.phone && <p className="text-[#3D3134]">{r.phone}</p>}
             </div>
@@ -1454,7 +1801,9 @@ export default function CheckoutPage() {
                   : `DPD ${r.countryLabel} (${r.parcelCount} ${receiptParcelLabel})`}
               </p>
               {r.receiveMethod === "pickup" ? (
-                <p className="text-[#3D3134]">Liedekerke, Belgique</p>
+                <p className="text-[#3D3134]">
+                  {businessConfig.city}, {businessConfig.country}
+                </p>
               ) : (
                 <p className="text-[#3D3134]">
                   {r.street}, {r.postalCode} {r.city} ({r.countryLabel})
@@ -1534,6 +1883,24 @@ export default function CheckoutPage() {
                 {formatRawPrice(receiptSubtotal)}
               </span>
             </div>
+            {(r.discountIncl > 0 || (r.couponCode && r.couponFreeShipping)) && (
+              <div className="flex justify-between text-[#176B4A] font-semibold">
+                <span>
+                  {activeLang === "nl"
+                    ? `Korting${r.couponCode ? ` (${r.couponCode})` : ""}`
+                    : activeLang === "en"
+                      ? `Discount${r.couponCode ? ` (${r.couponCode})` : ""}`
+                      : activeLang === "de"
+                        ? `Rabatt${r.couponCode ? ` (${r.couponCode})` : ""}`
+                        : `Remise${r.couponCode ? ` (${r.couponCode})` : ""}`}
+                </span>
+                <span className="font-mono font-bold">
+                  {r.discountIncl > 0
+                    ? `-${formatRawPrice(r.vatMode === "incl" ? r.discountIncl : r.discountExcl)}`
+                    : t.free}
+                </span>
+              </div>
+            )}
             <div className="flex justify-between text-[#3D3134]">
               <span>
                 {t.shipping}
@@ -1568,7 +1935,7 @@ export default function CheckoutPage() {
           </div>
 
           <p className="text-xs text-[#5B4D50] text-center pt-2 border-t border-[#5E1724]/10">
-            WeVino · Jurgen De Weghe · Liedekerke · jdeweghe@wevino.be · +32 475 39 87 55
+            {businessConfig.brandName} · {businessConfig.founderName} · {businessConfig.city} · {businessConfig.contactEmail} · {businessConfig.phone}
           </p>
 
           {/* Actions */}
@@ -1616,7 +1983,15 @@ export default function CheckoutPage() {
   const renderVatToggle = () => (
     <div
       role="group"
-      aria-label="VAT mode"
+      aria-label={
+        lang === "de"
+          ? "MwSt.-Modus"
+          : lang === "nl"
+            ? "Btw-weergave"
+            : lang === "fr"
+              ? "Mode TVA"
+              : "VAT mode"
+      }
       className="flex items-center bg-[#EFE6D8] border border-[#5E1724]/15 rounded-lg p-0.5 shrink-0"
     >
       {(
@@ -1631,8 +2006,8 @@ export default function CheckoutPage() {
           aria-pressed={vatMode === opt.mode}
           onClick={() => setVatMode(opt.mode)}
           className={`min-h-[38px] px-3 py-1.5 rounded-md text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${vatMode === opt.mode
-              ? "bg-[#5E1724] text-white"
-              : "text-[#2D2225] hover:text-[#5E1724]"
+            ? "bg-[#5E1724] text-white"
+            : "text-[#2D2225] hover:text-[#5E1724]"
             }`}
         >
           {opt.label}
@@ -1668,16 +2043,28 @@ export default function CheckoutPage() {
               className="py-3 flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-14 h-20 rounded-lg bg-[#FAF6F0] border border-[#5E1724]/10 p-1 shrink-0 overflow-hidden flex items-center justify-center">
-                  <WineBottleVisual
-                    name={itemName}
-                    region={region}
-                    appellation={appellation}
-                    vintage={vintage}
-                    color={color}
-                    format={format}
-                    compact
-                  />
+                <div className="relative w-15 aspect-[3/4] rounded-lg bg-[#ECE6DD] border border-[#5E1724]/10 shrink-0 overflow-hidden flex items-center justify-center">
+                  {isRealWineImage(item.image) ? (
+                    <Image
+                      src={item.image}
+                      alt={itemName}
+                      fill
+                      sizes="80px"
+                      className="object-cover object-center"
+                    />
+                  ) : (
+                    <div className="w-full h-full p-1">
+                      <WineBottleVisual
+                        name={itemName}
+                        region={region}
+                        appellation={appellation}
+                        vintage={vintage}
+                        color={color}
+                        format={format}
+                        compact
+                      />
+                    </div>
+                  )}
                 </div>
                 <div className="min-w-0">
                   <span className="font-medium text-[#190D10] leading-snug block">
@@ -1717,6 +2104,10 @@ export default function CheckoutPage() {
         </Link>
       </div>
 
+      <div className="pt-2">
+        <CouponInput />
+      </div>
+
       <div className="pt-3 border-t border-[#5E1724]/15 space-y-1.5 text-sm">
         <div className="flex justify-between text-[#3D3134]">
           <span>
@@ -1726,15 +2117,34 @@ export default function CheckoutPage() {
             {formatRawPrice(displaySubtotal)}
           </span>
         </div>
+        {couponEffect.eligible &&
+          activeCouponCode &&
+          (discountIncl > 0 || couponEffect.freeShipping) && (
+            <div className="flex justify-between text-[#176B4A] font-semibold">
+              <span>
+                {activeLang === "nl"
+                  ? `Korting (${activeCouponCode})`
+                  : activeLang === "en"
+                    ? `Discount (${activeCouponCode})`
+                    : activeLang === "de"
+                      ? `Rabatt (${activeCouponCode})`
+                      : `Remise (${activeCouponCode})`}
+              </span>
+              <span className="font-mono font-bold">
+                {couponEffect.freeShipping && discountIncl === 0
+                  ? t.free
+                  : `-${formatRawPrice(displayDiscount)}`}
+              </span>
+            </div>
+          )}
         <div className="flex justify-between text-[#3D3134]">
           <span>
             {t.shipping}
             {shippingIncl > 0 ? ` (${activeVatTag})` : ""}
           </span>
           <span
-            className={`font-mono font-bold ${
-              shippingIncl === 0 ? "text-[#176B4A]" : ""
-            }`}
+            className={`font-mono font-bold ${shippingIncl === 0 ? "text-[#176B4A]" : ""
+              }`}
           >
             {shippingIncl === 0 ? t.free : formatRawPrice(displayShipping)}
           </span>
@@ -1817,18 +2227,18 @@ export default function CheckoutPage() {
                   goToStep(3);
                 }}
                 className={`flex-1 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-lg transition-all cursor-pointer ${isCurrent
-                    ? "bg-[#5E1724] text-white shadow-xs"
-                    : isCompleted
-                      ? "text-[#5E1724] hover:bg-[#FAF6F0]"
-                      : "text-[#66585B] hover:bg-[#FAF6F0] hover:text-[#5E1724]"
+                  ? "bg-[#5E1724] text-white shadow-xs"
+                  : isCompleted
+                    ? "text-[#5E1724] hover:bg-[#FAF6F0]"
+                    : "text-[#66585B] hover:bg-[#FAF6F0] hover:text-[#5E1724]"
                   }`}
               >
                 <span
                   className={`w-6 h-6 rounded-full text-xs font-mono font-black flex items-center justify-center shrink-0 ${isCurrent
-                      ? "bg-[#C8A253] text-[#140609]"
-                      : isCompleted
-                        ? "bg-[#5E1724] text-white"
-                        : "bg-[#EFE7DA] text-[#5B4D50]"
+                    ? "bg-[#C8A253] text-[#140609]"
+                    : isCompleted
+                      ? "bg-[#5E1724] text-white"
+                      : "bg-[#EFE7DA] text-[#5B4D50]"
                     }`}
                 >
                   {num}
@@ -2020,8 +2430,8 @@ export default function CheckoutPage() {
                                     setCountryOpen(false);
                                   }}
                                   className={`w-full px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${isSelected
-                                      ? "bg-[#5E1724]/[0.06] text-[#5E1724]"
-                                      : "hover:bg-[#FAF6F0] text-[#190D10]"
+                                    ? "bg-[#5E1724]/[0.06] text-[#5E1724]"
+                                    : "hover:bg-[#FAF6F0] text-[#190D10]"
                                     }`}
                                 >
                                   <span className="flex items-center gap-2.5">
@@ -2154,9 +2564,13 @@ export default function CheckoutPage() {
                           <input
                             id="checkout-vat-number"
                             type="text"
+                            autoComplete="off"
                             placeholder={t.vatNumberPh}
                             value={vatNumber}
                             onChange={(e) => setVatNumber(e.target.value)}
+                            onBlur={() =>
+                              setVatNumber((v) => v.trim().replace(/\s+/g, " ").toUpperCase())
+                            }
                             className="w-full h-12 px-4 rounded-lg bg-[#FAF6F0] border border-[#5E1724]/20 text-base sm:text-sm font-mono text-[#190D10] placeholder:text-[#66585B] focus:outline-none focus:border-[#5E1724]"
                           />
                         </div>
@@ -2219,15 +2633,15 @@ export default function CheckoutPage() {
                     type="button"
                     onClick={() => setReceiveMethod("delivery")}
                     className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start justify-between gap-3 ${receiveMethod === "delivery"
-                        ? "bg-[#5E1724] text-white border-[#5E1724] shadow-sm"
-                        : "bg-[#FAF6F0] text-[#190D10] border-[#5E1724]/15 hover:border-[#5E1724]/40"
+                      ? "bg-[#5E1724] text-white border-[#5E1724] shadow-sm"
+                      : "bg-[#FAF6F0] text-[#190D10] border-[#5E1724]/15 hover:border-[#5E1724]/40"
                       }`}
                   >
                     <div className="flex items-start gap-3 min-w-0">
                       <Truck
                         className={`w-5 h-5 shrink-0 mt-0.5 ${receiveMethod === "delivery"
-                            ? "text-[#E8CFA0]"
-                            : "text-[#5E1724]"
+                          ? "text-[#E8CFA0]"
+                          : "text-[#5E1724]"
                           }`}
                       />
                       <div>
@@ -2236,8 +2650,8 @@ export default function CheckoutPage() {
                         </p>
                         <p
                           className={`text-xs mt-0.5 ${receiveMethod === "delivery"
-                              ? "text-[#F2DA9C]"
-                              : "text-[#5B4D50]"
+                            ? "text-[#F2DA9C]"
+                            : "text-[#5B4D50]"
                             }`}
                         >
                           {t.deliverySub}
@@ -2246,10 +2660,10 @@ export default function CheckoutPage() {
                     </div>
                     <span
                       className={`font-mono text-sm font-extrabold shrink-0 ${receiveMethod === "delivery"
-                          ? "text-[#DFC078]"
-                          : dpdPreview.qualifiesFreeShipping
-                            ? "text-[#176B4A]"
-                            : "text-[#5E1724]"
+                        ? "text-[#DFC078]"
+                        : dpdPreview.qualifiesFreeShipping
+                          ? "text-[#176B4A]"
+                          : "text-[#5E1724]"
                         }`}
                     >
                       {dpdPreview.qualifiesFreeShipping
@@ -2262,23 +2676,23 @@ export default function CheckoutPage() {
                     type="button"
                     onClick={() => setReceiveMethod("pickup")}
                     className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start justify-between gap-3 ${receiveMethod === "pickup"
-                        ? "bg-[#5E1724] text-white border-[#5E1724] shadow-sm"
-                        : "bg-[#FAF6F0] text-[#190D10] border-[#5E1724]/15 hover:border-[#5E1724]/40"
+                      ? "bg-[#5E1724] text-white border-[#5E1724] shadow-sm"
+                      : "bg-[#FAF6F0] text-[#190D10] border-[#5E1724]/15 hover:border-[#5E1724]/40"
                       }`}
                   >
                     <div className="flex items-start gap-3 min-w-0">
                       <MapPin
                         className={`w-5 h-5 shrink-0 mt-0.5 ${receiveMethod === "pickup"
-                            ? "text-[#E8CFA0]"
-                            : "text-[#5E1724]"
+                          ? "text-[#E8CFA0]"
+                          : "text-[#5E1724]"
                           }`}
                       />
                       <div>
                         <p className="text-sm font-bold">{t.pickupOpt}</p>
                         <p
                           className={`text-xs mt-0.5 ${receiveMethod === "pickup"
-                              ? "text-[#F2DA9C]"
-                              : "text-[#5B4D50]"
+                            ? "text-[#F2DA9C]"
+                            : "text-[#5B4D50]"
                             }`}
                         >
                           {t.pickupSub}
@@ -2287,8 +2701,8 @@ export default function CheckoutPage() {
                     </div>
                     <span
                       className={`font-mono text-sm font-extrabold shrink-0 ${receiveMethod === "pickup"
-                          ? "text-[#DFC078]"
-                          : "text-[#176B4A]"
+                        ? "text-[#DFC078]"
+                        : "text-[#176B4A]"
                         }`}
                     >
                       {t.free}
@@ -2552,28 +2966,28 @@ export default function CheckoutPage() {
                     {t.paymentMethodLabel}
                   </label>
                   <div className="space-y-2.5">
-                    {mollieAvailable && (
+                    {stripeAvailable && totalIncl > 0 && (
                       <button
                         type="button"
                         onClick={() => setPaymentMethod("online")}
                         aria-pressed={paymentMethod === "online"}
                         className={`w-full p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${paymentMethod === "online"
-                            ? "bg-[#5E1724] text-white border-[#5E1724] shadow-sm"
-                            : "bg-[#FAF6F0] text-[#190D10] border-[#5E1724]/15 hover:border-[#5E1724]/40"
+                          ? "bg-[#5E1724] text-white border-[#5E1724] shadow-sm"
+                          : "bg-[#FAF6F0] text-[#190D10] border-[#5E1724]/15 hover:border-[#5E1724]/40"
                           }`}
                       >
                         <CreditCard
                           className={`w-5 h-5 shrink-0 mt-0.5 ${paymentMethod === "online"
-                              ? "text-[#E8CFA0]"
-                              : "text-[#5E1724]"
+                            ? "text-[#E8CFA0]"
+                            : "text-[#5E1724]"
                             }`}
                         />
                         <div className="flex-1">
                           <p className="text-sm font-bold">{t.onlineTitle}</p>
                           <p
                             className={`text-xs mt-0.5 leading-relaxed ${paymentMethod === "online"
-                                ? "text-[#F2DA9C]"
-                                : "text-[#5B4D50]"
+                              ? "text-[#F2DA9C]"
+                              : "text-[#5B4D50]"
                               }`}
                           >
                             {t.onlineDesc}
@@ -2582,27 +2996,53 @@ export default function CheckoutPage() {
                       </button>
                     )}
 
+                    {stripeAvailable && paymentMethod === "online" && totalIncl > 0 && (
+                      <WeVinoStripePaymentBox
+                        ref={stripeBoxRef}
+                        clientSecret={stripeClientSecret}
+                        locale={activeLang}
+                        loading={stripeInitLoading}
+                        initError={stripeInitError}
+                        acceptedTerms={acceptedTerms}
+                        onTermsRequired={() => setFormError(t.errTerms)}
+                        billingDetails={{
+                          name: `${firstName.trim()} ${lastName.trim()}`.trim(),
+                          email: email.trim(),
+                          phone: phone.trim() || undefined,
+                          address: {
+                            line1: street.trim() || undefined,
+                            city: city.trim() || undefined,
+                            postal_code: postalCode.trim() || undefined,
+                            country,
+                          },
+                        }}
+                        returnUrl={stripeReturnUrl}
+                        onBeforeExpressConfirm={prepareStripeBeforeConfirm}
+                        onError={(msg) => setFormError(msg)}
+                      />
+                    )}
+
                     <button
                       type="button"
                       onClick={() => setPaymentMethod("sepa")}
                       aria-pressed={paymentMethod === "sepa"}
                       className={`w-full p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${paymentMethod === "sepa"
-                          ? "bg-[#5E1724] text-white border-[#5E1724] shadow-sm"
-                          : "bg-[#FAF6F0] text-[#190D10] border-[#5E1724]/15 hover:border-[#5E1724]/40"
+                        ? "bg-[#5E1724] text-white border-[#5E1724] shadow-sm"
+                        : "bg-[#FAF6F0] text-[#190D10] border-[#5E1724]/15 hover:border-[#5E1724]/40"
                         }`}
                     >
                       <Landmark
                         className={`w-5 h-5 shrink-0 mt-0.5 ${paymentMethod === "sepa"
-                            ? "text-[#E8CFA0]"
-                            : "text-[#5E1724]"
+                          ? "text-[#E8CFA0]"
+                          : "text-[#5E1724]"
                           }`}
                       />
                       <div className="flex-1">
                         <p className="text-sm font-bold">{t.sepaTitle}</p>
                         <p
                           className={`text-xs mt-0.5 leading-relaxed ${paymentMethod === "sepa"
-                              ? "text-[#F2DA9C]"
-                              : "text-[#5B4D50]"
+                            ? "text-[#F2DA9C]"
+                            : "text-[#5B4D50]"
                             }`}
                         >
                           {t.sepaDesc}
@@ -2616,22 +3056,22 @@ export default function CheckoutPage() {
                         onClick={() => setPaymentMethod("pickup_pay")}
                         aria-pressed={paymentMethod === "pickup_pay"}
                         className={`w-full p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${paymentMethod === "pickup_pay"
-                            ? "bg-[#5E1724] text-white border-[#5E1724] shadow-sm"
-                            : "bg-[#FAF6F0] text-[#190D10] border-[#5E1724]/15 hover:border-[#5E1724]/40"
+                          ? "bg-[#5E1724] text-white border-[#5E1724] shadow-sm"
+                          : "bg-[#FAF6F0] text-[#190D10] border-[#5E1724]/15 hover:border-[#5E1724]/40"
                           }`}
                       >
                         <Wallet
                           className={`w-5 h-5 shrink-0 mt-0.5 ${paymentMethod === "pickup_pay"
-                              ? "text-[#E8CFA0]"
-                              : "text-[#5E1724]"
+                            ? "text-[#E8CFA0]"
+                            : "text-[#5E1724]"
                             }`}
                         />
                         <div className="flex-1">
                           <p className="text-sm font-bold">{t.pickupPayTitle}</p>
                           <p
                             className={`text-xs mt-0.5 leading-relaxed ${paymentMethod === "pickup_pay"
-                                ? "text-[#F2DA9C]"
-                                : "text-[#5B4D50]"
+                              ? "text-[#F2DA9C]"
+                              : "text-[#5B4D50]"
                               }`}
                           >
                             {t.pickupPayDesc}
@@ -2717,15 +3157,13 @@ export default function CheckoutPage() {
                   </div>
 
                   <div className="text-center">
-                    <a
-                      href={buildWhatsAppUrl(buildOrderSummaryText())}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <Link
+                      href="/contact"
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5E1724] hover:underline"
                     >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      <span>{t.whatsappHelp}</span>
-                    </a>
+                      <Mail className="w-3.5 h-3.5" />
+                      <span>{t.contactHelp}</span>
+                    </Link>
                   </div>
                 </div>
               </>

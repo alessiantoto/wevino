@@ -205,7 +205,7 @@ export async function getSamedayAwbStatus(awbNumber: string) {
       statusTextLower.includes('livrat') || 
       statusTextLower.includes('delivered') ||
       statusStateLower.includes('livrat') ||
-      statusTextLower.includes('ramburs') // Statusurile de ramburs/compensare Sameday apar doar după ce coletul a fost deja livrat
+      statusTextLower.includes('ramburs')
     );
     const isFailed = Boolean(
       data?.expeditionSummary?.canceled || 
@@ -213,14 +213,13 @@ export async function getSamedayAwbStatus(awbNumber: string) {
       statusTextLower.includes('refuzat') || 
       statusTextLower.includes('anulat') || 
       statusTextLower.includes('stornat') || 
-      statusTextLower.includes('esuat') || 
-      statusTextLower.includes('eșuat')
+      statusTextLower.includes('esuat')
     );
     
     return {
       status: 'ok',
       statusCode: isDelivered ? 7 : (isFailed ? -1 : 1), 
-      statusText: statusText || 'În tranzit',
+      statusText: statusText || 'In transit',
       delivered: isDelivered,
       failed: isFailed,
       error: isFailed // Also pass as error so the frontend styles it red if it doesn't check 'failed'

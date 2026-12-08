@@ -14,7 +14,7 @@ export async function fetchAdminAnalytics() {
   const isAuthorized = await isAdminAuthorized();
 
   if (!isAuthorized) {
-    throw new Error("Acces neautorizat. Te rugăm să te loghezi în Admin Console.");
+    throw new Error("Unauthorized. Please log in to the Admin Console.");
   }
 
   let analyticsData = null;
@@ -56,7 +56,7 @@ export async function fetchAdminAnalytics() {
     console.error("❌ [ADMIN ANALYTICS ACTION] Critical Business Data Error:", error.message);
     return {
       success: false,
-      error: "Nu s-au putut prelua datele de business din Supabase.",
+      error: "Failed to fetch business data from Supabase.",
       isReal: false
     };
   }
@@ -64,7 +64,7 @@ export async function fetchAdminAnalytics() {
 
 export async function fetchCustomStoreMetrics(days: number = 30) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const endDate = new Date();
   const startDate = new Date();
@@ -119,7 +119,7 @@ export interface StoreAnalyticsDashboardData {
 export async function fetchStoreAnalyticsDashboard(days: number = 30): Promise<StoreAnalyticsDashboardData> {
   const isAuthorized = await isAdminAuthorized();
   if (!isAuthorized) {
-    throw new Error('Acces neautorizat în Panoul de Statistici.');
+    throw new Error('Unauthorized access to Analytics Console.');
   }
 
   const endDate = new Date();
@@ -182,7 +182,7 @@ export async function fetchStoreAnalyticsDashboard(days: number = 30): Promise<S
     supabaseOrdersCount: completedOrdersCount,
     supabaseTotalRevenueRon: totalRevenueRon,
     isRealtimeActive: true,
-    vercelDashboardUrl: 'https://vercel.com/alesss-projects-c97b25bc/primeratop/analytics',
-    lastUpdated: new Date().toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+    vercelDashboardUrl: 'https://vercel.com/dashboard',
+    lastUpdated: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
   };
 }

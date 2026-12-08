@@ -9,9 +9,18 @@ import { usePathname, useRouter } from "@/i18n/routing";
 import Image from "next/image";
 
 const languages: { code: Locale; label: string; flag: string }[] = [
-  { code: "ro", label: "Română", flag: "https://flagcdn.com/w80/ro.png" },
+  { code: "fr", label: "Français", flag: "https://flagcdn.com/w80/fr.png" },
+  { code: "nl", label: "Nederlands", flag: "https://flagcdn.com/w80/nl.png" },
   { code: "en", label: "English", flag: "https://flagcdn.com/w80/gb.png" },
+  { code: "de", label: "Deutsch", flag: "https://flagcdn.com/w80/de.png" },
 ];
+
+const languageTitle: Record<string, string> = {
+  fr: "Langue",
+  nl: "Taal",
+  de: "Sprache",
+  en: "Language",
+};
 
 export function RegionSwitcher({ variant = 'dark', compact = false }: { variant?: 'dark' | 'light', compact?: boolean }) {
   const locale = useLocale() as Locale;
@@ -75,7 +84,7 @@ export function RegionSwitcher({ variant = 'dark', compact = false }: { variant?
              </span>
              {!compact && (
                <span className={`text-[10px] font-bold uppercase tracking-widest mt-1 ${variant === 'dark' ? 'text-zinc-500' : 'text-zinc-400'}`}>
-                 {locale === 'ro' ? 'Limbă' : 'Language'}
+                 {languageTitle[locale] || "Language"}
                </span>
              )}
           </div>
@@ -99,7 +108,7 @@ export function RegionSwitcher({ variant = 'dark', compact = false }: { variant?
             <div className="p-4 flex flex-col gap-6">
                {/* Language Section */}
                <div className="px-2 pt-2">
-                 <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#4A5D23] mb-4">{locale === 'ro' ? 'Limbă' : 'Language'}</p>
+                 <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#4A5D23] mb-4">{languageTitle[locale] || "Language"}</p>
                  <div className="grid grid-cols-1 gap-2">
                    {languages.map((lang) => {
                      const isSelected = locale === lang.code;

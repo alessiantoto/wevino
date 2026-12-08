@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
+import { WEVINO_BLOG_CATEGORIES } from "@/lib/data/wevino-blog-meta";
 import {
-  WEVINO_BLOG_CATEGORIES,
-  WEVINO_BLOG_POSTS,
-} from "@/lib/data/wevino-blog";
+  getWeVinoBlogPostsServer,
+  summarizeWeVinoBlogPosts,
+} from "@/lib/wevino-catalog";
+import { getWeVinoPublicConfig } from "@/lib/wevino-settings";
 import { generateBreadcrumbSchema } from "@/lib/schema";
 import {
   buildLocaleAlternates,
@@ -38,6 +40,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const lang = normalizeLocale(locale);
+  const posts = await getWeVinoBlogPostsServer();
+  const count = posts.length;
 
   const metaByLang: Record<
     WeVinoLang,
@@ -45,26 +49,22 @@ export async function generateMetadata({
   > = {
     fr: {
       title: "Le Journal WeVino | Terroirs, Cave & Gastronomie",
-      description:
-        "12 guides et dossiers œnologiques WeVino : Bordeaux Rive Gauche vs Rive Droite, Bourgogne blanc, Barolo vs Brunello, carafage, Magnums, accords belges et B2B.",
+      description: `${count} guides et dossiers œnologiques WeVino : Bordeaux Rive Gauche vs Rive Droite, Bourgogne rouge & blanc, Barolo vs Brunello, Sauternes, gibier, fromages, conservation et HoReCa.`,
       imageAlt: "Le Journal WeVino | Cave et Grands Crus à Liedekerke",
     },
     nl: {
       title: "Le Journal WeVino | Terroirs, Wijnkelder & Gastronomie",
-      description:
-        "12 diepgaande wijnartikelen van WeVino: Bordeaux, Bourgondië, Barolo vs Brunello, karafferen, Magnums, Belgische foodpairing en relatiegeschenken.",
+      description: `${count} diepgaande wijnartikelen van WeVino: Bordeaux, rode & witte Bourgondië, Barolo vs Brunello, Sauternes, wild, kazen, bewaring en Horeca.`,
       imageAlt: "Le Journal WeVino | Wijnkelder in Liedekerke",
     },
     en: {
       title: "Le Journal WeVino | Terroirs, Cellar Craft & Pairings",
-      description:
-        "12 WeVino cellar essays covering Bordeaux, Burgundy, Barolo vs Brunello, decanting, Magnum aging, Belgian food pairings and corporate gifting.",
+      description: `${count} WeVino cellar essays covering Bordeaux vintages, red & white Burgundy, Barolo vs Brunello, Sauternes, game, cheeses, home storage and hospitality.`,
       imageAlt: "Le Journal WeVino | Wine Cellar in Liedekerke",
     },
     de: {
       title: "Le Journal WeVino | Terroirs, Kellerwissen & Kulinarik",
-      description:
-        "12 fundierte WeVino-Beiträge über Bordeaux, Burgund, Barolo vs. Brunello, Dekantieren, Magnumflaschen, belgische Küche und Firmengeschenke.",
+      description: `${count} fundierte WeVino-Beiträge über Bordeaux-Jahrgänge, roten & weißen Burgund, Barolo vs. Brunello, Sauternes, Wild, Käse, Lagerung und Gastronomie.`,
       imageAlt: "Le Journal WeVino | Weinkeller in Liedekerke",
     },
   };
@@ -103,9 +103,13 @@ export default async function BlogIndexPage({
   const { locale } = await params;
   setRequestLocale(locale);
 
+  const [posts, biz] = await Promise.all([
+    getWeVinoBlogPostsServer(),
+    getWeVinoPublicConfig(),
+  ]);
   const lang = normalizeLocale(locale);
   const canonicalUrl = buildLocaleUrl("/blog", lang);
-  const homeUrl = buildLocaleUrl("/", lang) || SITE_URL;
+  const homeUrl = buildLocaleUrl("/", lang) || biz.siteUrl || SITE_URL;
 
   const homeLabel =
     lang === "de"
@@ -134,8 +138,8 @@ export default async function BlogIndexPage({
     "@type": "ItemList",
     "@id": itemListId,
     name: "Le Journal WeVino",
-    numberOfItems: WEVINO_BLOG_POSTS.length,
-    itemListElement: WEVINO_BLOG_POSTS.map((post, index) => ({
+    numberOfItems: posts.length,
+    itemListElement: posts.map((post, index) => ({
       "@type": "ListItem",
       position: index + 1,
       url: buildLocaleUrl(`/blog/${post.slug}`, lang),
@@ -161,7 +165,7 @@ export default async function BlogIndexPage({
         }}
       />
       <BlogClientView
-        articles={WEVINO_BLOG_POSTS}
+        articles={summarizeWeVinoBlogPosts(posts)}
         initialLocale={lang}
         categoriesMeta={WEVINO_BLOG_CATEGORIES}
       />

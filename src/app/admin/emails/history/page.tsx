@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Mail, Search, Filter, Calendar, CheckCircle2, XCircle, Eye, X, Clock } from 'lucide-react';
+import { Mail, Search, Calendar, CheckCircle2, XCircle, X, Clock } from 'lucide-react';
 import { getEmailLogs, EmailLog } from '@/app/actions/email-logs';
 
 import { WelcomeDiscountEmail } from '@/components/email/WelcomeDiscountEmail';
@@ -10,7 +10,6 @@ import { AwbEmailTemplate } from '@/components/email/AwbEmailTemplate';
 import { ReturnConfirmationEmail } from '@/components/email/ReturnConfirmationEmail';
 import { AffiliateApprovalEmail } from '@/components/email/AffiliateApprovalEmail';
 import { BroadcastEmailTemplate } from '@/components/email/BroadcastEmailTemplate';
-import { EmailTemplate } from '@/components/email/EmailTemplate';
 
 export default function EmailHistoryPage() {
   const [logs, setLogs] = useState<EmailLog[]>([]);
@@ -35,9 +34,9 @@ export default function EmailHistoryPage() {
   };
 
   const filteredLogs = logs.filter(log => 
-    log.recipient.toLowerCase().includes(search.toLowerCase()) || 
-    log.subject.toLowerCase().includes(search.toLowerCase()) ||
-    log.type.toLowerCase().includes(search.toLowerCase())
+    (log.recipient || '').toLowerCase().includes(search.toLowerCase()) || 
+    (log.subject || '').toLowerCase().includes(search.toLowerCase()) ||
+    (log.type || '').toLowerCase().includes(search.toLowerCase())
   );
 
   const getLogTypeBadge = (type: string) => {
@@ -45,7 +44,9 @@ export default function EmailHistoryPage() {
       case 'welcome-discount': return <span className="px-2 py-1 bg-purple-100 text-purple-700 rounded-md text-[10px] font-bold uppercase tracking-wider">Welcome</span>;
       case 'order-confirmation': return <span className="px-2 py-1 bg-green-100 text-green-700 rounded-md text-[10px] font-bold uppercase tracking-wider">Order</span>;
       case 'review-request': return <span className="px-2 py-1 bg-amber-100 text-amber-700 rounded-md text-[10px] font-bold uppercase tracking-wider">Review</span>;
-      case 'awb-tracking': return <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded-md text-[10px] font-bold uppercase tracking-wider">AWB</span>;
+      case 'awb-tracking': return <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded-md text-[10px] font-bold uppercase tracking-wider">Tracking</span>;
+      case 'abandoned-24h': return <span className="px-2 py-1 bg-orange-100 text-orange-700 rounded-md text-[10px] font-bold uppercase tracking-wider">Abandoned 24h</span>;
+      case 'abandoned-72h': return <span className="px-2 py-1 bg-rose-100 text-rose-700 rounded-md text-[10px] font-bold uppercase tracking-wider">Abandoned 72h</span>;
       case 'broadcast': return <span className="px-2 py-1 bg-pink-100 text-pink-700 rounded-md text-[10px] font-bold uppercase tracking-wider">Broadcast</span>;
       default: return <span className="px-2 py-1 bg-slate-100 text-slate-700 rounded-md text-[10px] font-bold uppercase tracking-wider">{type}</span>;
     }
@@ -55,13 +56,13 @@ export default function EmailHistoryPage() {
     try {
       switch (log.type) {
         case 'welcome-discount':
-          return <WelcomeDiscountEmail customerName={log.metadata?.customerName} locale={log.metadata?.locale || 'ro'} />;
+          return <WelcomeDiscountEmail customerName={log.metadata?.customerName} locale={log.metadata?.locale || 'fr'} />;
         case 'review-request':
           return <ReviewEmailTemplate 
             orderId={log.metadata?.orderData?.id} 
             customerName={log.metadata?.orderData?.billing?.first_name || 'Client'} 
             items={log.metadata?.orderData?.line_items || []} 
-            locale={log.metadata?.orderData?.meta_data?.find((m: any) => m.key === '_locale')?.value || 'ro'} 
+            locale={log.metadata?.orderData?.meta_data?.find((m: any) => m.key === '_locale')?.value || 'fr'} 
           />;
         case 'awb-tracking':
           return <AwbEmailTemplate 
@@ -69,12 +70,12 @@ export default function EmailHistoryPage() {
             customerName={log.metadata?.orderData?.billing?.first_name || 'Client'} 
             trackingNumber={log.metadata?.trackingNumber} 
             courier={log.metadata?.courier} 
-            locale={log.metadata?.orderData?.meta_data?.find((m: any) => m.key === '_locale')?.value || 'ro'} 
+            locale={log.metadata?.orderData?.meta_data?.find((m: any) => m.key === '_locale')?.value || 'fr'} 
           />;
         case 'return-confirmation':
-          return <ReturnConfirmationEmail orderId={log.metadata?.orderId} customerName={log.metadata?.customerName} locale={log.metadata?.locale || 'ro'} />;
+          return <ReturnConfirmationEmail orderId={log.metadata?.orderId} customerName={log.metadata?.customerName} locale={log.metadata?.locale || 'fr'} />;
         case 'affiliate-approval':
-          return <AffiliateApprovalEmail name={log.metadata?.name} code={log.metadata?.code} locale={log.metadata?.locale || 'ro'} loginUrl={log.metadata?.loginUrl} />;
+          return <AffiliateApprovalEmail name={log.metadata?.name} code={log.metadata?.code} locale={log.metadata?.locale || 'fr'} loginUrl={log.metadata?.loginUrl} />;
         case 'broadcast':
           return <BroadcastEmailTemplate 
             title={log.metadata?.content?.title || ''}
@@ -82,13 +83,25 @@ export default function EmailHistoryPage() {
             ctaText={log.metadata?.content?.ctaText}
             ctaLink={log.metadata?.content?.ctaLink}
             imageUrl={log.metadata?.content?.imageUrl}
+            locale={log.metadata?.content?.locale || 'fr'}
           />;
+        case 'abandoned-24h':
+        case 'abandoned-72h':
+          return (
+            <div className="p-6 text-slate-700 space-y-3">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#5E1724]/10 text-[#5E1724] text-xs font-bold">
+                {log.type === 'abandoned-72h' ? 'Abandoned Cart Recovery (72h + Coupon)' : 'Abandoned Cart Reminder (24h)'}
+              </div>
+              <p className="text-sm font-bold text-slate-900">{log.subject}</p>
+              <pre className="text-left bg-slate-100 p-4 rounded-lg text-xs overflow-auto">
+                {JSON.stringify(log.metadata || {}, null, 2)}
+              </pre>
+            </div>
+          );
         case 'order-confirmation':
-          // For order confirmation we'd need the async generated content normally,
-          // but we can pass a dummy or just show the metadata structure if it fails.
           return (
             <div className="p-8 text-center text-slate-500">
-              <p className="mb-4">Previzualizarea completă pentru confirmare comandă necesită procesare asincronă.</p>
+              <p className="mb-4">Full order confirmation email preview requires asynchronous invoice generation.</p>
               <pre className="text-left bg-slate-100 p-4 rounded-lg text-xs overflow-auto">
                 {JSON.stringify(log.metadata, null, 2)}
               </pre>
@@ -104,7 +117,7 @@ export default function EmailHistoryPage() {
           );
       }
     } catch (err) {
-      return <div className="p-8 text-red-500">Eroare la randarea preview-ului. Vezi datele brute în consolă.</div>;
+      return <div className="p-8 text-red-500">Error rendering preview. Check raw metadata in console.</div>;
     }
   };
 
@@ -113,8 +126,8 @@ export default function EmailHistoryPage() {
       {/* HEADER */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl tracking-tight font-bold text-slate-900">Istoric Email-uri</h1>
-          <p className="text-sm text-slate-500 mt-1">Jurnalul complet al tuturor mesajelor trimise automat de platformă.</p>
+          <h1 className="text-2xl tracking-tight font-bold text-slate-900">Email History</h1>
+          <p className="text-sm text-slate-500 mt-1">Complete log of automated and campaign messages sent by WeVino.</p>
         </div>
       </div>
 
@@ -124,10 +137,10 @@ export default function EmailHistoryPage() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
           <input 
             type="text"
-            placeholder="Caută după email, subiect sau tip..."
+            placeholder="Search by email, subject or type..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-sm font-medium focus:outline-none focus:border-[#4A5D23] transition-colors"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-sm font-medium focus:outline-none focus:border-[#5E1724] transition-colors"
           />
         </div>
       </div>
@@ -138,10 +151,10 @@ export default function EmailHistoryPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/50">
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Data / Ora</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Destinatar</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Subiect</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Tip</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Date / Time</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Recipient</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Subject</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Type</th>
                 <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">Status</th>
               </tr>
             </thead>
@@ -150,12 +163,12 @@ export default function EmailHistoryPage() {
                 <tr>
                   <td colSpan={5} className="p-8 text-center text-slate-400">
                     <Clock className="w-6 h-6 animate-spin mx-auto mb-2" />
-                    Se încarcă istoricul...
+                    Loading email logs...
                   </td>
                 </tr>
               ) : filteredLogs.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-slate-500 font-medium">Nu am găsit niciun email în istoric.</td>
+                  <td colSpan={5} className="p-8 text-center text-slate-500 font-medium">No emails found matching your search.</td>
                 </tr>
               ) : (
                 filteredLogs.map(log => (
@@ -167,12 +180,12 @@ export default function EmailHistoryPage() {
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2 text-sm text-slate-500">
                         <Calendar size={14} />
-                        {new Date(log.created_at).toLocaleString('ro-RO')}
+                        {new Date(log.created_at).toLocaleString('en-GB')}
                       </div>
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">
-                        <Mail className="text-slate-300 group-hover:text-secondary transition-colors" size={16} />
+                        <Mail className="text-slate-300 group-hover:text-[#5E1724] transition-colors" size={16} />
                         <span className="text-sm font-bold text-slate-700">{log.recipient}</span>
                       </div>
                     </td>
@@ -185,11 +198,11 @@ export default function EmailHistoryPage() {
                     <td className="px-6 py-4 text-right">
                       {log.status === 'sent' ? (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-green-50 text-green-600 rounded-lg text-xs font-bold">
-                          <CheckCircle2 size={14} /> Trimis
+                          <CheckCircle2 size={14} /> Sent
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-red-50 text-red-600 rounded-lg text-xs font-bold" title={log.error_message || ''}>
-                          <XCircle size={14} /> Eroare
+                          <XCircle size={14} /> Error
                         </span>
                       )}
                     </td>
@@ -205,14 +218,13 @@ export default function EmailHistoryPage() {
       {selectedLog && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
-            {/* Modal Header */}
             <div className="flex items-center justify-between p-6 border-b border-slate-100 bg-slate-50">
               <div>
                 <h3 className="text-lg font-black text-slate-900">{selectedLog.subject}</h3>
                 <p className="text-sm text-slate-500 mt-1 flex items-center gap-2">
-                  Tris către <strong className="text-slate-700">{selectedLog.recipient}</strong>
+                  Sent to <strong className="text-slate-700">{selectedLog.recipient}</strong>
                   <span>•</span>
-                  {new Date(selectedLog.created_at).toLocaleString('ro-RO')}
+                  {new Date(selectedLog.created_at).toLocaleString('en-GB')}
                 </p>
               </div>
               <button 
@@ -223,18 +235,16 @@ export default function EmailHistoryPage() {
               </button>
             </div>
 
-            {/* Modal Body (Preview) */}
             <div className="flex-1 overflow-y-auto bg-slate-100 p-8 flex justify-center">
               <div className="bg-white w-full max-w-[600px] shadow-sm rounded-lg overflow-hidden border border-slate-200" style={{ fontFamily: 'sans-serif' }}>
                 {renderEmailPreview(selectedLog)}
               </div>
             </div>
             
-            {/* Error Message if failed */}
             {selectedLog.status === 'failed' && selectedLog.error_message && (
               <div className="p-4 bg-red-50 border-t border-red-100 text-red-600 text-sm font-medium flex items-center gap-2">
                 <XCircle size={16} />
-                Eroare: {selectedLog.error_message}
+                Error: {selectedLog.error_message}
               </div>
             )}
           </div>

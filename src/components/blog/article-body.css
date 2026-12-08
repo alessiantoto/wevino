@@ -7,7 +7,7 @@
    ─────────────────────────────────────────────────────────────── */
 
 .article-body {
-  @apply max-w-full text-base leading-[1.78] text-[#2D2225] wrap-break-word sm:text-[17px];
+  @apply max-w-full text-[15px] leading-[1.72] text-[#2D2225] wrap-break-word sm:text-[17px] sm:leading-[1.78];
 }
 
 .article-body > div > :first-child {
@@ -17,11 +17,11 @@
 /* Editorial Headings (Lora via --font-cormorant) */
 .article-body h2 {
   font-family: var(--font-cormorant), Georgia, serif;
-  @apply mt-[2.4em] mb-3.5 scroll-mt-24 border-l-4 border-[#5E1724] pl-3.5 text-[1.5rem] leading-tight font-bold tracking-tight text-[#190D10] sm:text-[1.75rem];
+  @apply mt-9 sm:mt-[2.2em] mb-3 scroll-mt-24 border-l-4 border-[#5E1724] pl-3 text-[1.35rem] leading-tight font-bold tracking-tight text-[#190D10] sm:text-[1.75rem];
 }
 .article-body h3 {
   font-family: var(--font-cormorant), Georgia, serif;
-  @apply mt-8 mb-2 text-[1.18rem] leading-snug font-bold text-[#190D10] sm:text-[1.3rem];
+  @apply mt-6 sm:mt-8 mb-2 text-[1.14rem] leading-snug font-bold text-[#190D10] sm:text-[1.3rem];
 }
 .article-body p {
   @apply mb-5;
@@ -83,7 +83,7 @@
 
 /* Table of Contents */
 .article-body .toc {
-  @apply mb-9 overflow-hidden rounded-2xl border border-[#5E1724]/15 bg-white shadow-2xs;
+  @apply mb-6 sm:mb-9 overflow-hidden rounded-2xl border border-[#5E1724]/15 bg-white shadow-2xs;
 }
 .article-body .toc summary {
   @apply flex cursor-pointer list-none items-center gap-2 bg-[#F3ECE0] px-4 py-3.5 text-[0.78rem] font-extrabold tracking-widest text-[#5E1724] uppercase;
@@ -106,7 +106,7 @@
 
 /* Responsive Tables (cards on mobile, zero horizontal overflow) */
 .article-body .tbl-wrap {
-  @apply my-8 overflow-hidden rounded-2xl border border-[#E6DDD0] bg-white shadow-xs max-sm:overflow-visible max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none;
+  @apply my-5 sm:my-8 overflow-hidden rounded-2xl border border-[#E6DDD0] bg-white shadow-xs max-sm:overflow-visible max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none;
 }
 .article-body .tbl-wrap .tbl-wrap {
   @apply my-0 border-0 rounded-none shadow-none bg-transparent;
@@ -164,7 +164,7 @@
 
 /* Callouts */
 .article-body .callout {
-  @apply relative my-8 rounded-2xl border border-[#C8A253]/45 bg-[#FAF6F0] py-4 pr-5 pl-6;
+  @apply relative my-5 sm:my-8 rounded-2xl border border-[#C8A253]/45 bg-[#FAF6F0] py-3.5 pr-4 pl-5 sm:py-4 sm:pr-5 sm:pl-6;
 }
 .article-body .callout::before {
   content: '';
@@ -197,10 +197,13 @@
 
 /* Key Stats Grid */
 .article-body .stats {
-  @apply my-8 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5;
+  @apply my-5 sm:my-8 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5;
 }
 .article-body .stat {
-  @apply rounded-2xl border border-[#E6DDD0] bg-white px-4 py-4 text-center shadow-2xs;
+  @apply rounded-2xl border border-[#E6DDD0] bg-white px-4 py-3.5 sm:py-4 text-center shadow-2xs;
+}
+.article-body .stat:last-child:nth-child(odd) {
+  @apply max-sm:col-span-2;
 }
 .article-body .stat b {
   font-family: var(--font-cormorant), Georgia, serif;

@@ -13,8 +13,14 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
+import { getShippingConfig } from "@/app/actions/shipping";
+import { REGION_SLUG_MAP } from "@/lib/data/regions";
+import type { WineRegion } from "@/lib/data/wines";
 
 const BASE_URL = "https://www.wevino.be";
+
+export const revalidate = 86400;
+export const dynamicParams = true;
 
 type ProductLocale = "fr" | "nl" | "en" | "de";
 
@@ -40,10 +46,10 @@ export async function generateMetadata({
         lang === "nl"
           ? "Wijn niet gevonden | WeVino"
           : lang === "en"
-          ? "Wine not found | WeVino"
-          : lang === "de"
-          ? "Wein nicht gefunden | WeVino"
-          : "Cuvée introuvable | WeVino",
+            ? "Wine not found | WeVino"
+            : lang === "de"
+              ? "Wein nicht gefunden | WeVino"
+              : "Cuvée introuvable | WeVino",
     };
   }
 
@@ -56,53 +62,51 @@ export async function generateMetadata({
   const appellation = meta.appellation || "";
   const vintage = meta.vintage ? String(meta.vintage) : "";
   const grapes = meta.grapes || "";
-  const deFallbackNote = `${name}${
-    appellation ? ` (${appellation})` : ""
-  }${grapes ? ` · Rebsorten: ${grapes}` : ""}${
-    meta.drinking_window ? ` · Trinkreife: ${meta.drinking_window}` : ""
-  }.`;
+  const deFallbackNote = `${name}${appellation ? ` (${appellation})` : ""
+    }${grapes ? ` · Rebsorten: ${grapes}` : ""}${meta.drinking_window ? ` · Trinkreife: ${meta.drinking_window}` : ""
+    }.`;
   const tastingNotes =
     meta.tasting_notes?.[lang] ||
     (lang === "de"
       ? (typeof product.description === "object" && product.description !== null
-          ? product.description.de
-          : undefined) || deFallbackNote
+        ? product.description.de
+        : undefined) || deFallbackNote
       : meta.tasting_notes?.fr ||
-        (typeof product.description === "object" && product.description !== null
-          ? product.description[lang] ||
-            product.description.fr ||
-            product.description.ro ||
-            ""
-          : product.description) ||
-        "");
+      (typeof product.description === "object" && product.description !== null
+        ? product.description[lang] ||
+        product.description.fr ||
+        product.description.ro ||
+        ""
+        : product.description) ||
+      "");
 
   const titleSuffix =
     lang === "nl"
       ? "WeVino · Kelder Liedekerke"
       : lang === "en"
-      ? "WeVino · Cellar Liedekerke"
-      : lang === "de"
-      ? "WeVino · Weinkeller Liedekerke"
-      : "WeVino";
+        ? "WeVino · Cellar Liedekerke"
+        : lang === "de"
+          ? "WeVino · Weinkeller Liedekerke"
+          : "WeVino";
 
   const grapesLine = grapes
     ? lang === "nl"
       ? `Druiven: ${grapes}.`
       : lang === "en"
-      ? `Varietals: ${grapes}.`
-      : lang === "de"
-      ? `Rebsorten: ${grapes}.`
-      : `Cépages : ${grapes}.`
+        ? `Varietals: ${grapes}.`
+        : lang === "de"
+          ? `Rebsorten: ${grapes}.`
+          : `Cépages : ${grapes}.`
     : "";
 
   const logisticsLine =
     lang === "nl"
       ? "Prijzen excl. & incl. 21% btw, DPD 48u levering in België en Europa of gratis afhaling te Liedekerke."
       : lang === "en"
-      ? "Prices excl. & incl. 21% VAT, 48h DPD delivery across Belgium and Europe or free pickup in Liedekerke."
-      : lang === "de"
-      ? "Preise exkl. & inkl. 21 % MwSt., DPD 48h Versand in Belgien und Europa oder kostenlose Abholung in Liedekerke."
-      : "Prix HTVA & TVAC 21%, livraison DPD 48h en Belgique et Europe ou retrait gratuit à Liedekerke.";
+        ? "Prices excl. & incl. 21% VAT, 48h DPD delivery across Belgium and Europe or free pickup in Liedekerke."
+        : lang === "de"
+          ? "Preise exkl. & inkl. 21 % MwSt., DPD 48h Versand in Belgien und Europa oder kostenlose Abholung in Liedekerke."
+          : "Prix HTVA & TVAC 21%, livraison DPD 48h en Belgique et Europe ou retrait gratuit à Liedekerke.";
 
   const title = `${name}${appellation ? ` · ${appellation}` : ""} | ${titleSuffix}`;
   const description = [
@@ -122,18 +126,26 @@ export async function generateMetadata({
     lang === "nl"
       ? nlUrl
       : lang === "en"
-      ? enUrl
-      : lang === "de"
-      ? deUrl
-      : frUrl;
+        ? enUrl
+        : lang === "de"
+          ? deUrl
+          : frUrl;
   const ogLocale =
     lang === "nl"
       ? "nl_BE"
       : lang === "en"
-      ? "en_GB"
-      : lang === "de"
-      ? "de_DE"
-      : "fr_BE";
+        ? "en_GB"
+        : lang === "de"
+          ? "de_DE"
+          : "fr_BE";
+
+  const productImageRaw =
+    product.image ||
+    (product as any).main_image ||
+    "/images/wine/hero-cellar.jpg";
+  const productImageUrl = productImageRaw.startsWith("http")
+    ? productImageRaw
+    : `${BASE_URL}${productImageRaw.startsWith("/") ? "" : "/"}${productImageRaw}`;
 
   return {
     title,
@@ -144,7 +156,7 @@ export async function generateMetadata({
         "fr-BE": frUrl,
         "nl-BE": nlUrl,
         en: enUrl,
-        de: deUrl,
+        "de-DE": deUrl,
         "x-default": frUrl,
       },
     },
@@ -157,7 +169,7 @@ export async function generateMetadata({
       locale: ogLocale,
       images: [
         {
-          url: "/images/wine/hero-cellar.jpg",
+          url: productImageUrl,
           width: 1200,
           height: 630,
           alt: `${name}${appellation ? ` · ${appellation}` : ""}`,
@@ -188,9 +200,10 @@ export default async function ProductPage({
   const lang = normalizeLocale(locale);
   const prefix = getLocalePathPrefix(lang);
 
-  const [product, allProducts] = await Promise.all([
+  const [product, allProducts, shippingCfg] = await Promise.all([
     getProductBySlug(slug),
     getProducts(),
+    getShippingConfig(),
   ]);
 
   if (!product) notFound();
@@ -198,30 +211,29 @@ export default async function ProductPage({
   const meta = product.metadata || {};
   const name =
     typeof product.name === "object" && product.name !== null
-      ? product.name[lang] || product.name.fr || product.name.ro || ""
+      ? product.name[lang] || product.name.fr || product.name.nl || product.name.en || product.name.de || ""
       : String(product.name);
   const region = String(meta.region || product.category || "");
   const producer = String(meta.producer || product.brand || "WeVino");
   const appellation = String(meta.appellation || region);
-  const deFallbackNote = `${name}${
-    appellation ? ` (${appellation})` : ""
-  }${meta.grapes ? ` · Rebsorten: ${String(meta.grapes)}` : ""}${
-    meta.drinking_window ? ` · Trinkreife: ${String(meta.drinking_window)}` : ""
-  }.`;
+  const deFallbackNote = `${name}${appellation ? ` (${appellation})` : ""
+    }${meta.grapes ? ` · Rebsorten: ${String(meta.grapes)}` : ""}${meta.drinking_window ? ` · Trinkreife: ${String(meta.drinking_window)}` : ""
+    }.`;
   const tastingNotes = String(
     meta.tasting_notes?.[lang] ||
-      (lang === "de"
-        ? (typeof product.description === "object" && product.description !== null
-            ? product.description.de
-            : undefined) || deFallbackNote
-        : meta.tasting_notes?.fr ||
-          (typeof product.description === "object" && product.description !== null
-            ? product.description[lang] ||
-              product.description.fr ||
-              product.description.ro ||
-              ""
-            : product.description) ||
-          "")
+    (lang === "de"
+      ? (typeof product.description === "object" && product.description !== null
+        ? product.description.de
+        : undefined) || deFallbackNote
+      : meta.tasting_notes?.fr ||
+      (typeof product.description === "object" && product.description !== null
+        ? product.description[lang] ||
+        product.description.fr ||
+        product.description.nl ||
+        product.description.en ||
+        ""
+        : product.description) ||
+      "")
   );
   const priceInclVat = getProductPrice(product.price, "EUR");
   const canonicalUrl = `${BASE_URL}${prefix}/product/${slug}`;
@@ -230,52 +242,65 @@ export default async function ProductPage({
     lang === "nl"
       ? "Jaargang"
       : lang === "en"
-      ? "Vintage"
-      : lang === "de"
-      ? "Jahrgang"
-      : "Millésime";
+        ? "Vintage"
+        : lang === "de"
+          ? "Jahrgang"
+          : "Millésime";
   const grapesLabel =
     lang === "nl"
       ? "Druiven"
       : lang === "en"
-      ? "Varietals"
-      : lang === "de"
-      ? "Rebsorten"
-      : "Cépages";
+        ? "Varietals"
+        : lang === "de"
+          ? "Rebsorten"
+          : "Cépages";
   const formatLabel = lang === "nl" ? "Formaat" : "Format";
   const pickupShippingLabel =
     lang === "nl"
       ? "Gratis afhaling te Liedekerke"
       : lang === "en"
-      ? "Free pickup in Liedekerke"
-      : lang === "de"
-      ? "Kostenlose Abholung in Liedekerke"
-      : "Retrait gratuit à Liedekerke";
+        ? "Free pickup in Liedekerke"
+        : lang === "de"
+          ? "Kostenlose Abholung in Liedekerke"
+          : "Retrait gratuit à Liedekerke";
   const cellarBreadcrumbLabel =
     lang === "nl"
       ? "Kelder"
       : lang === "en"
-      ? "Cellar"
-      : lang === "de"
-      ? "Weinkeller"
-      : "Cave";
+        ? "Cellar"
+        : lang === "de"
+          ? "Weinkeller"
+          : "Cave";
+
+  const productImageRaw =
+    product.image ||
+    (product as any).main_image ||
+    "/images/wine/hero-cellar.jpg";
+  const productImageUrl = productImageRaw.startsWith("http")
+    ? productImageRaw
+    : `${BASE_URL}${productImageRaw.startsWith("/") ? "" : "/"}${productImageRaw}`;
+
+  const rates = shippingCfg?.shipping_rates_eur || {
+    BE: 12,
+    NL: 18,
+    LU: 18,
+    DE: 18,
+    FR: 25,
+  };
+
+  const regionSlug = REGION_SLUG_MAP[region as WineRegion];
+  const regionUrl = regionSlug
+    ? `${BASE_URL}${prefix}/vins/${regionSlug}`
+    : `${BASE_URL}${prefix}/shop?region=${encodeURIComponent(region)}`;
 
   const productJsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
     name,
     description: tastingNotes,
-    image: `${BASE_URL}/images/wine/hero-cellar.jpg`,
+    image: [productImageUrl],
     sku: product.slug,
     category: region,
-    inLanguage:
-      lang === "nl"
-        ? "nl-BE"
-        : lang === "en"
-        ? "en"
-        : lang === "de"
-        ? "de"
-        : "fr-BE",
     brand: {
       "@type": "Brand",
       name: producer,
@@ -309,12 +334,19 @@ export default async function ProductPage({
         name: "WeVino",
         url: BASE_URL,
       },
+      hasMerchantReturnPolicy: {
+        "@type": "MerchantReturnPolicy",
+        applicableCountry: ["BE", "NL", "LU", "DE", "FR"],
+        returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+        merchantReturnDays: 14,
+        returnMethod: "https://schema.org/ReturnByMail",
+      },
       shippingDetails: [
         {
           "@type": "OfferShippingDetails",
           shippingRate: {
             "@type": "MonetaryAmount",
-            value: "12.00",
+            value: Number(rates.BE ?? 12).toFixed(2),
             currency: "EUR",
           },
           shippingDestination: {
@@ -326,7 +358,7 @@ export default async function ProductPage({
           "@type": "OfferShippingDetails",
           shippingRate: {
             "@type": "MonetaryAmount",
-            value: "18.00",
+            value: Number(rates.NL ?? 18).toFixed(2),
             currency: "EUR",
           },
           shippingDestination: {
@@ -338,7 +370,7 @@ export default async function ProductPage({
           "@type": "OfferShippingDetails",
           shippingRate: {
             "@type": "MonetaryAmount",
-            value: "25.00",
+            value: Number(rates.FR ?? 25).toFixed(2),
             currency: "EUR",
           },
           shippingDestination: {
@@ -371,7 +403,7 @@ export default async function ProductPage({
         "@type": "ListItem",
         position: 1,
         name: "WeVino",
-        item: `${BASE_URL}${prefix || "/"}`,
+        item: lang === "fr" ? BASE_URL : `${BASE_URL}${prefix}`,
       },
       {
         "@type": "ListItem",
@@ -383,7 +415,7 @@ export default async function ProductPage({
         "@type": "ListItem",
         position: 3,
         name: region,
-        item: `${BASE_URL}${prefix}/shop?region=${encodeURIComponent(region)}`,
+        item: regionUrl,
       },
       {
         "@type": "ListItem",
@@ -395,7 +427,9 @@ export default async function ProductPage({
   };
 
   const smartRecommendations = getSmartWineRecommendations(product, allProducts, 8);
-  const relatedArticles = getRelatedJournalArticles(product, 2);
+  const relatedArticles = getRelatedJournalArticles(product, 2).map(
+    ({ content: _content, ...summary }) => summary
+  );
 
   return (
     <div className="bg-[#FAF6F0] min-h-screen selection:bg-[#5E1724] selection:text-white">
@@ -412,7 +446,7 @@ export default async function ProductPage({
         }}
       />
 
-      <ProductMainContainer product={product} allProducts={allProducts} />
+      <ProductMainContainer product={product} />
 
       <ProductRecommendations
         recommendations={smartRecommendations}

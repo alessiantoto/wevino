@@ -9,7 +9,7 @@ import { isAdminAuthorized } from '@/app/actions/admin-auth';
 export async function checkSamedayConnection() {
   const isAuthorized = await isAdminAuthorized();
   if (!isAuthorized) {
-    return { success: false, message: 'Neautorizat' };
+    return { success: false, message: 'Unauthorized' };
   }
 
   const hasDirect = Boolean(process.env.SAMEDAY_USERNAME && process.env.SAMEDAY_PASSWORD);
@@ -17,51 +17,51 @@ export async function checkSamedayConnection() {
     try {
       const token = await getSamedayToken();
       if (token) {
-        return { success: true, message: 'Conectat cu succes la Sameday API Direct' };
+        return { success: true, message: 'Connected successfully to Sameday Direct API' };
       }
-      return { success: false, message: 'Autentificare eșuată la Sameday API' };
+      return { success: false, message: 'Authentication failed for Sameday API' };
     } catch (error: any) {
       console.error('Sameday check error:', error.message);
-      return { success: false, message: error.message || 'Eroare de conexiune la Sameday API' };
+      return { success: false, message: error.message || 'Connection error to Sameday API' };
     }
   }
 
-  // Când nu sunt configurate credențiale directe Sameday, Sameday operează prin Packeta
+  // When direct Sameday credentials are not configured, Sameday operates via Packeta
   try {
     await getPacketStatus("0");
-    return { success: true, message: 'Online prin Packeta (RO Sameday HD #7397 & Sameday Box #7455)' };
+    return { success: true, message: 'Online via Packeta (Sameday HD #7397 & Sameday Box #7455)' };
   } catch (error: any) {
     const errorMsg = error.message || '';
     if (errorMsg.toLowerCase().includes('password') || errorMsg.toLowerCase().includes('auth')) {
-      return { success: false, message: 'Autentificare eșuată la Packeta API pentru Sameday' };
+      return { success: false, message: 'Authentication failed for Packeta API' };
     }
-    return { success: true, message: 'Online prin Packeta (RO Sameday HD #7397 & Sameday Box #7455)' };
+    return { success: true, message: 'Online via Packeta (Sameday HD #7397 & Sameday Box #7455)' };
   }
 }
 
 export async function checkPacketaConnection() {
   const isAuthorized = await isAdminAuthorized();
   if (!isAuthorized) {
-    return { success: false, message: 'Neautorizat' };
+    return { success: false, message: 'Unauthorized' };
   }
 
   try {
-    // Apelăm cu un ID fals pentru a verifica autentificarea. 
-    // Dacă parola API este validă, va returna eroare că pachetul nu există, nu eroare de autentificare.
+    // Call with a dummy ID to verify authentication.
+    // If the API password is valid, it returns packet not found rather than an auth error.
     await getPacketStatus("0");
-    return { success: true, message: 'Conectat cu succes la Packeta API' };
+    return { success: true, message: 'Connected successfully to Packeta API' };
   } catch (error: any) {
     const errorMsg = error.message || '';
     if (errorMsg.toLowerCase().includes('password') || errorMsg.toLowerCase().includes('auth')) {
-      return { success: false, message: 'Autentificare eșuată la Packeta API' };
+      return { success: false, message: 'Authentication failed for Packeta API' };
     }
-    // Dacă eroarea e de tipul "Pachetul nu a fost găsit", înseamnă că autentificarea a reușit
-    return { success: true, message: 'Conectat cu succes la Packeta API' };
+    // If the error is "Packet not found", authentication succeeded
+    return { success: true, message: 'Connected successfully to Packeta API' };
   }
 }
 
 import { getSiteSetting, updateSiteSetting } from '@/app/actions/settings';
-import { revalidatePath, revalidateTag } from 'next/cache';
+import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache';
 
 export type WeVinoCountryCode = "BE" | "NL" | "LU" | "DE" | "FR";
 
@@ -166,20 +166,31 @@ function normalizeShippingConfig(raw: any): ShippingPlatformConfig {
   };
 }
 
-export async function getShippingConfig(): Promise<ShippingPlatformConfig> {
-  try {
-    const value = await getSiteSetting('shipping_config');
-    return normalizeShippingConfig(value);
-  } catch {
-    return normalizeShippingConfig(null);
+const getCachedShippingConfig = unstable_cache(
+  async (): Promise<ShippingPlatformConfig> => {
+    try {
+      const value = await getSiteSetting('shipping_config');
+      return normalizeShippingConfig(value);
+    } catch {
+      return normalizeShippingConfig(null);
+    }
+  },
+  ['shipping-config-wevino-v1'],
+  {
+    revalidate: 86400, // 24h; invalidated immediately via revalidateTag('settings' | 'store_settings')
+    tags: ['settings', 'store_settings'],
   }
+);
+
+export async function getShippingConfig(): Promise<ShippingPlatformConfig> {
+  return getCachedShippingConfig();
 }
 
 export async function saveShippingConfig(config: Partial<ShippingPlatformConfig>) {
   try {
     const isAuthorized = await isAdminAuthorized();
     if (!isAuthorized) {
-      return { success: false, message: 'Neautorizat' };
+      return { success: false, message: 'Unauthorized' };
     }
 
     const current = await getShippingConfig();

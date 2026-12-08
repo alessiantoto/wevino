@@ -13,11 +13,8 @@ export interface SyncTrackingResult {
 }
 
 /**
- * Detecție inteligentă Sameday vs Packeta:
- * 1. Geografică: Sameday e doar pentru comenzi în România (RO), iar Packeta este pentru comenzi în afara României.
- * 2. Format cod AWB:
- *    - Codurile care încep cu 1ONB, 2ONB, conțin ONB sau sunt alfanumerice fără Z sunt trimise prioritar către Sameday API.
- *    - Codurile pur numerice de 10 cifre (sau 7-12 cifre) sau cu prefix Z sunt trimise prioritar către Packeta API.
+ * Dedicated tracking router (Packeta EU / Carrier API):
+ * 1. Geographic check & AWB format detection.
  */
 export function detectPrimaryCourier(
   trackingNumber: string,
@@ -32,16 +29,15 @@ export function detectPrimaryCourier(
   const cleanAwb = (trackingNumber || '').trim();
   const upperAwb = cleanAwb.toUpperCase();
   const cleanCountry = (country || '').trim().toUpperCase();
-  const isRomania = cleanCountry === 'RO' || cleanCountry === 'ROMANIA' || cleanCountry === 'ROMÂNIA';
+  const isLocalCountry = cleanCountry === 'RO';
   const hasCountry = Boolean(cleanCountry);
 
-  // 1. Verificare prefixe / formate specifice cod AWB
+  // 1. Verify AWB format / prefixes
   const startsWithONB = upperAwb.startsWith('1ONB') || upperAwb.startsWith('2ONB') || upperAwb.includes('ONB');
   const startsWithZ = upperAwb.startsWith('Z');
-  const isPureNumeric10Digits = /^\d{7,12}$/.test(cleanAwb); // Codurile Packeta sunt pur numerice (uzual 10 cifre)
+  const isPureNumeric10Digits = /^\d{7,12}$/.test(cleanAwb);
   const isAlphanumericWithoutZ = /^[A-Z0-9]+$/i.test(cleanAwb) && !startsWithZ && !isPureNumeric10Digits && isNaN(Number(cleanAwb));
 
-  // Prioritate 1: Pattern-uri specifice clare de AWB
   if (startsWithONB) {
     return 'sameday';
   }
@@ -54,29 +50,26 @@ export function detectPrimaryCourier(
     return 'sameday';
   }
 
-  // Prioritate 2: Regula de țară (Sameday doar RO, Packeta afară)
   if (hasCountry) {
-    if (isRomania) {
+    if (isLocalCountry) {
       return 'sameday';
     } else {
       return 'packeta';
     }
   }
 
-  // Prioritate 3: Carrier ID dacă este specificat
   if (carrierId) {
     const cId = String(carrierId).toLowerCase();
     if (['7', '15', 'express', 'sameday'].includes(cId)) return 'sameday';
     if (['packeta', '0', 'zbox'].includes(cId)) return 'packeta';
   }
 
-  // Default fallback: numeric -> packeta, altfel -> sameday
   return isNaN(Number(cleanAwb)) ? 'sameday' : 'packeta';
 }
 
 /**
- * Resolves tracking status by detecting the courier (Sameday vs Packeta)
- * and falling back to the other courier if the primary attempt fails.
+ * Resolves tracking status by detecting the carrier
+ * and falling back if needed.
  */
 export async function resolveAwbTracking(
   trackingNumber: string, 
@@ -92,19 +85,17 @@ export async function resolveAwbTracking(
   const isDefinitivePacketa = /^Z\d+/i.test(cleanAwb) || /^\d{7,12}$/.test(cleanAwb);
   const hasNativeSameday = Boolean(process.env.SAMEDAY_USERNAME && process.env.SAMEDAY_PASSWORD);
 
-  // 1. Încearcă curierul primar determinat inteligent
   if (primaryCourier === 'sameday' && hasNativeSameday) {
     try {
       const data = await getSamedayAwbStatus(cleanAwb);
       if (data && !data.error && !data.failed) return data;
       
-      // Dacă Sameday a returnat eroare/colet negăsit, încearcă fallback Packeta DOAR dacă nu e clar cod Sameday
       if (!isDefinitiveSameday) {
         try {
           const packetaData = await getPacketStatus(packetIdForPacketa);
           if (packetaData && !packetaData.error) return packetaData;
         } catch {
-          // Păstrează datele originale
+          // Preserve original response
         }
       }
       return data;
@@ -121,7 +112,6 @@ export async function resolveAwbTracking(
       throw err;
     }
   } else {
-    // Primar Packeta
     try {
       if (!/^\d+$/.test(packetIdForPacketa)) {
         if (hasNativeSameday) {
@@ -132,7 +122,7 @@ export async function resolveAwbTracking(
         }
         return {
           status: 'error',
-          statusText: 'Status indisponibil: lipsește ID-ul numeric al coletului',
+          statusText: 'Status unavailable: numeric parcel ID is missing',
           statusCode: null,
           codeText: 'missing_packet_id',
           delivered: false,
@@ -144,13 +134,12 @@ export async function resolveAwbTracking(
       const data = await getPacketStatus(packetIdForPacketa);
       if (data && !data.error && !data.failed) return data;
       
-      // Fallback Sameday dacă Packeta eșuează DOAR dacă nu e clar cod Packeta și avem credențiale
       if (!isDefinitivePacketa && hasNativeSameday) {
         try {
           const samedayData = await getSamedayAwbStatus(cleanAwb);
           if (samedayData && !samedayData.error) return samedayData;
         } catch {
-          // Păstrează datele originale
+          // Preserve original response
         }
       }
       return data;
@@ -166,7 +155,7 @@ export async function resolveAwbTracking(
       }
       return {
         status: 'error',
-        statusText: `Eroare verificare: ${err?.message || 'Răspuns invalid de la curier'}`,
+        statusText: `Verification error: ${err?.message || 'Invalid response from carrier'}`,
         statusCode: null,
         codeText: 'courier_error',
         delivered: false,
@@ -232,7 +221,7 @@ export async function syncUndeliveredOrdersTracking(limitCount: number = 100): P
       continue;
     }
 
-    // REGULĂ STRICTĂ: dacă comanda este marcată livrată sau metadatele arată livrat, NU se apelează API-ul curierului!
+    // Strict rule: if already delivered, skip external carrier API calls
     const meta = order.tracking_metadata;
     const isAlreadyDelivered = 
       order.status?.toLowerCase() === 'delivered' ||

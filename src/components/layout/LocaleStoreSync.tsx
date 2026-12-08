@@ -8,6 +8,7 @@ import {
   type WeVinoLang,
 } from "@/store/useWeVinoStore";
 import type { ShippingPlatformConfig } from "@/app/actions/shipping";
+import type { PublicBusinessConfig } from "@/lib/wevino-config-types";
 
 const VALID_LOCALES = new Set<WeVinoLang>(["fr", "nl", "en", "de"]);
 
@@ -48,9 +49,11 @@ export function mapPlatformShippingConfig(
 export function LocaleStoreSync({
   locale,
   shippingConfig,
+  businessConfig,
 }: {
   locale: string;
   shippingConfig?: ShippingPlatformConfig;
+  businessConfig?: PublicBusinessConfig;
 }) {
   const lastSyncedLocale = useRef<string>("");
 
@@ -71,21 +74,10 @@ export function LocaleStoreSync({
   }, [shippingConfig]);
 
   useEffect(() => {
-    let active = true;
-    fetch("/api/shipping-config", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: ShippingPlatformConfig | null) => {
-        if (active && data) {
-          useWeVinoStore.getState().setShippingConfig(mapPlatformShippingConfig(data));
-        }
-      })
-      .catch(() => {
-        // Keep SSR-hydrated config if live refresh fails
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    if (businessConfig) {
+      useWeVinoStore.getState().setBusinessConfig(businessConfig);
+    }
+  }, [businessConfig]);
 
   return null;
 }

@@ -76,13 +76,13 @@ export default function AdminBlogPage() {
         name: typeof p.name === 'string' ? p.name : (p.name?.ro || p.name?.en || p.slug),
         price: Number(p.price) || 0,
         originalPrice: p.originalPrice ? Number(p.originalPrice) : undefined,
-        image: p.image || '/images/recenzii/recenzie_ulei_masline.webp',
+        image: p.image || '/images/wine/hero-cellar.jpg',
         is_active: p.is_active
       }));
       setProducts(normalizedProducts);
     } catch (err) {
       console.error(err);
-      toast.error("Eroare la incarcarea datelor.");
+      toast.error("Error loading blog articles.");
     } finally {
       setLoading(false);
     }
@@ -97,13 +97,13 @@ export default function AdminBlogPage() {
       title: '',
       slug: '',
       excerpt: '',
-      content: '<h2>Introducere</h2>\n<p>Scrie primul paragraf aici...</p>\n\n<div class="callout">\n  <b>Sfat Culinar:</b>\n  <p>Adauga aici un detaliu practic din bucatarie.</p>\n</div>\n\n<h2>Puncte Cheie</h2>\n<ul>\n  <li>Detaliu important despre calitatea uleiului</li>\n  <li>Cum se asociaza la masa</li>\n</ul>\n\n[[shop]]',
-      category: 'Ghid de Calitate',
-      author: 'Primera Top',
+      content: '<h2>Introduction</h2>\n<p>Write the opening paragraph here...</p>\n\n<div class="callout">\n  <b>Sommelier Note:</b>\n  <p>Add a tasting or food pairing detail here.</p>\n</div>\n\n<h2>Key Notes</h2>\n<ul>\n  <li>Appellation & terroir character</li>\n  <li>Serving temperature & food pairings</li>\n</ul>\n\n[[shop]]',
+      category: 'Terroir & Cellar',
+      author: 'Jurgen De Weghe',
       readTime: '4 min',
-      date: new Date().toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' }),
+      date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
       rawDate: new Date().toISOString().split('T')[0],
-      image: '/images/recenzii/recenzie_ulei_masline_3.webp',
+      image: '/images/wine/hero-cellar.jpg',
     });
     setActiveTab('edit');
     setIsModalOpen(true);
@@ -198,12 +198,12 @@ export default function AdminBlogPage() {
         excerpt: editingArticle.excerpt?.trim() || extractExcerpt(editingArticle.content || '', 180),
         readTime: calcReadTime(editingArticle.content || ''),
         rawDate: editingArticle.rawDate || new Date().toISOString().split('T')[0],
-        date: editingArticle.date || new Date().toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' }),
+        date: editingArticle.date || new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
       };
 
       const res = await saveBlogArticleServer(payload as any);
       if (res.success) {
-        toast.success("Articol salvat cu succes!");
+        toast.success("Article saved successfully!");
         setIsModalOpen(false);
         setEditingArticle(null);
         fetchData();
@@ -249,7 +249,7 @@ export default function AdminBlogPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#3A4D13]/10 text-[#3A4D13] flex items-center justify-center font-bold">
+            <div className="w-10 h-10 rounded-2xl bg-[#5E1724]/10 text-[#5E1724] flex items-center justify-center font-bold">
               <Newspaper size={20} />
             </div>
             <div>
@@ -263,7 +263,7 @@ export default function AdminBlogPage() {
 
         <button
           onClick={handleOpenCreate}
-          className="h-11 px-5 bg-[#3A4D13] hover:bg-[#2d3c0f] text-white rounded-2xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 shadow-xs transition-all active:scale-95 cursor-pointer self-start sm:self-auto"
+          className="h-11 px-5 bg-[#5E1724] hover:bg-[#2d3c0f] text-white rounded-2xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 shadow-xs transition-all active:scale-95 cursor-pointer self-start sm:self-auto"
         >
           <Plus size={16} />
           <span>Adauga Articol Nou</span>
@@ -279,7 +279,7 @@ export default function AdminBlogPage() {
             placeholder="Cauta in articole dupa titlu, continut sau categorie..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-10 pr-4 text-xs sm:text-sm focus:outline-none focus:border-[#3A4D13] focus:bg-white text-slate-800"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-10 pr-4 text-xs sm:text-sm focus:outline-none focus:border-[#5E1724] focus:bg-white text-slate-800"
           />
         </div>
       </div>
@@ -287,7 +287,7 @@ export default function AdminBlogPage() {
       {/* Articles Grid */}
       {loading ? (
         <div className="flex items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 animate-spin text-[#3A4D13]" />
+          <Loader2 className="w-8 h-8 animate-spin text-[#5E1724]" />
         </div>
       ) : filteredArticles.length === 0 ? (
         <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center">
@@ -305,7 +305,7 @@ export default function AdminBlogPage() {
               {/* Cover Image */}
               <div className="relative aspect-[16/10] w-full bg-slate-100 overflow-hidden">
                 <Image
-                  src={art.image || '/images/recenzii/recenzie_ulei_masline.webp'}
+                  src={art.image || '/images/wine/hero-cellar.jpg'}
                   alt={art.title}
                   fill
                   className="object-cover group-hover:scale-105 transition-transform duration-500"
@@ -326,7 +326,7 @@ export default function AdminBlogPage() {
                   <span className="flex items-center gap-1"><Clock size={11} /> {art.readTime || '5 min'}</span>
                 </div>
 
-                <h3 className="text-sm sm:text-base font-black text-slate-900 leading-snug line-clamp-2 mb-2 group-hover:text-[#3A4D13] transition-colors">
+                <h3 className="text-sm sm:text-base font-black text-slate-900 leading-snug line-clamp-2 mb-2 group-hover:text-[#5E1724] transition-colors">
                   {art.title}
                 </h3>
 
@@ -337,12 +337,12 @@ export default function AdminBlogPage() {
                 {/* Actions */}
                 <div className="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between">
                   <a
-                    href={`/blog/${art.slug}`}
+                    href={`/fr/blog/${art.slug}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs font-bold text-slate-600 hover:text-[#3A4D13] flex items-center gap-1 transition-colors"
+                    className="text-xs font-bold text-slate-600 hover:text-[#5E1724] flex items-center gap-1 transition-colors"
                   >
-                    <span>Vezi Live</span>
+                    <span>View Live</span>
                     <ExternalLink size={12} />
                   </a>
 
@@ -350,14 +350,14 @@ export default function AdminBlogPage() {
                     <button
                       onClick={() => handleOpenEdit(art)}
                       className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
-                      title="Editeaza articol"
+                      title="Edit article"
                     >
                       <Edit3 size={14} />
                     </button>
                     <button
                       onClick={() => handleDelete(art.id, art.title)}
                       className="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 transition-colors cursor-pointer"
-                      title="Sterge articol"
+                      title="Delete article"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -377,7 +377,7 @@ export default function AdminBlogPage() {
             {/* Modal Top Bar */}
             <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between gap-3 bg-white sticky top-0 z-20">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[#3A4D13]/10 text-[#3A4D13] flex items-center justify-center font-bold">
+                <div className="w-9 h-9 rounded-xl bg-[#5E1724]/10 text-[#5E1724] flex items-center justify-center font-bold">
                   <Edit3 size={17} />
                 </div>
                 <div>
@@ -436,7 +436,7 @@ export default function AdminBlogPage() {
                 /* LIVE PREVIEW TAB (FOLOSESTE EXACT ArticleBody DIN FRONT-END) */
                 <div className="max-w-3xl mx-auto py-4">
                   <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-3">
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#3A4D13]/10 text-[#3A4D13] font-bold text-[11px] uppercase tracking-wider">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#5E1724]/10 text-[#5E1724] font-bold text-[11px] uppercase tracking-wider">
                       {editingArticle.category || 'Ghid Gastronomic'}
                     </span>
                     <span>·</span>
@@ -495,8 +495,8 @@ export default function AdminBlogPage() {
                         slug: prev?.slug ? prev.slug : slugify(e.target.value)
                       }))}
                       required
-                      placeholder="Ex: De ce ustura in gat uleiul de masline: ce e oleocanthalul"
-                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:bg-white focus:outline-none focus:border-[#3A4D13]"
+                      placeholder="Ex: Bordeaux 2018 vs 2019 : Comment choisir votre Grand Cru"
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:bg-white focus:outline-none focus:border-[#5E1724]"
                     />
                   </div>
 
@@ -510,7 +510,7 @@ export default function AdminBlogPage() {
                         <button
                           type="button"
                           onClick={handleAutoSlug}
-                          className="text-[11px] font-bold text-[#3A4D13] hover:underline flex items-center gap-1 cursor-pointer"
+                          className="text-[11px] font-bold text-[#5E1724] hover:underline flex items-center gap-1 cursor-pointer"
                         >
                           <Wand2 size={11} />
                           <span>Genereaza din titlu</span>
@@ -520,8 +520,8 @@ export default function AdminBlogPage() {
                         type="text"
                         value={editingArticle.slug || ''}
                         onChange={(e) => setEditingArticle(prev => ({ ...prev, slug: slugify(e.target.value) }))}
-                        placeholder="de-ce-ustura-uleiul-de-masline-in-gat"
-                        className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-medium focus:bg-white focus:outline-none focus:border-[#3A4D13]"
+                        placeholder="bordeaux-grand-cru-guide-conservation"
+                        className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-medium focus:bg-white focus:outline-none focus:border-[#5E1724]"
                       />
                     </div>
                     <div>
@@ -533,7 +533,7 @@ export default function AdminBlogPage() {
                         value={editingArticle.category || ''}
                         onChange={(e) => setEditingArticle(prev => ({ ...prev, category: e.target.value }))}
                         placeholder="Ex: Ghid de Calitate, HoReCa, Gatit, Mostenire & Traditie"
-                        className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:border-[#3A4D13]"
+                        className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:border-[#5E1724]"
                       />
                     </div>
                   </div>
@@ -542,7 +542,7 @@ export default function AdminBlogPage() {
                   <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <label className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                        <ImageIcon size={14} className="text-[#3A4D13]" /> 
+                        <ImageIcon size={14} className="text-[#5E1724]" /> 
                         <span>Fotografie Articol</span>
                       </label>
 
@@ -550,7 +550,7 @@ export default function AdminBlogPage() {
                         <button
                           type="button"
                           onClick={() => setIsPhotoPickerOpen(!isPhotoPickerOpen)}
-                          className="px-3 py-1.5 rounded-xl bg-[#3A4D13] hover:bg-[#2d3c0f] text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                          className="px-3 py-1.5 rounded-xl bg-[#5E1724] hover:bg-[#2d3c0f] text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
                         >
                           <Sparkles size={13} />
                           <span>Poze Autentice din Recenzii ({CUSTOMER_PHOTOS.length})</span>
@@ -587,7 +587,7 @@ export default function AdminBlogPage() {
                               }}
                               className={`relative aspect-[16/10] rounded-lg overflow-hidden border transition-all text-left group cursor-pointer ${
                                 editingArticle.image === cp.image 
-                                  ? 'border-[#3A4D13] ring-2 ring-[#3A4D13]' 
+                                  ? 'border-[#5E1724] ring-2 ring-[#5E1724]' 
                                   : 'border-slate-200 hover:border-slate-400'
                               }`}
                             >
@@ -613,8 +613,8 @@ export default function AdminBlogPage() {
                         type="text"
                         value={editingArticle.image || ''}
                         onChange={(e) => setEditingArticle(prev => ({ ...prev, image: e.target.value }))}
-                        placeholder="/images/recenzii/recenzie_ulei_masline.webp"
-                        className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono text-slate-600 focus:outline-none focus:border-[#3A4D13]"
+                        placeholder="/images/wine/hero-cellar.jpg"
+                        className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono text-slate-600 focus:outline-none focus:border-[#5E1724]"
                       />
                       {editingArticle.image && (
                         <div className="relative w-16 h-10 rounded-lg overflow-hidden border border-slate-200 shrink-0">
@@ -638,7 +638,7 @@ export default function AdminBlogPage() {
                       <button
                         type="button"
                         onClick={handleAutoExcerpt}
-                        className="text-[11px] font-bold text-[#3A4D13] hover:underline flex items-center gap-1 cursor-pointer"
+                        className="text-[11px] font-bold text-[#5E1724] hover:underline flex items-center gap-1 cursor-pointer"
                       >
                         <Wand2 size={11} />
                         <span>Extrage din text</span>
@@ -650,7 +650,7 @@ export default function AdminBlogPage() {
                       onChange={(e) => setEditingArticle(prev => ({ ...prev, excerpt: e.target.value }))}
                       required
                       placeholder="Introducerea articolului fara clisee, axata pe fapte concrete..."
-                      className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:border-[#3A4D13] resize-none"
+                      className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:border-[#5E1724] resize-none"
                     />
                   </div>
 
@@ -660,7 +660,7 @@ export default function AdminBlogPage() {
                       <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                         Continut Articol & Instrumente de Formatare
                       </label>
-                      <span className="text-[11px] font-bold text-[#3A4D13]">
+                      <span className="text-[11px] font-bold text-[#5E1724]">
                         {calcReadTime(editingArticle.content || '')}
                       </span>
                     </div>
@@ -730,7 +730,7 @@ export default function AdminBlogPage() {
                       <button
                         type="button"
                         onClick={() => insertFormatting(
-                          '<table>\n  <thead><tr><th>Criteriu</th><th>Ulei Extravirgin Traiguera</th><th>Ulei Supermarket</th></tr></thead>\n  <tbody>\n    <tr><td>Aciditate libera</td><td>sub 0.2%</td><td>0.8% (maxim legal)</td></tr>\n    <tr><td>Ambalaj</td><td>Sticla intunecata</td><td>Plastic transparent</td></tr>\n  </tbody>\n</table>'
+                          '<table>\n  <thead><tr><th>Criteriu</th><th>Cuvée WeVino</th><th>Distribuție Clasică</th></tr></thead>\n  <tbody>\n    <tr><td>Conservare</td><td>Pivniță climatizată 12-14°C</td><td>Depozit variabil</td></tr>\n    <tr><td>Prețuri</td><td>Preț direct producător</td><td>Adaos intermediari</td></tr>\n  </tbody>\n</table>'
                         )}
                         className="px-2 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer"
                         title="Tabel Responsive (pe telefon devine carduri)"
@@ -743,7 +743,7 @@ export default function AdminBlogPage() {
                       <button
                         type="button"
                         onClick={() => insertFormatting(
-                          '<div class="callout">\n  <b>Sfat Culinar:</b>\n  <p>Nu turna uleiul rece peste friptura direct de la frigider. Lasa-l la temperatura camerei.</p>\n</div>'
+                          '<div class="callout">\n  <b>Sfat Sommelier:</b>\n  <p>Decantați vinurile roșii tinere cu 45–60 de minute înainte de servire la 16–18°C.</p>\n</div>'
                         )}
                         className="px-2 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer"
                         title="Caseta de Sfat (Callout)"
@@ -756,7 +756,7 @@ export default function AdminBlogPage() {
                       <button
                         type="button"
                         onClick={() => insertFormatting(
-                          '<div class="stats">\n  <div class="stat"><b>< 0.2%</b><span>aciditate de laborator</span></div>\n  <div class="stat"><b>210°C</b><span>punct de fum la tigaie</span></div>\n  <div class="stat"><b>100%</b><span>sticla intunecata</span></div>\n</div>'
+                          '<div class="stats">\n  <div class="stat"><b>12–14°C</b><span>pivniță climatizată</span></div>\n  <div class="stat"><b>48h</b><span>livrare securizată DPD</span></div>\n  <div class="stat"><b>100%</b><span>stoc fizic garantat</span></div>\n</div>'
                         )}
                         className="px-2 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer"
                         title="Grila Statistici"
@@ -769,7 +769,7 @@ export default function AdminBlogPage() {
                       <button
                         type="button"
                         onClick={() => insertFormatting(
-                          '<details class="faq">\n  <summary>Cat timp rezista uleiul dupa deschidere?</summary>\n  <p>Recomandam consumul in decurs de 2-3 luni de la deschiderea sticlei, ferit de lumina si caldura.</p>\n</details>'
+                          '<details class="faq">\n  <summary>La ce temperatură trebuie păstrate sticlele?</summary>\n  <p>Recomandăm păstrarea la 12–14°C, în poziție orizontală și ferită de lumină directă.</p>\n</details>'
                         )}
                         className="px-2 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer"
                         title="Bloc FAQ (genereaza automat FAQPage JSON-LD)"
@@ -785,7 +785,7 @@ export default function AdminBlogPage() {
                         <button
                           type="button"
                           onClick={() => setIsProductDropdownOpen(!isProductDropdownOpen)}
-                          className="px-2.5 py-1 bg-[#3A4D13] hover:bg-[#2d3c0f] text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                          className="px-2.5 py-1 bg-[#5E1724] hover:bg-[#2d3c0f] text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-2xs"
                         >
                           <ShoppingBag size={13} />
                           <span>Insereaza Produs</span>
@@ -813,7 +813,7 @@ export default function AdminBlogPage() {
                                 </div>
                                 <div className="flex-1 min-w-0">
                                   <p className="text-xs font-bold text-slate-800 truncate">{p.name}</p>
-                                  <p className="text-[10px] text-[#3A4D13] font-bold">{p.price} lei</p>
+                                  <p className="text-[10px] text-[#5E1724] font-bold">€{p.price}</p>
                                 </div>
                               </button>
                             ))}
@@ -828,7 +828,7 @@ export default function AdminBlogPage() {
                           onClick={() => setIsGuideDropdownOpen(!isGuideDropdownOpen)}
                           className="px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-2xs"
                         >
-                          <BookOpen size={13} className="text-[#3A4D13]" />
+                          <BookOpen size={13} className="text-[#5E1724]" />
                           <span>Insereaza Ghid</span>
                           <ChevronDown size={12} />
                         </button>
@@ -854,7 +854,7 @@ export default function AdminBlogPage() {
                                 </div>
                                 <div className="flex-1 min-w-0">
                                   <p className="text-xs font-bold text-slate-800 truncate">{art.title}</p>
-                                  <p className="text-[10px] text-[#3A4D13] font-semibold">{art.category}</p>
+                                  <p className="text-[10px] text-[#5E1724] font-semibold">{art.category}</p>
                                 </div>
                               </button>
                             ))}
@@ -866,7 +866,7 @@ export default function AdminBlogPage() {
                       <button
                         type="button"
                         onClick={() => insertFormatting('\n\n[[shop]]\n\n')}
-                        className="px-2 py-1 bg-[#3A4D13]/10 hover:bg-[#3A4D13]/20 text-[#3A4D13] border border-[#3A4D13]/20 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
+                        className="px-2 py-1 bg-[#5E1724]/10 hover:bg-[#5E1724]/20 text-[#5E1724] border border-[#5E1724]/20 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
                         title="Banner Magazin cu garantie sticla intunecata"
                       >
                         <Sparkles size={13} />
@@ -888,23 +888,23 @@ export default function AdminBlogPage() {
                       }}
                       required
                       placeholder="Scrie textul folosind butoanele de mai sus sau taguri HTML standard. Pentru produse, foloseste [[produs:slug]]..."
-                      className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-medium focus:bg-white focus:outline-none focus:border-[#3A4D13] leading-relaxed"
+                      className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-medium focus:bg-white focus:outline-none focus:border-[#5E1724] leading-relaxed"
                     />
                   </div>
 
                   {/* GOOGLE SEO PREVIEW SNIPPET */}
                   <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                     <div className="flex items-center gap-2 text-xs font-bold text-slate-700 uppercase tracking-wider">
-                      <Globe size={14} className="text-[#3A4D13]" />
+                      <Globe size={14} className="text-[#5E1724]" />
                       <span>Previzualizare Google Search (SEO 100% Automat)</span>
                     </div>
 
                     <div className="p-3 bg-white rounded-xl border border-slate-200 space-y-1">
                       <p className="text-xs text-slate-500 truncate font-mono">
-                        https://primeratop.ro/blog/{editingArticle.slug || 'slug-articol'}
+                        https://www.wevino.be/blog/{editingArticle.slug || 'slug-articol'}
                       </p>
                       <h4 className="text-sm font-semibold text-blue-700 hover:underline cursor-pointer line-clamp-1">
-                        {editingArticle.title || 'Titlu Articol'} | Jurnalul Primera Top
+                        {editingArticle.title || 'Titlu Articol'} | Le Journal WeVino
                       </h4>
                       <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
                         {editingArticle.excerpt || 'Rezumatul articolului va fi afisat in rezultatele motoarelor de cautare Google.'}
@@ -925,7 +925,7 @@ export default function AdminBlogPage() {
                     <button
                       type="submit"
                       disabled={isSaving}
-                      className="flex-1 px-4 py-2.5 bg-[#3A4D13] hover:bg-[#2d3c0f] text-white font-bold rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50 text-xs shadow-xs cursor-pointer"
+                      className="flex-1 px-4 py-2.5 bg-[#5E1724] hover:bg-[#2d3c0f] text-white font-bold rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50 text-xs shadow-xs cursor-pointer"
                     >
                       {isSaving ? 'Se salveaza...' : 'Salveaza Articol'}
                     </button>

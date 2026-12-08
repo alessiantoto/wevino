@@ -23,7 +23,7 @@ export async function generateManualAwbAction(orderIds: string[]) {
     let successCount = 0;
     let errors: { id: string, message: string }[] = [];
 
-    // Fetch orders data - handle both database UUIDs and customer display IDs (PRIMERA-XXXX / payment_intent_id)
+    // Fetch orders data - handle both database UUIDs and customer display IDs (WEVINO-XXXX / payment_intent_id)
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const uuids = orderIds.filter(id => uuidRegex.test(id));
     const nonUuids = orderIds.filter(id => !uuidRegex.test(id));
@@ -45,10 +45,12 @@ export async function generateManualAwbAction(orderIds: string[]) {
 
     if (nonUuids.length > 0) {
       for (const rawId of nonUuids) {
+        const safeRef = String(rawId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+        if (!safeRef) continue;
         const { data: matchedOrder, error: matchError } = await supabaseAdmin
           .from('orders')
           .select('*')
-          .or(`payment_intent_id.eq.${rawId},receipt_url.ilike.%${rawId}%`)
+          .or(`payment_intent_id.eq.${safeRef},receipt_url.ilike.%${safeRef}%`)
           .maybeSingle();
 
         if (matchError) {
@@ -72,12 +74,13 @@ export async function generateManualAwbAction(orderIds: string[]) {
           continue;
         }
 
-        // Extract PRIMERA-XXXX ID from receipt_url if available, fallback to payment_intent_id
+        // Extract WEVINO-XXXX ID from receipt_url if available, fallback to payment_intent_id
         const displayId = order.receipt_url?.split('/').slice(-2, -1)[0] || order.payment_intent_id || order.id;
 
         // Build rawData from individual DB columns (no raw_order_data dependency)
         const rawData = {
           id: displayId,
+          locale: order.locale || 'fr',
           paymentMethod: order.payment_method,
           currency: order.currency,
           total: order.total_amount,
@@ -99,13 +102,13 @@ export async function generateManualAwbAction(orderIds: string[]) {
           items: order.items || []
         };
 
-        // Direct Sameday este activat doar dacă există credențiale în env (SAMEDAY_USERNAME/PASSWORD).
-        // În lipsa lor, toate expedierile (inclusiv Sameday HD și Easybox) se emit prin integrarea PACKETA.
-        const countryCode = (rawData.customer.addr_country || 'RO').trim().toUpperCase();
-        const isRomania = countryCode === 'RO' || countryCode === 'ROMANIA' || countryCode === 'ROMÂNIA';
+        // Direct Sameday is enabled only if credentials exist in env (SAMEDAY_USERNAME/PASSWORD).
+        // Otherwise, shipments are routed through PACKETA integration.
+        const countryCode = (rawData.customer.addr_country || 'BE').trim().toUpperCase();
+        const isDomesticRo = countryCode === 'RO';
         const hasNativeSameday = Boolean(process.env.SAMEDAY_USERNAME && process.env.SAMEDAY_PASSWORD);
         const nativeSamedayIds = ['7', 'sameday', 'express'];
-        const isSamedayNative = hasNativeSameday && isRomania && nativeSamedayIds.includes(String(rawData.carrierId).toLowerCase());
+        const isSamedayNative = hasNativeSameday && isDomesticRo && nativeSamedayIds.includes(String(rawData.carrierId).toLowerCase());
         let barcode = null;
         let courier: 'sameday' | 'packeta' = isSamedayNative ? 'sameday' : 'packeta';
 
@@ -179,9 +182,9 @@ export async function generateManualAwbAction(orderIds: string[]) {
 
           const itemsSummary = Array.isArray(parsedItems) && parsedItems.length > 0
             ? parsedItems.map((i: any) => {
-              let shortName = typeof i.name === 'object' ? (i.name?.ro || i.name?.en || 'Produs') : (i.name || i.title || 'Produs');
+              let shortName = typeof i.name === 'object' ? (i.name?.fr || i.name?.en || 'Product') : (i.name || i.title || 'Product');
               let variant = typeof i.selectedVariant?.name === 'object'
-                ? (i.selectedVariant.name.ro || Object.values(i.selectedVariant.name)[0])
+                ? (i.selectedVariant.name.fr || i.selectedVariant.name.en || Object.values(i.selectedVariant.name)[0])
                 : (i.selectedVariant?.name || i.v || '');
 
               shortName = shortName.charAt(0).toUpperCase() + shortName.slice(1);
@@ -192,7 +195,7 @@ export async function generateManualAwbAction(orderIds: string[]) {
 
               return `${i.quantity || i.q || 1}x ${shortName}`;
             }).join(', ').substring(0, 200)
-            : 'Fara detalii iteme';
+            : 'No item details';
 
           const obsString = `${displayId} | ${itemsSummary}`.substring(0, 255);
 
@@ -217,8 +220,8 @@ export async function generateManualAwbAction(orderIds: string[]) {
 
           barcode = samedayRes.awbNumber;
         } else {
-          // Packeta mapping for all Romanian & European carriers & pickup points
-          const countryCode = (rawData.customer.addr_country || 'RO').toUpperCase();
+          // Packeta mapping for European carriers & pickup points
+          const countryCode = (rawData.customer.addr_country || 'BE').toUpperCase();
 
           // Map internal service IDs → real Packeta carrier numeric IDs
           const PACKETA_ID_MAP: Record<string, string> = {
@@ -253,7 +256,7 @@ export async function generateManualAwbAction(orderIds: string[]) {
             'fan_locker': '32428',
             '32428': '32428',
 
-            // Poșta Română
+            // Posta
             'posta': '39233',
             '39233': '39233',
           };
@@ -264,35 +267,34 @@ export async function generateManualAwbAction(orderIds: string[]) {
 
           if (rawData.shippingType === 'pudo') {
             if (rawCarrierId === 'sameday' || rawCarrierId === '15' || rawCarrierId === 'easybox' || rawCarrierId === '7455') {
-              finalAddressId = '7455'; // RO Sameday Box
+              finalAddressId = '7455';
               finalPickupPoint = rawData.branchId || undefined;
             } else if (rawCarrierId === 'fan' || rawCarrierId === 'fanbox' || rawCarrierId === '32428') {
-              finalAddressId = '32428'; // RO FAN Box
+              finalAddressId = '32428';
               finalPickupPoint = rawData.branchId || undefined;
             } else if (rawData.branchId && /^\d+$/.test(rawData.branchId) && (!rawCarrierId || rawCarrierId === 'packeta' || rawCarrierId === '0')) {
               // Direct Packeta Z-Point / Z-BOX: addressId IS the branchId
               finalAddressId = rawData.branchId;
               finalPickupPoint = undefined;
             } else {
-              finalAddressId = PACKETA_ID_MAP[rawCarrierId] || (isRomania ? '7455' : (rawData.branchId || '106'));
+              finalAddressId = PACKETA_ID_MAP[rawCarrierId] || (isDomesticRo ? '7455' : (rawData.branchId || '106'));
               finalPickupPoint = rawData.branchId || undefined;
             }
           } else {
             // Home Delivery: if carrierId is missing or generic, resolve default for that country
             if (!finalAddressId || finalAddressId === 'packeta' || finalAddressId === 'standard' || finalAddressId === '0') {
-              finalAddressId = isRomania
+              finalAddressId = isDomesticRo
                 ? '7397'
                 : (COUNTRY_SERVICES[countryCode]?.hd?.[0]?.id || COUNTRY_SERVICES['DEFAULT']?.hd?.[0]?.id || '106');
             }
             finalPickupPoint = undefined;
           }
 
-          // Determinare automată și dinamică a expeditorului (eshop) Packeta
-          // 'Primera Top - FAN Courier' / 'Primera Top - Cargus' / 'Primera Top - Sameday' / 'Primera Top' (Internațional)
+          // Dynamic resolution of Packeta eshop sender
           const finalEshop = resolvePacketaEshop(finalAddressId || rawCarrierId, countryCode);
 
-          // Resolve county (județ) and postal code for Romanian couriers (FAN Courier, Cargus, Sameday)
-          const resolvedAddr = isRomania ? resolveRomanianAddress({
+          // Resolve regional province and postal code if applicable
+          const resolvedAddr = isDomesticRo ? resolveRomanianAddress({
             city: rawData.customer.addr_city,
             county: rawData.customer.addr_line2,
             addrLine1: rawData.customer.addr_line1,
@@ -306,10 +308,10 @@ export async function generateManualAwbAction(orderIds: string[]) {
             surname: rawData.customer.lastName,
             email: rawData.customer.email,
             phone: rawData.customer.phone,
-            addressId: String(finalAddressId || "7397"),
+            addressId: String(finalAddressId || "106"),
             carrierPickupPoint: finalPickupPoint || undefined,
             value: Math.max(1, Number(rawData.total) || 1),
-            currency: (rawData.currency || "RON").toUpperCase(),
+            currency: (rawData.currency || "EUR").toUpperCase(),
             cod: rawData.paymentMethod === 'cod' ? Math.max(0, Number(rawData.total) || 0) : 0,
             country: countryCode,
             street: resolvedAddr?.street || rawData.customer.addr_line1,
@@ -352,7 +354,7 @@ export async function generateManualAwbAction(orderIds: string[]) {
           }).eq('id', order.id);
         }
 
-        // Send Email (Fără să oprim generarea dacă dă eroare)
+        // Send Email (do not block AWB generation on email failure)
         if (rawData.customer.email && barcode) {
           try {
             await sendAwbTrackingEmail(rawData.customer.email, rawData, barcode, courier);
@@ -394,11 +396,13 @@ export async function deleteAwbAction(orderId: string) {
     if (isUuid) {
       query = query.eq('id', orderId);
     } else {
-      query = query.or(`payment_intent_id.eq.${orderId},receipt_url.ilike.%${orderId}%`);
+      const safeRef = String(orderId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+      if (!safeRef) throw new Error('Invalid order reference.');
+      query = query.or(`payment_intent_id.eq.${safeRef},receipt_url.ilike.%${safeRef}%`);
     }
     const { data: order, error: fetchError } = await query.maybeSingle();
 
-    if (fetchError || !order) throw (fetchError || new Error("Comanda nu a fost găsită"));
+    if (fetchError || !order) throw (fetchError || new Error("Order not found"));
 
     // Call courier API to cancel AWB if it exists
     if (order?.tracking_number) {
@@ -441,7 +445,7 @@ export async function deleteAwbAction(orderId: string) {
 
 export async function syncAllTrackingAction() {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) return { success: false, error: 'Neautorizat' };
+  if (!isAuthorized) return { success: false, error: 'Unauthorized' };
 
   try {
     const { syncUndeliveredOrdersTracking } = await import('@/lib/tracking-sync');

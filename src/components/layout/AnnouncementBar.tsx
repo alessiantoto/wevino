@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocale } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/routing";
 import { ChevronDown, Globe, Truck, Wine } from "lucide-react";
 import {
@@ -70,7 +71,7 @@ export function buildAnnouncementMessages(
 }
 
 export function AnnouncementBar({ initialConfig }: AnnouncementBarProps) {
-  const lang = useWeVinoStore((s) => s.lang);
+  const lang = useLocale() as WeVinoLang;
   const setLang = useWeVinoStore((s) => s.setLang);
   const vatMode = useWeVinoStore((s) => s.vatMode);
   const toggleVatMode = useWeVinoStore((s) => s.toggleVatMode);
@@ -128,17 +129,17 @@ export function AnnouncementBar({ initialConfig }: AnnouncementBarProps) {
       ? lang === "nl"
         ? "Incl. btw"
         : lang === "en"
-        ? "Incl. VAT"
-        : lang === "de"
-        ? "Inkl. MwSt."
-        : "TVAC"
+          ? "Incl. VAT"
+          : lang === "de"
+            ? "Inkl. MwSt."
+            : "TVAC"
       : lang === "nl"
-      ? "Excl. btw"
-      : lang === "en"
-      ? "Excl. VAT"
-      : lang === "de"
-      ? "Exkl. MwSt."
-      : "HTVA";
+        ? "Excl. btw"
+        : lang === "en"
+          ? "Excl. VAT"
+          : lang === "de"
+            ? "Exkl. MwSt."
+            : "HTVA";
 
   return (
     <div className="w-full bg-[#4B121D] text-[#FAF6F0] border-b border-[#DFC078]/25 pointer-events-auto select-none">
@@ -163,24 +164,23 @@ export function AnnouncementBar({ initialConfig }: AnnouncementBarProps) {
 
         {/* Desktop Utility Controls (VAT + Language) cleanly tucked in top bar */}
         <div className="hidden lg:flex items-center justify-end gap-3 text-[11px] font-semibold text-[#F2DA9C]">
-          {mounted && (
-            <button
-              type="button"
-              onClick={toggleVatMode}
-              title={
-                lang === "nl"
-                  ? "Wissel Incl. btw / Excl. btw"
-                  : lang === "en"
+          <button
+            type="button"
+            onClick={toggleVatMode}
+            suppressHydrationWarning
+            title={
+              lang === "nl"
+                ? "Wissel Incl. btw / Excl. btw"
+                : lang === "en"
                   ? "Switch Incl. VAT / Excl. VAT"
                   : lang === "de"
-                  ? "Inkl. MwSt. / Exkl. MwSt. wechseln"
-                  : "Basculer TVAC / HTVA"
-              }
-              className="hover:text-white transition-colors cursor-pointer whitespace-nowrap tracking-wide"
-            >
-              {vatLabel}
-            </button>
-          )}
+                    ? "Inkl. MwSt. / Exkl. MwSt. wechseln"
+                    : "Basculer TVAC / HTVA"
+            }
+            className="hover:text-white transition-colors cursor-pointer whitespace-nowrap tracking-wide min-w-[54px] text-right"
+          >
+            {mounted ? vatLabel : lang === "de" ? "MwSt. inkl." : lang === "en" ? "Incl. VAT" : lang === "nl" ? "Incl. btw" : "TVAC"}
+          </button>
 
           <span className="w-px h-3 bg-[#DFC078]/30" aria-hidden="true" />
 
@@ -194,9 +194,8 @@ export function AnnouncementBar({ initialConfig }: AnnouncementBarProps) {
               <Globe className="w-3 h-3 opacity-85" />
               <span>{lang}</span>
               <ChevronDown
-                className={`w-3 h-3 transition-transform ${
-                  langOpen ? "rotate-180" : ""
-                }`}
+                className={`w-3 h-3 transition-transform ${langOpen ? "rotate-180" : ""
+                  }`}
               />
             </button>
 
@@ -213,11 +212,10 @@ export function AnnouncementBar({ initialConfig }: AnnouncementBarProps) {
                         setLangOpen(false);
                         router.replace(pathname, { locale: opt.code });
                       }}
-                      className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded text-xs transition-colors cursor-pointer text-left ${
-                        active
+                      className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded text-xs transition-colors cursor-pointer text-left ${active
                           ? "bg-[#EFE6D8] text-[#5E1724] font-bold"
                           : "hover:bg-[#FAF6F0] font-medium"
-                      }`}
+                        }`}
                     >
                       <span>{opt.label}</span>
                       <span className="text-[10px] font-bold uppercase opacity-70">

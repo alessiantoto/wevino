@@ -944,10 +944,10 @@ export const WINE_GUIDES: WineGuide[] = [
         de: "Live-Flaschenbestand auf jeder Produktkarte vor größeren Abrufen prüfen.",
       },
       {
-        fr: "Contacter directement Jurgen De Weghe (+32 475 39 87 55 · jdeweghe@wevino.be) pour un assortiment Horeca ou devis multi-adresses.",
-        nl: "Contacteer Jurgen De Weghe (+32 475 39 87 55 · jdeweghe@wevino.be) voor Horeca-advies of gespreide leveringen.",
-        en: "Contact Jurgen De Weghe (+32 475 39 87 55 · jdeweghe@wevino.be) for tailored list curation or multi-address gifts.",
-        de: "Für Gastronomie-Beratung oder Sammelbestellungen direkt Jurgen De Weghe kontaktieren (+32 475 39 87 55 · jdeweghe@wevino.be).",
+        fr: "Contacter notre équipe WeVino via notre formulaire de contact (/contact) pour un assortiment Horeca ou devis multi-adresses.",
+        nl: "Contacteer ons WeVino-team via ons contactformulier (/contact) voor Horeca-advies of gespreide leveringen.",
+        en: "Contact our WeVino cellar team via our inquiry form (/contact) for tailored list curation or multi-address gifts.",
+        de: "Für Gastronomie-Beratung oder Sammelbestellungen unser WeVino-Team über das Kontaktformular (/contact) anfragen.",
       },
       {
         fr: "Planifier un retrait gratuit à Liedekerke pour les commandes urgentes.",

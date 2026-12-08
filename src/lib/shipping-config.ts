@@ -495,13 +495,14 @@ export function getLocalizedServiceName(service: ShippingService, locale: string
     }
   } else {
     // Fallback if 't' is not provided
-    if (service.type === 'hd') {
-      suffix = locale === 'ro' ? ' (Acasă)' : ' (Home)';
-    } else if (isLocker) {
-      suffix = locale === 'ro' ? ' (Lockere & Box)' : ' (Lockers & Box)';
-    } else {
-      suffix = locale === 'ro' ? ' (Punct Ridicare)' : ' (Pick-up Point)';
-    }
+    const locLabels: Record<string, { hd: string; locker: string; pudo: string }> = {
+      fr: { hd: ' (Domicile)', locker: ' (Consigne / Relais)', pudo: ' (Point Relais)' },
+      nl: { hd: ' (Thuislevering)', locker: ' (Pakketautomaat)', pudo: ' (Afhaalpunt)' },
+      de: { hd: ' (Hauslieferung)', locker: ' (Paketstation)', pudo: ' (Abholpunkt)' },
+      en: { hd: ' (Home)', locker: ' (Lockers & Box)', pudo: ' (Pick-up Point)' },
+    };
+    const l = locLabels[locale] || locLabels.en;
+    suffix = service.type === 'hd' ? l.hd : isLocker ? l.locker : l.pudo;
   }
   
   return `${service.name}${suffix}`;

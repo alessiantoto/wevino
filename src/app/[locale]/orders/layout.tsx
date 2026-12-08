@@ -31,12 +31,10 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const copy = ORDERS_META[locale] || ORDERS_META.fr;
-  const alternates = buildLocaleAlternates("/orders", locale);
 
   return {
     title: copy.title,
     description: copy.description,
-    alternates,
     robots: {
       index: false,
       follow: false,

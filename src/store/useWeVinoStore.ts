@@ -3,6 +3,10 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { CountryCode, ReceiveMethod } from "@/utils/shipping";
+import {
+  DEFAULT_PUBLIC_BUSINESS_CONFIG,
+  type PublicBusinessConfig,
+} from "@/lib/wevino-config-types";
 
 export type WeVinoLang = "fr" | "nl" | "en" | "de";
 export type VatMode = "incl" | "excl";
@@ -41,6 +45,7 @@ interface WeVinoState {
   receiveMethod: ReceiveMethod;
   shippingCountry: CountryCode;
   shippingConfig: StoreShippingConfig;
+  businessConfig: PublicBusinessConfig;
   setLang: (lang: WeVinoLang) => void;
   setVatMode: (vatMode: VatMode) => void;
   toggleVatMode: () => void;
@@ -48,6 +53,7 @@ interface WeVinoState {
   setReceiveMethod: (method: ReceiveMethod) => void;
   setShippingCountry: (country: CountryCode) => void;
   setShippingConfig: (config: StoreShippingConfig) => void;
+  setBusinessConfig: (config: PublicBusinessConfig) => void;
 }
 
 export const useWeVinoStore = create<WeVinoState>()(
@@ -59,6 +65,7 @@ export const useWeVinoStore = create<WeVinoState>()(
       receiveMethod: "delivery",
       shippingCountry: "BE",
       shippingConfig: DEFAULT_STORE_SHIPPING_CONFIG,
+      businessConfig: DEFAULT_PUBLIC_BUSINESS_CONFIG,
       setLang: (lang) => set({ lang }),
       setVatMode: (vatMode) => set({ vatMode }),
       toggleVatMode: () =>
@@ -67,6 +74,7 @@ export const useWeVinoStore = create<WeVinoState>()(
       setReceiveMethod: (receiveMethod) => set({ receiveMethod }),
       setShippingCountry: (shippingCountry) => set({ shippingCountry }),
       setShippingConfig: (shippingConfig) => set({ shippingConfig }),
+      setBusinessConfig: (businessConfig) => set({ businessConfig }),
     }),
     {
       name: "wevino-preferences-v1",
@@ -81,10 +89,13 @@ export const useWeVinoStore = create<WeVinoState>()(
   )
 );
 
-export const WEVINO_WHATSAPP_NUMBER = "32475398755";
-export const WEVINO_EMAIL = "jdeweghe@wevino.be";
-export const WEVINO_ADDRESS = "Liedekerke, België";
+export const WEVINO_WHATSAPP_NUMBER = DEFAULT_PUBLIC_BUSINESS_CONFIG.whatsappNumber;
+export const WEVINO_EMAIL = DEFAULT_PUBLIC_BUSINESS_CONFIG.contactEmail;
+export const WEVINO_ADDRESS = `${DEFAULT_PUBLIC_BUSINESS_CONFIG.city}, België`;
 
-export function buildWhatsAppUrl(message: string): string {
-  return `https://wa.me/${WEVINO_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+export function buildWhatsAppUrl(message: string, customNumber?: string): string {
+  const num =
+    (customNumber || useWeVinoStore.getState().businessConfig.whatsappNumber || WEVINO_WHATSAPP_NUMBER)
+      .replace(/[^\d]/g, "") || WEVINO_WHATSAPP_NUMBER;
+  return `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
 }

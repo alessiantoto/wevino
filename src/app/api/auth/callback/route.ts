@@ -5,7 +5,10 @@ export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
   const rawNext = searchParams.get('next') ?? '/admin'
-  const isSafePath = rawNext.startsWith('/') && !rawNext.startsWith('//') && !rawNext.includes(':')
+  const isSafePath =
+    rawNext.startsWith('/') &&
+    !rawNext.startsWith('//') &&
+    !/[\\:\s\x00-\x1f]/.test(rawNext)
   const next = isSafePath ? rawNext : '/admin'
 
   if (code) {

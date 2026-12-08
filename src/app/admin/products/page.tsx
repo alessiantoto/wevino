@@ -14,7 +14,7 @@ function VariantRow({ v, variants, setVariants, setCroppingImage, variantType }:
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const statusOptions = [
-    { value: 'in_stock', label: 'În stoc' },
+    { value: 'in_stock', label: 'In stock' },
     { value: 'sold_out', label: 'Sold out' },
     { value: 'best_seller', label: 'Best Seller' }
   ];
@@ -53,7 +53,7 @@ function VariantRow({ v, variants, setVariants, setCroppingImage, variantType }:
             <ImageIcon className="text-slate-300 w-full h-full p-2 group-hover:opacity-50 transition-opacity" />
           )}
           <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-            <span className="text-[8px] font-black uppercase text-slate-900 bg-white/90 px-1 py-0.5 rounded shadow-sm">Foto</span>
+            <span className="text-[8px] font-black uppercase text-slate-900 bg-white/90 px-1 py-0.5 rounded shadow-sm">Photo</span>
           </div>
           <input type="file" accept="image/*" className="hidden" onChange={handleImageChange} />
         </label>
@@ -65,22 +65,22 @@ function VariantRow({ v, variants, setVariants, setCroppingImage, variantType }:
           type="text" 
           value={v.name} 
           onChange={(e) => updateField('name', e.target.value)}
-          className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#4A5D23]" 
-          placeholder="Nume variantă..."
+          className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#5E1724]" 
+          placeholder="Variant name..."
         />
         <input 
           type="text" 
           value={v.price || ''} 
           onChange={(e) => updateField('price', e.target.value)}
-          className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#4A5D23]" 
-          placeholder="Preț (opțional)..."
+          className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#5E1724]" 
+          placeholder="Price (optional)..."
         />
         <input 
           type="number" 
           value={v.stock === undefined || v.stock === '' ? '' : v.stock} 
           onChange={(e) => updateField('stock', e.target.value === '' ? '' : parseInt(e.target.value))}
-          className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#4A5D23]" 
-          placeholder="Stoc (opțional)"
+          className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#5E1724]" 
+          placeholder="Stock (optional)"
         />
       </div>
       
@@ -88,7 +88,7 @@ function VariantRow({ v, variants, setVariants, setCroppingImage, variantType }:
       <div className="relative w-full sm:w-36 shrink-0" ref={dropdownRef}>
         <button 
           onClick={() => setIsOpen(!isOpen)}
-          className="w-full flex items-center justify-between bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold text-slate-700 hover:border-[#4A5D23] transition-colors focus:outline-none focus:border-[#4A5D23]"
+          className="w-full flex items-center justify-between bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold text-slate-700 hover:border-[#5E1724] transition-colors focus:outline-none focus:border-[#5E1724]"
         >
           {selectedStatus.label}
           <ChevronDown size={14} className={`transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
@@ -99,10 +99,10 @@ function VariantRow({ v, variants, setVariants, setCroppingImage, variantType }:
               <button
                 key={option.value}
                 onClick={() => { updateField('status', option.value); setIsOpen(false); }}
-                className="w-full text-left px-3 py-2 text-xs font-bold hover:bg-slate-50 flex items-center justify-between transition-colors text-slate-700 hover:text-secondary"
+                className="w-full text-left px-3 py-2 text-xs font-bold hover:bg-slate-50 flex items-center justify-between transition-colors text-slate-700 hover:text-[#5E1724]"
               >
                 {option.label}
-                {v.status === option.value && <Check size={12} className="text-secondary" />}
+                {v.status === option.value && <Check size={12} className="text-[#5E1724]" />}
               </button>
             ))}
           </div>
@@ -112,7 +112,7 @@ function VariantRow({ v, variants, setVariants, setCroppingImage, variantType }:
       {/* Color Picker for Flavors */}
       {variantType !== 'size' && (
         <label 
-          className="relative w-10 h-10 shrink-0 rounded-lg border border-slate-200 flex items-center justify-center cursor-pointer overflow-hidden transition-colors hover:border-[#4A5D23]"
+          className="relative w-10 h-10 shrink-0 rounded-lg border border-slate-200 flex items-center justify-center cursor-pointer overflow-hidden transition-colors hover:border-[#5E1724]"
           style={{ backgroundColor: v.color || '#e2e8f0' }}
         >
           <input 
@@ -127,7 +127,7 @@ function VariantRow({ v, variants, setVariants, setCroppingImage, variantType }:
       <button 
         onClick={() => setVariants(variants.filter((va: any) => va.id !== v.id))}
         className="p-2 w-full sm:w-auto flex justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors shrink-0"
-        title="Șterge varianta"
+        title="Delete variant"
       >
         <Trash2 size={16} />
       </button>
@@ -165,12 +165,12 @@ export default function ProductsPage() {
   }, []);
 
   const productStatusOptions = [
-    { value: 'active', label: 'Activ (Publicat)' },
-    { value: 'draft', label: 'Ciornă (Ascuns)' }
+    { value: 'active', label: 'Active (Published)' },
+    { value: 'draft', label: 'Draft (Hidden)' }
   ];
   const variantTypeOptions = [
-    { value: 'size', label: 'Mărimi (S, M, L...)' },
-    { value: 'flavor', label: 'Arome (Afișează Culori)' }
+    { value: 'size', label: 'Sizes / Formats' },
+    { value: 'flavor', label: 'Vintages / Cuvees (Show Color)' }
   ];
 
   const fetchProducts = async () => {
@@ -180,16 +180,16 @@ export default function ProductsPage() {
       const formatted = data.map(p => ({
         id: p.id,
         slug: p.slug,
-        name: typeof p.name === 'object' ? (p.name as any).ro || (p.name as any).en || '' : p.name,
+        name: typeof p.name === 'object' ? (p.name as any).fr || (p.name as any).en || (p.name as any).nl || (p.name as any).de || '' : p.name,
         image: p.image,
         status: p.is_active ? 'active' : 'draft',
         inventory: p.stock_quantity,
-        price: `${p.price} RON`,
+        price: `${p.price} EUR`,
         variants: p.variants?.options?.length || 0,
         rawVariants: p.variants?.options || [],
         variant_type: p.variants?.type || 'flavor',
         is_collection: Boolean(p.metadata?.is_collection || p.slug?.startsWith('set-') || (p.metadata?.included_product_slugs && p.metadata.included_product_slugs.length > 0)),
-        is_preorder: Boolean(p.metadata?.is_preorder || p.badge?.toLowerCase().includes('precomand')),
+        is_preorder: Boolean(p.metadata?.is_preorder || p.badge?.toLowerCase().includes('pre-order') || p.badge?.toLowerCase().includes('preorder')),
         featured_on_home: Boolean(p.metadata?.featured_on_home),
         metadata: p.metadata,
         badge: p.badge
@@ -214,9 +214,9 @@ export default function ProductsPage() {
   const [isCreating, setIsCreating] = useState(false);
   const [newProductForm, setNewProductForm] = useState({
     name: '',
-    brand: 'Aceites Peset',
-    price: '249.00',
-    originalPrice: '299.50',
+    brand: 'WeVino Selection',
+    price: '129.00',
+    originalPrice: '149.00',
     isCollection: true,
     isPreorder: false,
     badge: ''
@@ -225,7 +225,7 @@ export default function ProductsPage() {
   const handleCreateProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newProductForm.name.trim()) {
-      toast.error('Te rugăm să introduci numele produsului.');
+      toast.error('Please enter a product name.');
       return;
     }
 
@@ -233,107 +233,154 @@ export default function ProductsPage() {
     try {
       const defaultDesc = newProductForm.isCollection
         ? {
-            ro: "Set cadou din Spania ce reunește sticle selecționate de ulei de măsline extravirgin presat la rece, într-un suport din lemn masiv lucrat manual.",
-            en: "Artisan gift set from Spain featuring select bottles of cold-pressed extra virgin olive oil, presented in a handcrafted solid wood rack."
+            fr: "Coffret dégustation WeVino réunissant une sélection de cuvées de vignerons, conservées dans notre cave de Liedekerke.",
+            nl: "WeVino degustatiebox met zorgvuldig geselecteerde domeinwijnen uit onze kelder in Liedekerke.",
+            en: "WeVino tasting case featuring hand-selected estate wines curated from our cellar in Liedekerke.",
+            de: "WeVino Degustationspaket mit sorgfältig ausgewählten Winzerweinen aus unserem Keller in Liedekerke."
           }
         : {
-            ro: "Ulei de măsline extravirgin presat la rece din Spania, obținut prin procedee mecanice. Creat pentru a da gust salatelor, pastelor și fripturilor tale preferate.",
-            en: "Cold-pressed extra virgin olive oil from Spain. Crafted to bring genuine Mediterranean flavor to your favorite salads, pasta, and steaks."
+            fr: "Cuvée de vigneron sélectionnée par WeVino à Liedekerke. Élevage soigné, équilibre net et belle expression du terroir.",
+            nl: "Domeinwijn geselecteerd door WeVino in Liedekerke. Verfijnde balans en authentieke terroirexpressie.",
+            en: "Estate wine selected by WeVino in Liedekerke. Crafted with precision for clean balance and expressive terroir character.",
+            de: "Von WeVino in Liedekerke ausgewählter Winzerwein. Präzise vinifiziert mit feiner Balance und klarem Terroirausdruck."
           };
 
       const defaultNotes = newProductForm.isCollection
         ? {
-            ro: [
-              "Arome Esențiale: O selecție de arome spaniole autentice pentru fiecare preferință culinară.",
-              "Suport Artizanal din Lemn: Lucrat manual din lemn masiv, special conceput pentru expunerea sticlelor.",
-              "Pregătit de Cadou: Prezentare curată și elegantă, gata de oferit celor dragi sau gazdelor primitoare."
+            fr: [
+              "Sélection Sommelier : Une harmonie de cuvées choisies pour leur précision et leur typicité.",
+              "Cave Climatisée : Bouteilles conservées à température et hygrométrie contrôlées.",
+              "Prêt à Offrir : Coffret soigné pour amateurs exigeants, réceptions ou cadeaux d'affaires."
+            ],
+            nl: [
+              "Sommelierselectie: Een evenwichtige keuze aan cuvées met karakter en precisie.",
+              "Geklimatiseerde Kelder: Flessen bewaard onder optimale temperatuur en luchtvochtigheid.",
+              "Klaar als Geschenk: Verzorgde presentatie voor wijnliefhebbers en relatiegeschenken."
             ],
             en: [
-              "Essential Flavors: A curated selection of authentic Spanish flavors for every culinary preference.",
-              "Artisanal Wooden Stand: Handcrafted from solid wood to display the collection beautifully on your counter.",
-              "Gift-Ready: Clean and elegant presentation, ready to gift to friends, family, or dinner hosts."
+              "Sommelier Curated: A balanced selection of estate cuvees chosen for precision and character.",
+              "Climate-Controlled Cellar: Stored under optimal temperature and humidity conditions.",
+              "Gift-Ready Case: Refined presentation ideal for hosts, collectors, and celebrations."
+            ],
+            de: [
+              "Sommelier-Auswahl: Eine harmonische Zusammenstellung präziser Winzer-Cuvées.",
+              "Klimatisierter Keller: Gelagert bei kontrollierter Temperatur und Luftfeuchtigkeit.",
+              "Geschenkfertig: Stilvolle Präsentation für Gastgeber, Sammler und besondere Anlässe."
             ]
           }
         : {
-            ro: [
-              "Aromă: Miros proaspăt de măsline verzi și note curate de grădină.",
-              "Gust: Echilibrat, fin și catifelat, cu gust clar de măsline presate la rece.",
-              "Postgust: Plăcut și răcoritor, fără senzație uleioasă grea pe cerul gurii."
+            fr: [
+              "Nez : Arômes nets de fruits mûrs, notes florales et touche minérale délicate.",
+              "Bouche : Attaque souple, matière équilibrée et fraîcheur persistante.",
+              "Finale : Longue, élégante et harmonieuse."
+            ],
+            nl: [
+              "Neus: Zuivere aroma's van rijp fruit, florale tonen en een verfijnde mineraliteit.",
+              "Smaak: Soepele aanzet, mooie structuur en verfrissende zuren.",
+              "Afdronk: Lang, elegant en mooi in balans."
             ],
             en: [
-              "Aroma: Fresh green olives with clean garden herbal notes.",
-              "Taste: Balanced, smooth and silky, with pure cold-pressed olive flavor.",
-              "Finish: Pleasant and refreshing, without any greasy heaviness."
+              "Aroma: Clean ripe fruit aromatics with delicate floral notes and subtle minerality.",
+              "Palate: Balanced structure, fine texture, and refreshing vibrancy.",
+              "Finish: Long, poised, and harmonious."
+            ],
+            de: [
+              "Nase: Klare Aromen von reifen Früchten, feinen Blüten und dezenter Mineralität.",
+              "Gaumen: Ausgewogene Struktur, feine Textur und lebendige Frische.",
+              "Abgang: Lang, elegant und harmonisch."
             ]
           };
 
       const defaultPairings = newProductForm.isCollection
         ? {
-            ro: [
-              "Cadou Util & Frumos: Alegerea perfectă pentru o casă nouă, aniversare sau pasionați de gătit.",
-              "Degustare la Masă: Permite fiecărui invitat să-și personalizeze farfuria direct la cină.",
-              "Bun la Orice Rețetă: Acoperă orice preparat: fripturi, pizza, paste, salate proaspete și bruschete.",
-              "Preț Avantajos: Primești suportul din lemn cadou și discount față de sticlele luate separat."
+            fr: [
+              "Dégustation Comparée : Idéal pour explorer plusieurs appellations autour d'un même dîner.",
+              "Accords Gastronomiques : Volaille rôtie, poissons nobles, charcuterie fine et fromages affinés.",
+              "Cadeau d'Exception : Parfait pour un anniversaire, une pendaison de crémaillère ou un client.",
+              "Tarif Coffret : Avantage immédiat par rapport à l'achat des bouteilles à l'unité."
+            ],
+            nl: [
+              "Proefavond: Ideaal om meerdere appellaties naast elkaar te ontdekken tijdens het diner.",
+              "Culinaire Pairing: Gevogelte, verfijnde visgerechten, charcuterie en gerijpte kazen.",
+              "Stijlvol Cadeau: Perfect voor verjaardagen, diners of zakelijke relaties.",
+              "Voordeelprijs: Extra interessant geprijsd tegenover losse flessen."
             ],
             en: [
-              "Thoughtful Gift: The ideal present for housewarmings, birthdays, or passionate food enthusiasts.",
-              "Tabletop Tasting: Allows every guest to customize their plate directly at the dining table.",
-              "Versatile Cooking: Covers every dish: steaks, pizza, pasta, fresh salads, and tapas.",
-              "Special Value: Includes the free wooden stand and substantial bundle savings."
+              "Comparative Tasting: Ideal for exploring multiple appellations across a dinner table.",
+              "Gastronomic Pairings: Roasted poultry, fine fish, artisan charcuterie, and aged cheeses.",
+              "Thoughtful Gift: Suitable for birthdays, dinner hosts, or corporate gifting.",
+              "Case Savings: Curated pricing compared to purchasing single bottles individually."
+            ],
+            de: [
+              "Vergleichende Verkostung: Ideal, um mehrere Appellationen am Tisch zu entdecken.",
+              "Speisenbegleitung: Gebratenes Geflügel, edler Fisch, feine Charcuterie und reifer Käse.",
+              "Besonderes Geschenk: Perfekt für Jubiläen, Gastgeber oder Geschäftskunden.",
+              "Paketvorteil: Attraktiver Setpreis gegenüber einzelnen Flaschen."
             ]
           }
         : {
-            ro: [
-              "Paste & Risotto: Câteva picături direct în farfurie pentru a intensifica gustul preparatului.",
-              "Fripturi & Grătar: Turnat la final peste carne rumenită la cuptor sau pe grătar.",
-              "Salate & Bruschete: Baza ideală pentru dressinguri rapide sau picurat pe pâine caldă.",
-              "Mâncăruri Calde: Dă savoare supei cremă, legumelor la tavă și mâncărurilor scăzute."
+            fr: [
+              "Apéritif & Entrées : Parfait avec fruits de mer, carpaccio ou bouchées fines.",
+              "Plats Principaux : Accompagne volaille rôtie, poisson grillé ou cuisine méditerranéenne.",
+              "Fromages & Charcuterie : Idéal avec fromages affinés et spécialités artisanales."
+            ],
+            nl: [
+              "Aperitief & Voorgerechten: Heerlijk bij zeevruchten, carpaccio en fijne hapjes.",
+              "Hoofdgerechten: Past mooi bij geroosterd gevogelte, gegrilde vis en mediterrane gerechten.",
+              "Kaas & Charcuterie: Uitstekend bij gerijpte kazen en ambachtelijke vleeswaren."
             ],
             en: [
-              "Pasta & Risotto: A few finishing drops directly on the plate to boost flavors.",
-              "Roasts & BBQ: Poured over oven-roasted meats or hot grilled steaks.",
-              "Salads & Toast: Perfect base for quick vinaigrettes or drizzled over warm artisan bread.",
-              "Warm Dishes: Adds rich flavor to cream soups, oven-baked vegetables, and slow stews."
+              "Aperitif & Starters: Pairs effortlessly with seafood, carpaccio, and delicate hors d'oeuvres.",
+              "Main Courses: Complements roasted poultry, grilled fish, and Mediterranean cuisine.",
+              "Cheese & Charcuterie: Ideal alongside aged cheeses and artisan cured meats."
+            ],
+            de: [
+              "Aperitif & Vorspeisen: Ideal zu Meeresfrüchten, Carpaccio und feinen Häppchen.",
+              "Hauptgerichte: Begleitet gebratenes Geflügel, gegrillten Fisch und mediterrane Küche.",
+              "Käse & Charcuterie: Perfekt zu gereiftem Käse und handwerklicher Charcuterie."
             ]
           };
 
+      const trimmedName = newProductForm.name.trim();
       const res = await createProductAdmin({
-        name: { ro: newProductForm.name.trim(), en: newProductForm.name.trim() },
-        brand: newProductForm.brand?.trim() || 'Aceites Peset',
+        name: { fr: trimmedName, nl: trimmedName, en: trimmedName, de: trimmedName },
+        brand: newProductForm.brand?.trim() || 'WeVino Selection',
         price: parseFloat(newProductForm.price) || 0,
         originalPrice: newProductForm.originalPrice ? parseFloat(newProductForm.originalPrice) : undefined,
         description: defaultDesc,
         advantages: defaultNotes,
         usage_signs: defaultPairings,
-        stock_quantity: 15,
-        badge: newProductForm.badge || (newProductForm.isPreorder ? 'PRECOMANDĂ' : (newProductForm.isCollection ? 'NOU' : undefined)),
+        stock_quantity: 12,
+        badge: newProductForm.badge || (newProductForm.isPreorder ? 'PRE-ORDER' : (newProductForm.isCollection ? 'CASE' : undefined)),
         metadata: {
           is_collection: newProductForm.isCollection,
           is_preorder: newProductForm.isPreorder,
-          producer: newProductForm.brand?.trim() || 'Aceites Peset',
-          wooden_stand_included: newProductForm.isCollection ? true : false,
+          producer: newProductForm.brand?.trim() || 'WeVino Selection',
+          wooden_stand_included: false,
           free_shipping: false,
           subtitle: newProductForm.isCollection ? {
-            ro: "Set cadou · sticle × 250 ml cu suport din lemn",
-            en: "Gift set · bottles × 250 ml with wooden stand"
+            fr: "Coffret dégustation · bouteilles × 75 cl",
+            nl: "Degustatiebox · flessen × 75 cl",
+            en: "Tasting case · bottles × 75 cl",
+            de: "Degustationspaket · Flaschen × 75 cl"
           } : undefined,
           included_product_slugs: []
         },
         specs: {
-          producer: newProductForm.brand?.trim() || 'Aceites Peset'
+          producer: newProductForm.brand?.trim() || 'WeVino Selection'
         }
       });
 
       if (res.success && res.data?.slug) {
-        toast.success(newProductForm.isCollection ? 'Colecție creată! Se deschide editorul...' : 'Produs creat!');
+        toast.success(newProductForm.isCollection ? 'Collection created! Opening editor...' : 'Product created!');
         setIsCreateModalOpen(false);
         router.push(`/admin/products/${res.data.slug}`);
       } else {
-        toast.error('Eroare la crearea produsului.');
+        toast.error('Error creating product.');
       }
     } catch (err: any) {
       console.error(err);
-      toast.error(err.message || 'Eroare la creare.');
+      toast.error(err.message || 'Creation failed.');
     } finally {
       setIsCreating(false);
     }
@@ -374,13 +421,13 @@ export default function ProductsPage() {
       if (res.success) {
         setSelectedProduct(null);
         fetchProducts();
-        toast.success("Produs salvat cu succes!");
+        toast.success("Product saved successfully!");
       } else {
-        toast.error("Eroare la salvare: " + res.error);
+        toast.error("Save error: " + res.error);
       }
     } catch (err) {
       console.error(err);
-      toast.error("A apărut o eroare la salvare.");
+      toast.error("An error occurred while saving.");
     } finally {
       setIsSaving(false);
     }
@@ -409,13 +456,13 @@ export default function ProductsPage() {
       if (res.success) {
         // Optimistically remove from state
         setProducts(prev => prev.filter(p => p.id !== productToDelete.id));
-        toast.success("Produsul a fost șters cu succes!");
+        toast.success("Product deleted successfully!");
       } else {
-        toast.error("A apărut o eroare la ștergerea produsului.");
+        toast.error("An error occurred while deleting the product.");
       }
     } catch (error) {
       console.error(error);
-      toast.error("A apărut o eroare neașteptată.");
+      toast.error("An unexpected error occurred.");
     } finally {
       setIsDeleting(false);
       setProductToDelete(null);
@@ -432,13 +479,13 @@ export default function ProductsPage() {
     try {
       await toggleProductFeaturedOnHome(product.id, nextFeatured);
       if (nextFeatured) {
-        toast.success(`"${product.name}" apare acum în prim plan pe Home!`);
+        toast.success(`"${product.name}" is now featured on Home!`);
       } else {
-        toast.success(`"${product.name}" a fost scos de pe Home.`);
+        toast.success(`"${product.name}" has been removed from Home.`);
       }
     } catch (err: any) {
       console.error(err);
-      toast.error('Eroare la actualizarea stării de afișare.');
+      toast.error('Failed to update featured status.');
       // Revert optimistic update
       setProducts(prev => prev.map(p => p.id === product.id ? { ...p, featured_on_home: !nextFeatured } : p));
     }
@@ -447,20 +494,20 @@ export default function ProductsPage() {
   return (
     <div className="animate-in fade-in zoom-in-95 duration-700 pb-12 text-slate-900 max-w-6xl mx-auto space-y-8">
       
-      {/* 🏁 HEADER */}
+      {/* HEADER */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl tracking-tight font-bold text-slate-900">Produse & Colecții</h1>
-          <p className="text-sm text-slate-500 mt-1">Gestionează sticlele individuale, colecțiile/seturile cadou și precomenzile.</p>
+          <h1 className="text-2xl tracking-tight font-bold text-slate-900">Wines & Tasting Cases</h1>
+          <p className="text-sm text-slate-500 mt-1">Manage individual bottles, curated gift cases, and pre-orders.</p>
         </div>
         <div className="flex items-center gap-2.5 flex-wrap">
           <button 
             onClick={() => {
               setNewProductForm({
                 name: '',
-                brand: 'Aceites Peset',
-                price: '219',
-                originalPrice: '295',
+                brand: 'WeVino Selection',
+                price: '129',
+                originalPrice: '149',
                 isCollection: true,
                 isPreorder: false,
                 badge: '',
@@ -469,15 +516,15 @@ export default function ProductsPage() {
             }}
             className="h-10 px-4 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 shadow-sm shadow-amber-500/20 active:scale-95 cursor-pointer"
           >
-            <Gift size={16} /> + Adaugă Colecție / Pachet
+            <Gift size={16} /> + Add Tasting Case / Gift Box
           </button>
           <button 
             onClick={() => {
               setNewProductForm({
                 name: '',
-                brand: 'Aceites Peset',
-                price: '49',
-                originalPrice: '59',
+                brand: 'WeVino Selection',
+                price: '29',
+                originalPrice: '35',
                 isCollection: false,
                 isPreorder: false,
                 badge: '',
@@ -486,18 +533,18 @@ export default function ProductsPage() {
             }}
             className="h-10 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 shadow-sm active:scale-95 cursor-pointer"
           >
-            <Plus size={16} /> + Produs Individual
+            <Plus size={16} /> + Single Bottle
           </button>
         </div>
       </div>
 
-      {/* 📋 PRODUCTS TABLE */}
+      {/* PRODUCTS TABLE */}
       <div className="bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden">
 
-        {/* 📱 MOBILE VIEW (Cards) */}
+        {/* MOBILE VIEW (Cards) */}
         <div className="md:hidden flex flex-col">
           {products.length === 0 ? (
-            <div className="p-8 text-center text-slate-500 text-sm">Nu au fost găsite produse.</div>
+            <div className="p-8 text-center text-slate-500 text-sm">No products found.</div>
           ) : (
             products.map((product, i) => (
               <div key={i} onClick={() => handleSelectProduct(product)} className="p-4 flex flex-col gap-3 bg-white border-b border-slate-100 last:border-0 hover:bg-slate-50 transition-colors cursor-pointer group">
@@ -511,10 +558,10 @@ export default function ProductsPage() {
                   </div>
                   <div className="flex flex-col flex-1">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-sm font-bold text-slate-900 leading-tight group-hover:text-secondary transition-colors">{product.name}</span>
+                      <span className="text-sm font-bold text-slate-900 leading-tight group-hover:text-[#5E1724] transition-colors">{product.name}</span>
                       {product.is_collection && (
                         <div className="flex items-center gap-1">
-                          <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-black uppercase tracking-wider border border-amber-200">Colecție</span>
+                          <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-black uppercase tracking-wider border border-amber-200">Case</span>
                           <button
                             type="button"
                             onClick={(e) => handleToggleFeaturedOnHome(e, product)}
@@ -523,27 +570,27 @@ export default function ProductsPage() {
                                 ? 'bg-amber-500 text-white shadow-amber-500/20'
                                 : 'bg-slate-100 text-slate-500 border border-slate-200'
                             }`}
-                            title="Bifează/debifează pe Home"
+                            title="Toggle featured on Home"
                           >
                             <Sparkles size={10} />
-                            {product.featured_on_home ? '✓ Pe Home' : '○ Ascuns'}
+                            {product.featured_on_home ? '✓ Featured' : '○ Hidden'}
                           </button>
                         </div>
                       )}
                       {product.is_preorder && (
-                        <span className="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 text-[9px] font-black uppercase tracking-wider border border-purple-200">Precomandă</span>
+                        <span className="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 text-[9px] font-black uppercase tracking-wider border border-purple-200">Pre-order</span>
                       )}
                     </div>
-                    <span className="text-xs text-slate-500 mt-1">{product.variants > 0 ? `${product.variants} variante` : 'Produs simplu'}</span>
+                    <span className="text-xs text-slate-500 mt-1">{product.variants > 0 ? `${product.variants} variants` : 'Single bottle'}</span>
                   </div>
                   <div className="flex flex-col items-end gap-1">
                     <span className={`px-2 py-1 text-[9px] font-bold uppercase tracking-wider rounded-md ${
                       product.status === 'active' ? 'bg-green-100 text-green-600' : 'bg-slate-100 text-slate-500'
                     }`}>
-                      {product.status === 'active' ? 'Activ' : 'Ciornă'}
+                      {product.status === 'active' ? 'Active' : 'Draft'}
                     </span>
                     <span className={`text-xs font-bold mt-1 ${product.inventory > 10 ? 'text-slate-700' : product.inventory > 0 ? 'text-primary' : 'text-red-500'}`}>
-                      {product.inventory} în stoc
+                      {product.inventory} in stock
                     </span>
                   </div>
                   <button 
@@ -563,18 +610,18 @@ export default function ProductsPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/50">
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Produs</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Product</th>
                 <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Prim Plan Home</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Inventar</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Preț</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">Acțiuni</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Featured Home</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Inventory</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Price</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {products.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-slate-500 text-sm">Nu au fost găsite produse.</td>
+                  <td colSpan={6} className="px-6 py-12 text-center text-slate-500 text-sm">No products found.</td>
                 </tr>
               ) : (
                 products.map((product, i) => (
@@ -590,19 +637,19 @@ export default function ProductsPage() {
                         </div>
                         <div className="flex flex-col">
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-bold text-slate-900 group-hover:text-secondary transition-colors">{product.name}</span>
+                            <span className="text-sm font-bold text-slate-900 group-hover:text-[#5E1724] transition-colors">{product.name}</span>
                             {product.is_collection && (
                               <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-black uppercase tracking-wider border border-amber-200">
-                                Colecție
+                                Case
                               </span>
                             )}
                             {product.is_preorder && (
                               <span className="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 text-[9px] font-black uppercase tracking-wider border border-purple-200">
-                                Precomandă
+                                Pre-order
                               </span>
                             )}
                           </div>
-                          <span className="text-xs text-slate-500 mt-0.5">{product.variants > 0 ? `${product.variants} variante` : 'Produs simplu'}</span>
+                          <span className="text-xs text-slate-500 mt-0.5">{product.variants > 0 ? `${product.variants} variants` : 'Single bottle'}</span>
                         </div>
                       </div>
                     </td>
@@ -610,7 +657,7 @@ export default function ProductsPage() {
                       <span className={`px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full ${
                         product.status === 'active' ? 'bg-green-100 text-green-600' : 'bg-slate-100 text-slate-500'
                       }`}>
-                        {product.status === 'active' ? 'Activ' : 'Ciornă'}
+                        {product.status === 'active' ? 'Active' : 'Draft'}
                       </span>
                     </td>
                     <td className="px-6 py-4">
@@ -623,10 +670,10 @@ export default function ProductsPage() {
                               ? 'bg-amber-500 text-white shadow-amber-500/20 hover:bg-amber-600'
                               : 'bg-slate-100 text-slate-500 border border-slate-200 hover:bg-slate-200'
                           }`}
-                          title={product.featured_on_home ? "Apasă pentru a ascunde de pe Home" : "Apasă pentru a afișa pe Home"}
+                          title={product.featured_on_home ? "Click to hide from Home" : "Click to feature on Home"}
                         >
                           <Sparkles size={13} className={product.featured_on_home ? 'text-amber-100' : 'text-slate-400'} />
-                          {product.featured_on_home ? '✓ Pe Home' : '○ Ascuns'}
+                          {product.featured_on_home ? '✓ Featured' : '○ Hidden'}
                         </button>
                       ) : (
                         <span className="text-slate-300 text-xs">—</span>
@@ -634,7 +681,7 @@ export default function ProductsPage() {
                     </td>
                     <td className="px-6 py-4">
                       <span className={`text-sm font-bold ${product.inventory > 10 ? 'text-slate-700' : product.inventory > 0 ? 'text-primary' : 'text-red-500'}`}>
-                        {product.inventory} în stoc
+                        {product.inventory} in stock
                       </span>
                     </td>
                     <td className="px-6 py-4">
@@ -644,7 +691,7 @@ export default function ProductsPage() {
                       <button 
                         onClick={(e) => handleDeleteClick(e, product)}
                         className="p-2 inline-flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                        title="Șterge produs"
+                        title="Delete product"
                       >
                         <Trash2 size={16} />
                       </button>
@@ -663,7 +710,7 @@ export default function ProductsPage() {
           <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" onClick={() => setSelectedProduct(null)} />
           <div className="relative bg-white w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl animate-in fade-in zoom-in-95 duration-200 custom-scrollbar">
             <div className="p-5 md:p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-              <h2 className="text-lg md:text-xl font-black text-slate-900">Editare Produs</h2>
+              <h2 className="text-lg md:text-xl font-black text-slate-900">Edit Product</h2>
               <button onClick={() => setSelectedProduct(null)} className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-200/50 text-slate-500 hover:bg-slate-200 hover:text-slate-900 transition-colors">
                 <X size={16} />
               </button>
@@ -678,7 +725,7 @@ export default function ProductsPage() {
                      <ImageIcon className="text-slate-300 w-full h-full p-4 group-hover:opacity-50 transition-opacity" />
                    )}
                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-900 bg-white/90 px-2 py-1 rounded-md shadow-sm">Schimbă</span>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-900 bg-white/90 px-2 py-1 rounded-md shadow-sm">Change</span>
                    </div>
                    <input 
                      type="file" 
@@ -693,12 +740,12 @@ export default function ProductsPage() {
                 </label>
                 <div className="flex-1 w-full space-y-3">
                   <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Nume Produs</label>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Product Name</label>
                     <input 
                       type="text" 
                       value={selectedProduct.name} 
                       onChange={(e) => setSelectedProduct({...selectedProduct, name: e.target.value})}
-                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:border-[#4A5D23] shadow-sm" 
+                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:border-[#5E1724] shadow-sm" 
                     />
                   </div>
                   <p className="text-xs text-slate-500">ID: {selectedProduct.id}</p>
@@ -707,22 +754,22 @@ export default function ProductsPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className={`space-y-2 ${selectedProduct.variant_type === 'size' ? 'col-span-2' : ''}`}>
-                  <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Preț (RON)</label>
+                  <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Price (EUR)</label>
                   <input 
                     type="text" 
-                    value={selectedProduct.price.replace(' RON', '')} 
+                    value={selectedProduct.price.replace(' EUR', '')} 
                     onChange={(e) => setSelectedProduct({...selectedProduct, price: e.target.value})}
-                    className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-900 focus:outline-none focus:border-[#4A5D23] shadow-sm" 
+                    className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-900 focus:outline-none focus:border-[#5E1724] shadow-sm" 
                   />
                 </div>
                 {selectedProduct.variant_type !== 'size' && (
                   <div className="space-y-2">
-                    <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Inventar Total</label>
+                    <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Total Inventory</label>
                     <input 
                       type="number" 
                       value={selectedProduct.inventory} 
                       onChange={(e) => setSelectedProduct({...selectedProduct, inventory: parseInt(e.target.value) || 0})}
-                      className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-900 focus:outline-none focus:border-[#4A5D23] shadow-sm" 
+                      className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-900 focus:outline-none focus:border-[#5E1724] shadow-sm" 
                     />
                   </div>
                 )}
@@ -730,13 +777,13 @@ export default function ProductsPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Status Produs</label>
+                  <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Product Status</label>
                   <div className="relative w-full" ref={statusDropdownRef}>
                     <button 
                       onClick={() => setIsStatusDropdownOpen(!isStatusDropdownOpen)}
-                      className="w-full flex items-center justify-between bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 hover:border-[#4A5D23] transition-colors focus:outline-none focus:border-[#4A5D23] shadow-sm"
+                      className="w-full flex items-center justify-between bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 hover:border-[#5E1724] transition-colors focus:outline-none focus:border-[#5E1724] shadow-sm"
                     >
-                      {productStatusOptions.find(o => o.value === selectedProduct.status)?.label || 'Alege...'}
+                      {productStatusOptions.find(o => o.value === selectedProduct.status)?.label || 'Select...'}
                       <ChevronDown size={16} className={`transition-transform duration-200 ${isStatusDropdownOpen ? 'rotate-180' : ''}`} />
                     </button>
                     {isStatusDropdownOpen && (
@@ -745,10 +792,10 @@ export default function ProductsPage() {
                           <button
                             key={option.value}
                             onClick={() => { setSelectedProduct({...selectedProduct, status: option.value}); setIsStatusDropdownOpen(false); }}
-                            className="w-full text-left px-4 py-2 text-sm font-bold hover:bg-slate-50 flex items-center justify-between transition-colors text-slate-700 hover:text-secondary"
+                            className="w-full text-left px-4 py-2 text-sm font-bold hover:bg-slate-50 flex items-center justify-between transition-colors text-slate-700 hover:text-[#5E1724]"
                           >
                             {option.label}
-                            {selectedProduct.status === option.value && <Check size={14} className="text-secondary" />}
+                            {selectedProduct.status === option.value && <Check size={14} className="text-[#5E1724]" />}
                           </button>
                         ))}
                       </div>
@@ -756,13 +803,13 @@ export default function ProductsPage() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Tip Variante</label>
+                  <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Variant Type</label>
                   <div className="relative w-full" ref={variantTypeDropdownRef}>
                     <button 
                       onClick={() => setIsVariantTypeDropdownOpen(!isVariantTypeDropdownOpen)}
-                      className="w-full flex items-center justify-between bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 hover:border-[#4A5D23] transition-colors focus:outline-none focus:border-[#4A5D23] shadow-sm"
+                      className="w-full flex items-center justify-between bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 hover:border-[#5E1724] transition-colors focus:outline-none focus:border-[#5E1724] shadow-sm"
                     >
-                      {variantTypeOptions.find(o => o.value === (selectedProduct.variant_type || 'size'))?.label || 'Alege...'}
+                      {variantTypeOptions.find(o => o.value === (selectedProduct.variant_type || 'size'))?.label || 'Select...'}
                       <ChevronDown size={16} className={`transition-transform duration-200 ${isVariantTypeDropdownOpen ? 'rotate-180' : ''}`} />
                     </button>
                     {isVariantTypeDropdownOpen && (
@@ -771,10 +818,10 @@ export default function ProductsPage() {
                           <button
                             key={option.value}
                             onClick={() => { setSelectedProduct({...selectedProduct, variant_type: option.value}); setIsVariantTypeDropdownOpen(false); }}
-                            className="w-full text-left px-4 py-2 text-sm font-bold hover:bg-slate-50 flex items-center justify-between transition-colors text-slate-700 hover:text-secondary"
+                            className="w-full text-left px-4 py-2 text-sm font-bold hover:bg-slate-50 flex items-center justify-between transition-colors text-slate-700 hover:text-[#5E1724]"
                           >
                             {option.label}
-                            {(selectedProduct.variant_type || 'size') === option.value && <Check size={14} className="text-secondary" />}
+                            {(selectedProduct.variant_type || 'size') === option.value && <Check size={14} className="text-[#5E1724]" />}
                           </button>
                         ))}
                       </div>
@@ -783,15 +830,15 @@ export default function ProductsPage() {
                 </div>
               </div>
 
-              {/* 🧩 VARIANTS SECTION */}
+              {/* VARIANTS SECTION */}
               <div className="pt-6 border-t border-slate-100 space-y-4">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-[12px] font-black text-slate-900 uppercase tracking-wider">Variante Produs</h4>
+                  <h4 className="text-[12px] font-black text-slate-900 uppercase tracking-wider">Product Variants</h4>
                   <button 
                     onClick={() => setVariants([...variants, { id: Date.now().toString(), name: '', image: null, price: '', stock: '', status: 'in_stock' }])}
-                    className="text-[10px] font-bold uppercase tracking-wider text-secondary hover:text-[#3B4A1C] flex items-center gap-1 bg-secondary/10 px-3 py-1.5 rounded-lg transition-colors"
+                    className="text-[10px] font-bold uppercase tracking-wider text-[#5E1724] hover:text-[#3D0E17] flex items-center gap-1 bg-[#5E1724]/10 px-3 py-1.5 rounded-lg transition-colors"
                   >
-                    <Plus size={14} /> Adaugă Variantă
+                    <Plus size={14} /> Add Variant
                   </button>
                 </div>
                 
@@ -801,7 +848,7 @@ export default function ProductsPage() {
                   ))}
                   {variants.length === 0 && (
                     <div className="text-center py-6 border-2 border-dashed border-slate-100 rounded-xl">
-                      <p className="text-xs text-slate-400 font-bold">Acest produs nu are nicio variantă.</p>
+                      <p className="text-xs text-slate-400 font-bold">This product has no variants yet.</p>
                     </div>
                   )}
                 </div>
@@ -812,15 +859,19 @@ export default function ProductsPage() {
               <button 
                 onClick={handleSave} 
                 disabled={isSaving}
-                className="w-full h-12 bg-secondary text-black rounded-xl font-bold hover:bg-[#3B4A1C] transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
+                className="w-full h-12 bg-[#5E1724] text-black rounded-xl font-bold hover:bg-[#3D0E17] transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
               >
-                {isSaving ? 'Se salvează...' : <><Save size={18} /> Salvează Modificările</>}
+                {isSaving ? 'Saving...' : <><Save size={18} /> Save Changes</>}
               </button>
               <button 
-                onClick={() => setSelectedProduct(null)} 
+                onClick={() => {
+                  const target = selectedProduct;
+                  setSelectedProduct(null);
+                  setProductToDelete(target);
+                }} 
                 className="w-full h-12 bg-white border border-red-200 text-red-600 rounded-xl font-bold hover:bg-red-50 hover:border-red-300 transition-colors flex items-center justify-center gap-2 shadow-sm"
               >
-                <Trash2 size={18} /> Șterge Produsul
+                <Trash2 size={18} /> Delete Product
               </button>
             </div>
           </div>
@@ -835,9 +886,9 @@ export default function ProductsPage() {
             <div className="mx-auto w-12 h-12 bg-red-100 text-red-500 rounded-full flex items-center justify-center mb-4">
               <Trash2 size={24} />
             </div>
-            <h3 className="text-lg font-black text-slate-900 mb-2">Ștergi acest produs?</h3>
+            <h3 className="text-lg font-black text-slate-900 mb-2">Delete this product?</h3>
             <p className="text-sm text-slate-500 mb-6">
-              Ești sigur că vrei să ștergi produsul <strong className="text-slate-800">{productToDelete.name}</strong>? Această acțiune nu poate fi anulată.
+              Are you sure you want to delete <strong className="text-slate-800">{productToDelete.name}</strong>? This action cannot be undone.
             </p>
             <div className="flex items-center gap-3">
               <button 
@@ -845,14 +896,14 @@ export default function ProductsPage() {
                 disabled={isDeleting}
                 className="flex-1 px-4 py-2.5 bg-slate-100 text-slate-700 font-bold rounded-xl hover:bg-slate-200 transition-colors disabled:opacity-50"
               >
-                Anulează
+                Cancel
               </button>
               <button 
                 onClick={handleConfirmDelete}
                 disabled={isDeleting}
                 className="flex-1 px-4 py-2.5 bg-red-500 text-white font-bold rounded-xl hover:bg-red-600 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
               >
-                {isDeleting ? 'Se șterge...' : 'Da, Șterge'}
+                {isDeleting ? 'Deleting...' : 'Yes, Delete'}
               </button>
             </div>
           </div>
@@ -876,7 +927,7 @@ export default function ProductsPage() {
         />
       )}
 
-      {/* MODAL CREARE PRODUS / COLECȚIE */}
+      {/* CREATE PRODUCT / TASTING CASE MODAL */}
       {isCreateModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
           <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-slate-100 flex flex-col gap-6 transform transition-all animate-scale-in">
@@ -891,12 +942,12 @@ export default function ProductsPage() {
                 </div>
                 <div>
                   <h3 className="text-xl font-bold text-slate-800">
-                    {newProductForm.isCollection ? 'Creează Colecție / Pachet' : 'Creează Produs Nou'}
+                    {newProductForm.isCollection ? 'Create Tasting Case / Box' : 'Create New Wine'}
                   </h3>
                   <p className="text-xs text-slate-500 font-medium">
                     {newProductForm.isCollection 
-                      ? 'Pachet cadou cu selecție dinamică de sticle incluse' 
-                      : 'Ulei extravirgin de măsline individual'}
+                      ? 'Curated gift case with dynamic selection of included bottles' 
+                      : 'Individual cellar bottle listing'}
                   </p>
                 </div>
               </div>
@@ -917,8 +968,8 @@ export default function ProductsPage() {
                   onClick={() => setNewProductForm(f => ({
                     ...f,
                     isCollection: false,
-                    price: f.price === '249.00' || f.price === '219' ? '44.90' : f.price,
-                    originalPrice: f.originalPrice === '299.50' || f.originalPrice === '295' ? '59' : f.originalPrice
+                    price: f.price === '129.00' || f.price === '129' ? '29.00' : f.price,
+                    originalPrice: f.originalPrice === '149.00' || f.originalPrice === '149' ? '35.00' : f.originalPrice
                   }))}
                   className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
                     !newProductForm.isCollection
@@ -927,52 +978,52 @@ export default function ProductsPage() {
                   }`}
                 >
                   <Sparkles className="w-4 h-4" />
-                  Produs Individual
+                  Single Bottle
                 </button>
                 <button
                   type="button"
                   onClick={() => setNewProductForm(f => ({
                     ...f,
                     isCollection: true,
-                    price: f.price === '44.90' || f.price === '49' ? '249.00' : f.price,
-                    originalPrice: f.originalPrice === '59' ? '299.50' : f.originalPrice
+                    price: f.price === '29.00' || f.price === '29' ? '129.00' : f.price,
+                    originalPrice: f.originalPrice === '35.00' || f.originalPrice === '35' ? '149.00' : f.originalPrice
                   }))}
                   className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
                     newProductForm.isCollection
-                      ? 'bg-[#4A5D23] text-white shadow-sm'
+                      ? 'bg-[#5E1724] text-white shadow-sm'
                       : 'text-slate-500 hover:text-slate-700'
                   }`}
                 >
                   <Gift className="w-4 h-4" />
-                  Colecție / Pachet
+                  Tasting Case / Box
                 </button>
               </div>
 
               {/* Title / Name */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Titlu {newProductForm.isCollection ? 'Colecție' : 'Produs'} *
+                  {newProductForm.isCollection ? 'Case Title' : 'Wine Title'} *
                 </label>
                 <input
                   type="text"
                   value={newProductForm.name}
                   onChange={(e) => setNewProductForm(f => ({ ...f, name: e.target.value }))}
-                  placeholder={newProductForm.isCollection ? 'ex: Set Degustare 5 Arome Premium' : 'ex: Ulei Extravirgin de Măsline cu Oregano'}
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4A5D23]/30 focus:border-[#4A5D23]"
+                  placeholder={newProductForm.isCollection ? 'e.g. Grand Cru Discovery Box (6 bottles)' : 'e.g. Château Margaux Pavillon Rouge 2019'}
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5E1724]/30 focus:border-[#5E1724]"
                 />
               </div>
 
               {/* Producer / Brand */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Producător / Brand
+                  Estate / Producer
                 </label>
                 <input
                   type="text"
                   value={newProductForm.brand}
                   onChange={(e) => setNewProductForm(f => ({ ...f, brand: e.target.value }))}
-                  placeholder="ex: Aceites Peset"
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4A5D23]/30 focus:border-[#4A5D23]"
+                  placeholder="e.g. WeVino Selection"
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5E1724]/30 focus:border-[#5E1724]"
                 />
               </div>
 
@@ -980,24 +1031,24 @@ export default function ProductsPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Preț Vânzare (Lei) *
+                    Sale Price (EUR) *
                   </label>
                   <input
                     type="number"
                     value={newProductForm.price}
                     onChange={(e) => setNewProductForm(f => ({ ...f, price: e.target.value }))}
-                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4A5D23]/30 focus:border-[#4A5D23]"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5E1724]/30 focus:border-[#5E1724]"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Preț Tăiat (Lei)
+                    Compare-at Price (EUR)
                   </label>
                   <input
                     type="number"
                     value={newProductForm.originalPrice}
                     onChange={(e) => setNewProductForm(f => ({ ...f, originalPrice: e.target.value }))}
-                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4A5D23]/30 focus:border-[#4A5D23]"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5E1724]/30 focus:border-[#5E1724]"
                   />
                 </div>
               </div>
@@ -1009,8 +1060,8 @@ export default function ProductsPage() {
                     <Clock className="w-4 h-4" />
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-amber-950">Activează Precomandă</div>
-                    <div className="text-[11px] text-amber-800/80">Afișează eticheta PRECOMANDĂ pe site</div>
+                    <div className="text-xs font-bold text-amber-950">Enable Pre-order</div>
+                    <div className="text-[11px] text-amber-800/80">Displays the PRE-ORDER badge on the storefront</div>
                   </div>
                 </div>
                 <input
@@ -1019,23 +1070,23 @@ export default function ProductsPage() {
                   onChange={(e) => setNewProductForm(f => ({ 
                     ...f, 
                     isPreorder: e.target.checked,
-                    badge: e.target.checked && !f.badge ? 'PRECOMANDĂ' : f.badge
+                    badge: e.target.checked && !f.badge ? 'PRE-ORDER' : f.badge
                   }))}
-                  className="w-5 h-5 text-[#4A5D23] rounded-lg border-amber-300 focus:ring-[#4A5D23] cursor-pointer"
+                  className="w-5 h-5 text-[#5E1724] rounded-lg border-amber-300 focus:ring-[#5E1724] cursor-pointer"
                 />
               </div>
 
               {/* Badge */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Etichetă / Badge (opțional)
+                  Badge (optional)
                 </label>
                 <input
                   type="text"
                   value={newProductForm.badge}
                   onChange={(e) => setNewProductForm(f => ({ ...f, badge: e.target.value }))}
-                  placeholder={newProductForm.isPreorder ? 'PRECOMANDĂ' : newProductForm.isCollection ? 'SET CADOU' : 'BESTSELLER'}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4A5D23]/30 focus:border-[#4A5D23]"
+                  placeholder={newProductForm.isPreorder ? 'PRE-ORDER' : newProductForm.isCollection ? 'GIFT CASE' : 'BESTSELLER'}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5E1724]/30 focus:border-[#5E1724]"
                 />
               </div>
             </div>
@@ -1047,16 +1098,16 @@ export default function ProductsPage() {
                 disabled={isCreating}
                 className="flex-1 px-4 py-3 bg-slate-100 text-slate-700 font-bold rounded-xl hover:bg-slate-200 transition-colors disabled:opacity-50 text-sm"
               >
-                Anulează
+                Cancel
               </button>
               <button 
                 type="button"
                 onClick={handleCreateProduct}
                 disabled={isCreating || !newProductForm.name.trim()}
-                className="flex-1 px-4 py-3 bg-[#4A5D23] text-white font-bold rounded-xl hover:bg-[#3d4d1d] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 text-sm shadow-md"
+                className="flex-1 px-4 py-3 bg-[#5E1724] text-white font-bold rounded-xl hover:bg-[#3d4d1d] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 text-sm shadow-md"
               >
-                {isCreating ? 'Se creează...' : (
-                  newProductForm.isCollection ? 'Creează și Configurează' : 'Creează Produs'
+                {isCreating ? 'Creating...' : (
+                  newProductForm.isCollection ? 'Create & Configure' : 'Create Product'
                 )}
               </button>
             </div>

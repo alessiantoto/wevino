@@ -1,9 +1,10 @@
 "use client";
 
 import { ArrowRight, MapPin } from "lucide-react";
+import { useLocale } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { WEVINO_WINES, type WineRegion } from "@/lib/data/wines";
-import { useWeVinoStore } from "@/store/useWeVinoStore";
+import { WEVINO_WINES, type WineEntry, type WineRegion } from "@/lib/data/wines";
+import type { WeVinoLang } from "@/store/useWeVinoStore";
 
 const FEATURED_TERROIRS: {
   region: WineRegion;
@@ -79,8 +80,9 @@ const FEATURED_TERROIRS: {
   },
 ];
 
-export function TerroirRegionsGrid() {
-  const lang = useWeVinoStore((s) => s.lang);
+export function TerroirRegionsGrid({ wines }: { wines?: WineEntry[] }) {
+  const lang = useLocale() as WeVinoLang;
+  const sourceWines = wines && wines.length > 0 ? wines : WEVINO_WINES;
 
   const title =
     lang === "nl"
@@ -125,7 +127,7 @@ export function TerroirRegionsGrid() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {FEATURED_TERROIRS.map((t) => {
-            const winesInRegion = WEVINO_WINES.filter((w) => w.region === t.region);
+            const winesInRegion = sourceWines.filter((w) => w.region === t.region);
             const minPrice = Math.min(...winesInRegion.map((w) => w.priceInclVat));
             return (
               <Link

@@ -63,6 +63,46 @@ export async function generateMetadata({
   };
 }
 
-export default function HorecaLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+import { generateBreadcrumbSchema } from "@/lib/schema";
+import { SITE_URL } from "@/lib/site-config";
+
+export default async function HorecaLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  const copy = HORECA_META[locale] || HORECA_META.fr;
+  const url = buildLocaleUrl("/horeca", locale);
+  const homeUrl = locale === "fr" ? SITE_URL : `${SITE_URL}/${locale}`;
+
+  const schemas = [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "@id": url,
+      name: copy.title,
+      description: copy.description,
+      url,
+      inLanguage: locale,
+    },
+    generateBreadcrumbSchema([
+      { name: "WeVino", url: homeUrl },
+      { name: "HoReCa & B2B", url },
+    ]),
+  ];
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(schemas).replace(/</g, "\\u003c"),
+        }}
+      />
+      {children}
+    </>
+  );
 }

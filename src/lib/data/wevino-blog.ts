@@ -1,6 +1,8 @@
 import type { WeVinoLang } from "@/store/useWeVinoStore";
 import { wevinoBlogPostsA } from "./wevino-blog-a";
 import { WEVINO_BLOG_POSTS_B } from "./wevino-blog-b";
+import { WEVINO_BLOG_POSTS_C } from "./wevino-blog-c";
+import { WEVINO_BLOG_POSTS_D } from "./wevino-blog-d";
 import type { BlogCategoryKey, WeVinoBlogPost } from "./wevino-blog-types";
 
 export type { BlogCategoryKey, WeVinoBlogPost } from "./wevino-blog-types";
@@ -83,10 +85,14 @@ export const WEVINO_BLOG_CATEGORY_LIST: BlogCategoryMeta[] = [
 
 export const WEVINO_BLOG_A: WeVinoBlogPost[] = wevinoBlogPostsA;
 export const WEVINO_BLOG_B: WeVinoBlogPost[] = WEVINO_BLOG_POSTS_B;
+export const WEVINO_BLOG_C: WeVinoBlogPost[] = WEVINO_BLOG_POSTS_C;
+export const WEVINO_BLOG_D: WeVinoBlogPost[] = WEVINO_BLOG_POSTS_D;
 
 export const WEVINO_BLOG_POSTS: WeVinoBlogPost[] = [
   ...WEVINO_BLOG_A,
   ...WEVINO_BLOG_B,
+  ...WEVINO_BLOG_C,
+  ...WEVINO_BLOG_D,
 ].sort((a, b) => b.rawDate.localeCompare(a.rawDate));
 
 export const WEVINO_BLOG_SLUGS: string[] = WEVINO_BLOG_POSTS.map(

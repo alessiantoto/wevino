@@ -1,9 +1,17 @@
 import { NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase-admin';
+import crypto from 'crypto';
+import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabase-admin';
 import { sendReviewDiscountEmail } from '@/lib/resend-service';
 import { rateLimiters, getClientIp, checkRateLimit } from '@/lib/ratelimit';
+import { isValidSafeImageUrl } from '@/lib/security';
 
 export async function GET() {
+  if (!isSupabaseAdminConfigured) {
+    return NextResponse.json(
+      { reviews: [] },
+      { headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400' } }
+    );
+  }
   try {
     const status = 'approved'; // Force only approved reviews to be public
 
@@ -55,7 +63,7 @@ export async function POST(request: Request) {
 
     if (!allowed) {
       return NextResponse.json(
-        { error: 'Prea multe recenzii trimise. Vă rugăm să încercați mai târziu.', retryAfter },
+        { error: 'Too many reviews submitted. Please try again later.', retryAfter },
         { status: 429, headers: rlHeaders }
       );
     }
@@ -64,7 +72,7 @@ export async function POST(request: Request) {
     
     // 2. Validate required fields
     if (!body.name || !body.text || typeof body.rating !== 'number') {
-      return NextResponse.json({ error: 'Câmpurile obligatorii lipsesc.' }, { status: 400 });
+      return NextResponse.json({ error: 'Missing required fields.' }, { status: 400 });
     }
 
     const rating = Math.min(5, Math.max(1, Math.round(body.rating)));
@@ -73,9 +81,13 @@ export async function POST(request: Request) {
     const email = body.email ? String(body.email).trim().toLowerCase().slice(0, 150) : null;
     const { images, product_id, locale } = body;
 
+    const safeImages = Array.isArray(images)
+      ? images.filter((u: unknown) => isValidSafeImageUrl(u)).slice(0, 5)
+      : [];
+
     // Validate email format if provided
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return NextResponse.json({ error: 'Adresă de email invalidă.' }, { status: 400 });
+    if (email && !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)) {
+      return NextResponse.json({ error: 'Invalid email address.' }, { status: 400 });
     }
 
     // 3. Insert review as pending
@@ -87,9 +99,9 @@ export async function POST(request: Request) {
           email,
           comment: text,
           rating,
-          images: Array.isArray(images) ? images.slice(0, 5) : [],
+          images: safeImages,
           product_id: product_id || null,
-          locale: locale === 'en' ? 'en' : 'ro',
+          locale: ['fr', 'nl', 'en', 'de'].includes(String(locale || '').toLowerCase()) ? String(locale).toLowerCase() : 'fr',
           status: 'pending'
         }
       ])
@@ -103,30 +115,32 @@ export async function POST(request: Request) {
 
     // 4. Send discount email if email provided, with anti-abuse check
     if (email) {
-      // Check if user already got a review coupon in the last 7 days
+      // Check if review coupons were recently minted (anti-abuse spam guard)
       const { data: recentCoupon } = await supabaseAdmin
         .from('coupons')
         .select('id')
         .ilike('code', 'REVIEW10-%')
-        .gte('created_at', new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString())
-        .limit(1);
+        .gte('created_at', new Date(Date.now() - 10 * 60 * 1000).toISOString())
+        .limit(3);
 
       // Only generate coupon if not spamming
-      const uniqueCode = `REVIEW10-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
-      const couponValue = 10;
-      
-      await supabaseAdmin.from('coupons').insert({
-        code: uniqueCode,
-        type: 'percentage',
-        value: couponValue,
-        usage_limit: 1,
-        is_active: true,
-        used_count: 0
-      });
+      if (!recentCoupon || recentCoupon.length < 3) {
+        const uniqueCode = `REVIEW10-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+        const couponValue = 10;
+        
+        await supabaseAdmin.from('coupons').insert({
+          code: uniqueCode,
+          type: 'percentage',
+          value: couponValue,
+          usage_limit: 1,
+          is_active: true,
+          used_count: 0
+        });
 
-      sendReviewDiscountEmail(email, name || 'Zeule', (locale || 'ro') as 'ro' | 'en', uniqueCode, couponValue).catch(err => {
-        console.error("Error sending review discount email:", err);
-      });
+        sendReviewDiscountEmail(email, name || 'Client', String(locale || 'fr'), uniqueCode, couponValue).catch(err => {
+          console.error("Error sending review discount email:", err);
+        });
+      }
     }
 
     return NextResponse.json({ success: true, review: data });

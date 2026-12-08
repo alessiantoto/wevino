@@ -2,23 +2,23 @@
 
 import { createClient } from '@/utils/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
-import { revalidatePath, revalidateTag } from 'next/cache';
+import { revalidatePath, revalidateTag, updateTag } from 'next/cache';
 import { Product } from '@/lib/api';
 import { isAdminAuthorized } from './admin-auth';
 import { uploadBufferToR2, deleteFromR2 } from '@/lib/r2';
 
 export async function updateProductAdmin(product: Partial<Product> & { id: string }) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   // Format the product for the DB
   const updateData: any = {};
 
-  if (product.name !== undefined) updateData.name = typeof product.name === 'string' ? { ro: product.name, en: product.name } : product.name;
+  if (product.name !== undefined) updateData.name = typeof product.name === 'string' ? { fr: product.name, nl: product.name, en: product.name, de: product.name } : product.name;
   if (product.slug !== undefined) updateData.slug = product.slug;
   if (product.price !== undefined) updateData.price_numeric = product.price;
   if (product.originalPrice !== undefined) updateData.original_price_numeric = product.originalPrice;
-  if (product.description !== undefined) updateData.description = typeof product.description === 'string' ? { ro: product.description, en: product.description } : product.description;
+  if (product.description !== undefined) updateData.description = typeof product.description === 'string' ? { fr: product.description, nl: product.description, en: product.description, de: product.description } : product.description;
   if (product.image !== undefined) updateData.main_image = product.image;
   if (product.images !== undefined) {
     updateData.images = product.images;
@@ -107,16 +107,23 @@ export async function updateProductAdmin(product: Partial<Product> & { id: strin
 
   // Revalidate caching
   try {
-    revalidateTag('products', 'max');
+    updateTag('products');
   } catch (e) {
-    // Ignore if outside request context
+    revalidateTag('products', 'max');
   }
-  revalidatePath('/ro', 'page');
+  revalidatePath('/', 'layout');
+  revalidatePath('/fr', 'page');
+  revalidatePath('/nl', 'page');
   revalidatePath('/en', 'page');
+  revalidatePath('/de', 'page');
+  revalidatePath('/fr/product/[slug]', 'page');
+  revalidatePath('/nl/product/[slug]', 'page');
   revalidatePath('/en/product/[slug]', 'page');
-  revalidatePath('/ro/product/[slug]', 'page');
+  revalidatePath('/de/product/[slug]', 'page');
+  revalidatePath('/fr/shop', 'page');
+  revalidatePath('/nl/shop', 'page');
   revalidatePath('/en/shop', 'page');
-  revalidatePath('/ro/shop', 'page');
+  revalidatePath('/de/shop', 'page');
   revalidatePath('/admin/products');
   if (product.slug) {
     revalidatePath(`/admin/products/${product.slug}`);
@@ -127,22 +134,21 @@ export async function updateProductAdmin(product: Partial<Product> & { id: strin
 
 export async function uploadProductImage(formData: FormData) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const file = formData.get('file') as File;
   if (!file) {
     throw new Error('No file provided');
   }
 
-  const fileExt = file.name.split('.').pop() || 'webp';
-  const fileName = `${Math.random().toString(36).substring(2, 15)}_${Date.now()}.${fileExt}`;
-
-  const folderId = formData.get('folderId') as string || 'uncategorized';
+  const { validateImageUpload, sanitizeFolderSegment } = await import('@/lib/security');
+  const crypto = await import('crypto');
+  const { ext, contentType } = validateImageUpload(file);
+  const fileName = `${crypto.randomBytes(6).toString('hex')}_${Date.now()}.${ext}`;
+  const folderId = sanitizeFolderSegment(String(formData.get('folderId') || 'uncategorized'));
   const r2Key = `products/${folderId}/${fileName}`;
 
   const buffer = Buffer.from(await file.arrayBuffer());
-  const contentType = file.type || (fileExt === 'webp' ? 'image/webp' : 'image/png');
-
   const { publicUrl } = await uploadBufferToR2(r2Key, buffer, contentType);
 
   return {
@@ -154,11 +160,11 @@ export async function uploadProductImage(formData: FormData) {
 export async function deleteFilesFromStorage(urls: string[]) {
   try {
     const isAuthorized = await isAdminAuthorized();
-    if (!isAuthorized) throw new Error('Neautorizat');
+    if (!isAuthorized) throw new Error('Unauthorized');
 
     for (const url of urls) {
-      if (url.includes('media.primeratop.ro/')) {
-        const key = url.split('media.primeratop.ro/')[1]?.split('#')[0].split('?')[0];
+      if (url.includes('media.wevino.be/')) {
+        const key = url.split('media.wevino.be/')[1]?.split('#')[0].split('?')[0];
         if (key) await deleteFromR2(key);
       } else if (url.includes('/public/products/')) {
         let path = url.split('/public/products/')[1]?.split('#')[0].split('?')[0];
@@ -172,7 +178,7 @@ export async function deleteFilesFromStorage(urls: string[]) {
 
 export async function deleteProductAdmin(id: string, imageUrls?: string[]) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   // Fetch product first to ensure all images (gallery + variants) are deleted from R2
   const { data: product } = await supabaseAdmin
@@ -211,17 +217,30 @@ export async function deleteProductAdmin(id: string, imageUrls?: string[]) {
     await deleteFilesFromStorage(Array.from(allImagesToDelete));
   }
 
+  try {
+    updateTag('products');
+  } catch {
+    revalidateTag('products', 'max');
+  }
+  revalidatePath('/fr', 'page');
+  revalidatePath('/nl', 'page');
+  revalidatePath('/en', 'page');
+  revalidatePath('/de', 'page');
+  revalidatePath('/fr/shop', 'page');
+  revalidatePath('/nl/shop', 'page');
+  revalidatePath('/en/shop', 'page');
+  revalidatePath('/de/shop', 'page');
   revalidatePath('/admin/products');
   return { success: true };
 }
 
 export async function createProductAdmin(product: Partial<Product>) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const rawName = typeof product.name === 'string' 
     ? product.name 
-    : ((product.name as any)?.ro || (product.name as any)?.en || 'Produs Nou');
+    : ((product.name as any)?.fr || (product.name as any)?.en || (product.name as any)?.nl || 'New Product');
 
   const generatedSlug = (product.slug || rawName)
     .toLowerCase()
@@ -231,31 +250,31 @@ export async function createProductAdmin(product: Partial<Product>) {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)+/g, '');
 
-  const slug = generatedSlug || `produs-${Date.now().toString().slice(-6)}`;
+  const slug = generatedSlug || `product-${Date.now().toString().slice(-6)}`;
 
   const insertData: any = {
     slug,
-    name: typeof product.name === 'string' ? { ro: product.name, en: product.name } : (product.name || { ro: rawName, en: rawName }),
+    name: typeof product.name === 'string' ? { fr: product.name, nl: product.name, en: product.name, de: product.name } : (product.name || { fr: rawName, nl: rawName, en: rawName, de: rawName }),
     price_numeric: product.price ? Number(product.price) : 0,
     original_price_numeric: product.originalPrice ? Number(product.originalPrice) : null,
     description: typeof product.description === 'string' 
-      ? { ro: product.description, en: product.description } 
-      : (product.description || { ro: '', en: '' }),
-    main_image: product.image || '/images/placeholder.jpg',
-    images: product.images && product.images.length > 0 ? product.images : [product.image || '/images/placeholder.jpg'],
+      ? { fr: product.description, nl: product.description, en: product.description, de: product.description } 
+      : (product.description || { fr: '', nl: '', en: '', de: '' }),
+    main_image: product.image || '/images/wine/red-wine-cutout.png',
+    images: product.images && product.images.length > 0 ? product.images : [product.image || '/images/wine/red-wine-cutout.png'],
     stock_quantity: product.stock_quantity !== undefined ? Number(product.stock_quantity) : 10,
     weight: product.weight ? Number(product.weight) : 0.5,
     is_active: product.is_active !== undefined ? product.is_active : true,
-    badge: product.badge || (product.metadata?.is_preorder ? 'PRECOMANDĂ' : null),
-    brand: product.brand || 'Aceites Peset',
+    badge: product.badge || (product.metadata?.is_preorder ? 'PRE-ORDER' : null),
+    brand: product.brand || 'WeVino',
     advantages: product.advantages || null,
     usage_signs: product.usage_signs || null,
     metadata: {
       ...(product.metadata || {}),
-      producer: product.brand || 'Aceites Peset'
+      producer: product.brand || 'WeVino'
     },
     specs_summary: product.specs || {
-      producer: product.brand || 'Aceites Peset'
+      producer: product.brand || 'WeVino'
     },
   };
 
@@ -276,18 +295,23 @@ export async function createProductAdmin(product: Partial<Product>) {
     // Ignore outside request context
   }
 
-  revalidatePath('/ro', 'page');
+  revalidatePath('/', 'layout');
+  revalidatePath('/fr', 'page');
+  revalidatePath('/nl', 'page');
   revalidatePath('/en', 'page');
+  revalidatePath('/de', 'page');
   revalidatePath('/admin/products');
+  revalidatePath('/fr/shop', 'page');
+  revalidatePath('/nl/shop', 'page');
   revalidatePath('/en/shop', 'page');
-  revalidatePath('/ro/shop', 'page');
+  revalidatePath('/de/shop', 'page');
 
   return { success: true, data };
 }
 
 export async function toggleProductFeaturedOnHome(productId: string, featured: boolean) {
   const isAuthorized = await isAdminAuthorized();
-  if (!isAuthorized) throw new Error('Neautorizat');
+  if (!isAuthorized) throw new Error('Unauthorized');
 
   const { data: currentProduct, error: fetchErr } = await supabaseAdmin
     .from('products')
@@ -317,8 +341,10 @@ export async function toggleProductFeaturedOnHome(productId: string, featured: b
     // Ignore outside request context
   }
 
-  revalidatePath('/ro', 'page');
+  revalidatePath('/fr', 'page');
+  revalidatePath('/nl', 'page');
   revalidatePath('/en', 'page');
+  revalidatePath('/de', 'page');
   revalidatePath('/admin/products');
 
   return { success: true, featured, data };
