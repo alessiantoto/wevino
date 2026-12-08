@@ -21,6 +21,7 @@ import { computeCouponEffect, getProductPrice, getExclVatPrice } from "@/utils/p
 import { CouponInput } from "@/components/cart/CouponInput";
 import {
   WeVinoStripePaymentBox,
+  type StripeSubMethod,
   type WeVinoStripeBoxHandle,
 } from "@/components/checkout/WeVinoStripePaymentBox";
 import { WeVinoPaymentBadges } from "@/components/ui/WeVinoPaymentBadges";
@@ -434,6 +435,7 @@ export default function CheckoutPage() {
   const requestOwc = false;
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("sepa");
+  const [stripeSubMethod, setStripeSubMethod] = useState<StripeSubMethod>("bancontact");
   const [stripeAvailable, setStripeAvailable] = useState(false);
   const [stripeClientSecret, setStripeClientSecret] = useState<string | null>(null);
   const [stripePiId, setStripePiId] = useState<string | null>(null);
@@ -736,6 +738,14 @@ export default function CheckoutPage() {
       ? `Ihre Bestellung wiegt ${totalKg.toFixed(1)} kg (über dem 20-kg-DPD-Limit). Bitte nutzen Sie unser Kontaktformular für ein Angebot oder wählen Sie die kostenlose Abholung in Liedekerke.`
       : `Votre commande pèse ${totalKg.toFixed(1)} kg (au-delà de la limite DPD de 20 kg). Demandez un devis via notre formulaire de contact ou choisissez le retrait gratuit à Liedekerke.`;
 
+  useEffect(() => {
+    if (country === "NL") {
+      setStripeSubMethod((prev) => (prev === "bancontact" ? "ideal" : prev));
+    } else if (stripeSubMethod === "ideal") {
+      setStripeSubMethod("bancontact");
+    }
+  }, [country, stripeSubMethod]);
+
   const stripeItemsSig = items.map((it) => `${it.id}:${it.quantity}`).join(",");
   useEffect(() => {
     if (
@@ -770,6 +780,7 @@ export default function CheckoutPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             action: "init",
+            stripeSubMethod,
             paymentIntentId: stripePiIdRef.current,
             lang: activeLang,
             firstName: firstName.trim(),
@@ -848,6 +859,7 @@ export default function CheckoutPage() {
     isGift,
     giftMessage,
     requestOwc,
+    stripeSubMethod,
     notes,
   ]);
 
@@ -1557,6 +1569,7 @@ export default function CheckoutPage() {
       body: JSON.stringify({
         ...payload,
         action: "prepare",
+        stripeSubMethod,
         paymentIntentId: stripePiIdRef.current || stripePiId,
       }),
     });
@@ -3305,6 +3318,16 @@ export default function CheckoutPage() {
                         ref={stripeBoxRef}
                         clientSecret={stripeClientSecret}
                         locale={activeLang}
+                        country={country}
+                        activeSubMethod={stripeSubMethod}
+                        onSubMethodChange={(nextSub) => {
+                          if (nextSub === stripeSubMethod) return;
+                          stripePiIdRef.current = null;
+                          setStripePiId(null);
+                          setStripeClientSecret(null);
+                          setStripeInitLoading(true);
+                          setStripeSubMethod(nextSub);
+                        }}
                         loading={stripeInitLoading}
                         initError={stripeInitError}
                         acceptedTerms={acceptedTerms}

@@ -142,18 +142,22 @@ export async function POST(req: Request) {
         ? body.paymentIntentId.trim()
         : null;
 
-    const desiredPaymentMethods: string[] =
-      rawCountry === "NL"
-        ? ["ideal", "card"]
-        : rawCountry === "BE" || rawCountry === "LU"
-          ? ["bancontact", "card"]
-          : ["card"];
+    const rawSubMethod = typeof body.stripeSubMethod === "string" ? body.stripeSubMethod.trim() : "";
+    const stripeSubMethod: "bancontact" | "card" | "revolut_pay" | "ideal" | null =
+      rawSubMethod === "bancontact" ||
+      rawSubMethod === "card" ||
+      rawSubMethod === "revolut_pay" ||
+      rawSubMethod === "ideal"
+        ? rawSubMethod
+        : null;
 
     const createFreshPI = () =>
       stripe.paymentIntents.create({
         amount: amountCents,
         currency: "eur",
-        payment_method_types: desiredPaymentMethods,
+        ...(stripeSubMethod
+          ? { payment_method_types: [stripeSubMethod] }
+          : { automatic_payment_methods: { enabled: true } }),
         ...(email ? { receipt_email: email } : {}),
         description: `Commande WeVino — ${rawFirstName} ${rawLastName}`.trim(),
         metadata,
@@ -164,17 +168,18 @@ export async function POST(req: Request) {
     if (existingPiId) {
       try {
         const current = await stripe.paymentIntents.retrieve(existingPiId);
-        const matchesMethods =
-          !current.automatic_payment_methods?.enabled &&
-          Array.isArray(current.payment_method_types) &&
-          current.payment_method_types.length === desiredPaymentMethods.length &&
-          desiredPaymentMethods.every((pm) => current.payment_method_types.includes(pm));
+        const matchesSubMethod = stripeSubMethod
+          ? !current.automatic_payment_methods?.enabled &&
+            Array.isArray(current.payment_method_types) &&
+            current.payment_method_types.length === 1 &&
+            current.payment_method_types[0] === stripeSubMethod
+          : Boolean(current?.automatic_payment_methods?.enabled);
 
         if (
           current &&
           current.status !== "succeeded" &&
           current.status !== "canceled" &&
-          matchesMethods
+          matchesSubMethod
         ) {
           pi = await stripe.paymentIntents.update(existingPiId, {
             amount: amountCents,
