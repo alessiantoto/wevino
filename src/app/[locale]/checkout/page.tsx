@@ -429,9 +429,9 @@ export default function CheckoutPage() {
   const [postalCode, setPostalCode] = useState("");
   const [city, setCity] = useState("");
 
-  const [isGift, setIsGift] = useState(false);
-  const [giftMessage, setGiftMessage] = useState("");
-  const [requestOwc, setRequestOwc] = useState(false);
+  const isGift = false;
+  const giftMessage = "";
+  const requestOwc = false;
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("sepa");
   const [stripeAvailable, setStripeAvailable] = useState(false);
@@ -587,12 +587,6 @@ export default function CheckoutPage() {
     parcelFillPct,
     extraBottlesFit,
   } = calculateParcelSummary(items);
-
-  useEffect(() => {
-    if (totalBottles < 6 && requestOwc) {
-      setRequestOwc(false);
-    }
-  }, [totalBottles, requestOwc]);
 
   const vatRatePercent = businessConfig.vatRatePercent || 21;
   const vatDivisor = 1 + vatRatePercent / 100;
@@ -3065,56 +3059,6 @@ export default function CheckoutPage() {
                   </div>
                 )}
 
-                {/* Gift & Original Wooden Case (OWC) Packaging Options */}
-                <div className="border-t border-[#5E1724]/10 pt-5 space-y-3.5">
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#5E1724]">
-                    {t.giftSectionTitle}
-                  </p>
-                  <label className="group flex items-start gap-3 cursor-pointer select-none">
-                    <WeVinoCheckbox
-                      checked={isGift}
-                      onChange={(next) => setIsGift(next)}
-                    />
-                    <span className="text-sm text-[#190D10] font-medium flex items-start gap-2">
-                      <Gift className="w-4 h-4 text-[#5E1724] shrink-0 mt-0.5" />
-                      <span>{t.giftCheckbox}</span>
-                    </span>
-                  </label>
-
-                  {isGift && (
-                    <div className="pl-8 space-y-1.5">
-                      <label
-                        htmlFor="checkout-gift-message"
-                        className="block text-xs font-semibold text-[#5B4D50]"
-                      >
-                        {t.giftMessageLabel}
-                      </label>
-                      <textarea
-                        id="checkout-gift-message"
-                        rows={2}
-                        maxLength={300}
-                        placeholder={t.giftMessagePh}
-                        value={giftMessage}
-                        onChange={(e) => setGiftMessage(e.target.value)}
-                        className="w-full p-3 rounded-lg bg-[#FAF6F0] border border-[#5E1724]/20 text-base sm:text-sm text-[#190D10] placeholder:text-[#66585B] focus:outline-none focus:border-[#5E1724] resize-y"
-                      />
-                    </div>
-                  )}
-
-                  {totalBottles >= 6 && (
-                    <label className="group flex items-start gap-3 cursor-pointer select-none pt-1">
-                      <WeVinoCheckbox
-                        checked={requestOwc}
-                        onChange={(next) => setRequestOwc(next)}
-                      />
-                      <span className="text-sm text-[#3D3134] leading-snug flex items-start gap-2">
-                        <PackageCheck className="w-4 h-4 text-[#785719] shrink-0 mt-0.5" />
-                        <span>{t.owcCheckbox}</span>
-                      </span>
-                    </label>
-                  )}
-                </div>
-
                 {formError && (
                   <div
                     role="alert"
@@ -3212,26 +3156,6 @@ export default function CheckoutPage() {
                       </p>
                     )}
                   </div>
-
-                  {(isGift || (totalBottles >= 6 && requestOwc)) && (
-                    <div className="border-t border-[#5E1724]/10 pt-3 space-y-1 text-xs text-[#5E1724]">
-                      {isGift && (
-                        <p className="flex items-center gap-1.5 font-semibold">
-                          <Gift className="w-3.5 h-3.5 shrink-0" />
-                          <span>{t.giftBadge}</span>
-                        </p>
-                      )}
-                      {isGift && giftMessage.trim() && (
-                        <p className="text-[#3D3134] pl-5">“{giftMessage.trim()}”</p>
-                      )}
-                      {totalBottles >= 6 && requestOwc && (
-                        <p className="flex items-center gap-1.5 font-semibold">
-                          <PackageCheck className="w-3.5 h-3.5 shrink-0" />
-                          <span>{t.owcBadge}</span>
-                        </p>
-                      )}
-                    </div>
-                  )}
                 </div>
 
                 {/* Explicit Payment Method Selector (stable radio list first, details below) */}
