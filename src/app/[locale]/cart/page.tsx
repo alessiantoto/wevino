@@ -27,7 +27,11 @@ import { WineBottleVisual } from "@/components/product/WineBottleVisual";
 import { ProductCard } from "@/components/product/ProductCard";
 import { WEVINO_PRODUCTS, type WineColor } from "@/lib/data/wines";
 import { isRealWineImage } from "@/lib/data/wine-media";
-import { calculateDpdShipping, calculateParcelSummary } from "@/utils/shipping";
+import {
+  calculateDpdShipping,
+  calculateParcelSummary,
+  getCountryOption,
+} from "@/utils/shipping";
 import { WeVinoPaymentBadges } from "@/components/ui/WeVinoPaymentBadges";
 
 export default function CartPage() {
@@ -79,6 +83,10 @@ export default function CartPage() {
     Number((displaySubtotal - discountDisplay).toFixed(2))
   );
 
+  const selectedCountryOption = getCountryOption(
+    shippingCountry,
+    shippingConfig.shippingRatesEur
+  );
   const dpdResult = calculateDpdShipping({
     subtotalInclEur: netSubtotalIncl,
     receiveMethod: "delivery",
@@ -101,6 +109,14 @@ export default function CartPage() {
     vatMode === "incl"
       ? amountToFreeEur
       : Number((amountToFreeEur / vatDivisor).toFixed(2));
+  const dpdParcelDisplay =
+    vatMode === "incl"
+      ? dpdResult.parcelRateInclEur
+      : Number((dpdResult.parcelRateInclEur / vatDivisor).toFixed(2));
+  const dpdTotalDisplay =
+    vatMode === "incl"
+      ? dpdResult.shippingInclEur
+      : Number((dpdResult.shippingInclEur / vatDivisor).toFixed(2));
   const vatShortLabel =
     vatMode === "incl"
       ? lang === "nl"
@@ -117,10 +133,11 @@ export default function CartPage() {
       : lang === "de"
       ? "exkl. MwSt."
       : "HTVA";
+  const beRateEur = shippingConfig.shippingRatesEur?.BE ?? 12;
   const baseBeRateDisplay =
     vatMode === "incl"
-      ? shippingConfig.shippingRatesEur.BE
-      : Number((shippingConfig.shippingRatesEur.BE / vatDivisor).toFixed(2));
+      ? beRateEur
+      : Number((beRateEur / vatDivisor).toFixed(2));
 
   const upsellWines = useMemo(() => {
     const inCartIds = new Set(items.map((i) => i.id));
@@ -666,7 +683,43 @@ export default function CartPage() {
                       )}
                   </div>
 
-                  {freeThresholdActive ? (
+                  {couponEffect.freeShipping ? (
+                    <div className="rounded-lg bg-[#176B4A]/8 border border-[#176B4A]/20 px-3.5 py-2.5 flex items-start gap-2 text-xs font-semibold text-[#176B4A] leading-relaxed">
+                      <Check className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>
+                        {lang === "nl"
+                          ? "Gratis DPD-levering geactiveerd via kortingscode · of gratis afhaling in Liedekerke."
+                          : lang === "en"
+                          ? "Free DPD delivery unlocked via promo code · or free pickup in Liedekerke."
+                          : lang === "de"
+                          ? "Gratis DPD-Versand per Gutscheincode aktiv · oder kostenlose Abholung in Liedekerke."
+                          : "Livraison DPD offerte via code promo · ou retrait gratuit à Liedekerke."}
+                      </span>
+                    </div>
+                  ) : !dpdResult.freeShippingEligible ? (
+                    <div className="rounded-lg bg-[#FAF6F0] border border-[#5E1724]/15 px-3.5 py-2.5 space-y-1 text-xs text-[#3D3134] leading-relaxed">
+                      <p className="font-semibold text-[#190D10]">
+                        {lang === "nl"
+                          ? `DPD ${selectedCountryOption.label.nl}: ${formatRawPrice(dpdTotalDisplay)} (${parcelCount} ${parcelCount > 1 ? "pakketten" : "pakket"} × ${formatRawPrice(dpdParcelDisplay)} ${vatShortLabel})`
+                          : lang === "en"
+                          ? `DPD ${selectedCountryOption.label.en}: ${formatRawPrice(dpdTotalDisplay)} (${parcelCount} ${parcelCount > 1 ? "parcels" : "parcel"} × ${formatRawPrice(dpdParcelDisplay)} ${vatShortLabel})`
+                          : lang === "de"
+                          ? `DPD ${selectedCountryOption.label.de}: ${formatRawPrice(dpdTotalDisplay)} (${parcelCount} ${parcelCount > 1 ? "Pakete" : "Paket"} × ${formatRawPrice(dpdParcelDisplay)} ${vatShortLabel})`
+                          : `DPD ${selectedCountryOption.label.fr} : ${formatRawPrice(dpdTotalDisplay)} (${parcelCount} colis × ${formatRawPrice(dpdParcelDisplay)} ${vatShortLabel})`}
+                      </p>
+                      {freeThresholdActive && (
+                        <p className="text-[#66585B]">
+                          {lang === "nl"
+                            ? `Gratis verzending vanaf ${formatRawPrice(shippingConfig.freeShippingThresholdEur)} geldt voor BE, NL, LU, DE & FR (of gratis afhaling in Liedekerke).`
+                            : lang === "en"
+                            ? `Free shipping ≥ ${formatRawPrice(shippingConfig.freeShippingThresholdEur)} applies to BE, NL, LU, DE & FR (or free pickup in Liedekerke).`
+                            : lang === "de"
+                            ? `Gratisversand ab ${formatRawPrice(shippingConfig.freeShippingThresholdEur)} gilt für BE, NL, LU, DE & FR (oder kostenlose Abholung in Liedekerke).`
+                            : `Livraison offerte dès ${formatRawPrice(shippingConfig.freeShippingThresholdEur)} pour BE, NL, LU, DE & FR (ou retrait gratuit à Liedekerke).`}
+                        </p>
+                      )}
+                    </div>
+                  ) : freeThresholdActive ? (
                     qualifiesFreeShipping ? (
                       <div className="rounded-lg bg-[#176B4A]/8 border border-[#176B4A]/20 px-3.5 py-2.5 flex items-start gap-2 text-xs font-semibold text-[#176B4A] leading-relaxed">
                         <Check className="w-4 h-4 shrink-0 mt-0.5" />

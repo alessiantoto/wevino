@@ -20,6 +20,7 @@ import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
 import { WEVINO_COPY } from "@/lib/i18n-wevino";
 import { LocationLauncher } from "@/components/ui/LocationLauncher";
 import { WeVinoPaymentBadges } from "@/components/ui/WeVinoPaymentBadges";
+import { COUNTRY_OPTIONS } from "@/utils/shipping";
 
 const DEFAULT_WINE_COUNT = 94;
 
@@ -205,20 +206,27 @@ export function Footer({ wineCount }: { wineCount?: number }) {
         shippingConfig.freeShippingEnabled &&
           shippingConfig.freeShippingThresholdEur > 0
           ? lang === "nl"
-            ? `DPD ~48u · Gratis vanaf €${shippingConfig.freeShippingThresholdEur}`
+            ? `DPD 23 EU-landen · Gratis vanaf €${shippingConfig.freeShippingThresholdEur} (BE/NL/LU/DE/FR)`
             : lang === "en"
-              ? `DPD ~48h · Free over €${shippingConfig.freeShippingThresholdEur}`
+              ? `DPD 23 EU Countries · Free ≥ €${shippingConfig.freeShippingThresholdEur} (BE/NL/LU/DE/FR)`
               : lang === "de"
-                ? `DPD ~48 Std. · Gratis ab €${shippingConfig.freeShippingThresholdEur}`
-                : `DPD ~48h · Offert dès ${shippingConfig.freeShippingThresholdEur} €`
+                ? `DPD 23 EU-Länder · Gratis ab €${shippingConfig.freeShippingThresholdEur} (BE/NL/LU/DE/FR)`
+                : `DPD 23 pays UE · Offert dès ${shippingConfig.freeShippingThresholdEur} € (BE/NL/LU/DE/FR)`
           : lang === "nl"
-            ? "DPD Verzending (~48u)"
+            ? "DPD Verzending · 23 EU-landen"
             : lang === "en"
-              ? "DPD Insured (~48h)"
+              ? "DPD Insured · 23 EU Countries"
               : lang === "de"
-                ? "DPD-Versand (~48 Std.)"
-                : "Livraison DPD (~48h)",
-      desc: `BE €${shippingConfig.shippingRatesEur.BE} · NL/LU/DE €${shippingConfig.shippingRatesEur.NL} · FR €${shippingConfig.shippingRatesEur.FR} (≤20 kg)`,
+                ? "DPD-Versand · 23 EU-Länder"
+                : "Livraison DPD · 23 pays UE",
+      desc: (() => {
+        const euRates = COUNTRY_OPTIONS.filter((o) => !o.freeShippingEligible).map(
+          (o) => shippingConfig.shippingRatesEur[o.code] ?? o.rate
+        );
+        const euMin = Math.min(...euRates);
+        const euMax = Math.max(...euRates);
+        return `BE €${shippingConfig.shippingRatesEur.BE} · NL/LU/DE €${shippingConfig.shippingRatesEur.NL} · FR €${shippingConfig.shippingRatesEur.FR} · EU €${euMin}–€${euMax} (≤20 kg)`;
+      })(),
     },
     {
       icon: ShieldCheck,

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
 import { LocationLauncher } from "@/components/ui/LocationLauncher";
+import { COUNTRY_OPTIONS } from "@/utils/shipping";
 
 const WINE_COUNT = 94;
 
@@ -21,6 +22,12 @@ export default function AboutPage() {
   const lang = useLocale() as WeVinoLang;
   const threshold = shippingConfig.freeShippingThresholdEur;
   const freeShippingEnabled = shippingConfig.freeShippingEnabled && threshold > 0;
+  const rates = shippingConfig.shippingRatesEur;
+  const nonCoreRates = COUNTRY_OPTIONS.filter((o) => !o.freeShippingEligible).map(
+    (o) => rates[o.code] ?? o.rate
+  );
+  const euMin = Math.min(...nonCoreRates);
+  const euMax = Math.max(...nonCoreRates);
   const googleReviewsUrl = process.env.NEXT_PUBLIC_GOOGLE_REVIEWS_URL?.trim();
 
   const copy = {
@@ -55,11 +62,11 @@ export default function AboutPage() {
         {
           icon: Truck,
           title: freeShippingEnabled
-            ? `DPD ~48h · Offert dès ${threshold} €`
-            : "DPD assuré ~48h",
-          desc: `BE €${shippingConfig.shippingRatesEur.BE} · NL/LU/DE €${shippingConfig.shippingRatesEur.NL} · FR €${shippingConfig.shippingRatesEur.FR} (≤20 kg).`,
+            ? `DPD 23 pays UE · Offert dès ${threshold} €`
+            : "DPD Europe · 23 pays UE",
+          desc: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR}${freeShippingEnabled ? ` (offert ≥ €${threshold})` : ""} · UE €${euMin}–€${euMax} (≤20 kg). UK/CH/NO/FI/SE/îles sur devis.`,
           href: "/contact" as const,
-          linkLabel: "Nous contacter",
+          linkLabel: "Devis & contact",
         },
       ],
       reviewsCta: "Avis Google",
@@ -95,11 +102,11 @@ export default function AboutPage() {
         {
           icon: Truck,
           title: freeShippingEnabled
-            ? `DPD ~48u · Gratis vanaf €${threshold}`
-            : "Verzekerde DPD ~48u",
-          desc: `BE €${shippingConfig.shippingRatesEur.BE} · NL/LU/DE €${shippingConfig.shippingRatesEur.NL} · FR €${shippingConfig.shippingRatesEur.FR} (≤20 kg).`,
+            ? `DPD 23 EU-landen · Gratis vanaf €${threshold}`
+            : "DPD Europa · 23 EU-landen",
+          desc: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR}${freeShippingEnabled ? ` (gratis ≥ €${threshold})` : ""} · EU €${euMin}–€${euMax} (≤20 kg). VK/CH/NO/FI/SE/eilanden op offerte.`,
           href: "/contact" as const,
-          linkLabel: "Contacteer ons",
+          linkLabel: "Offerte & contact",
         },
       ],
       reviewsCta: "Google Reviews",
@@ -135,11 +142,11 @@ export default function AboutPage() {
         {
           icon: Truck,
           title: freeShippingEnabled
-            ? `DPD ~48h · Free over €${threshold}`
-            : "Insured DPD ~48h",
-          desc: `BE €${shippingConfig.shippingRatesEur.BE} · NL/LU/DE €${shippingConfig.shippingRatesEur.NL} · FR €${shippingConfig.shippingRatesEur.FR} (≤20 kg).`,
+            ? `DPD 23 EU Countries · Free ≥ €${threshold}`
+            : "DPD Europe · 23 EU Countries",
+          desc: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR}${freeShippingEnabled ? ` (free ≥ €${threshold})` : ""} · EU €${euMin}–€${euMax} (≤20 kg). UK/CH/NO/FI/SE/islands on quote.`,
           href: "/contact" as const,
-          linkLabel: "Contact us",
+          linkLabel: "Quote & contact",
         },
       ],
       reviewsCta: "Google Reviews",
@@ -175,11 +182,11 @@ export default function AboutPage() {
         {
           icon: Truck,
           title: freeShippingEnabled
-            ? `DPD ~48h · Gratis ab €${threshold}`
-            : "Versicherter DPD ~48h",
-          desc: `BE €${shippingConfig.shippingRatesEur.BE} · NL/LU/DE €${shippingConfig.shippingRatesEur.NL} · FR €${shippingConfig.shippingRatesEur.FR} (≤20 kg).`,
+            ? `DPD 23 EU-Länder · Gratis ab €${threshold}`
+            : "DPD Europa · 23 EU-Länder",
+          desc: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR}${freeShippingEnabled ? ` (gratis ≥ €${threshold})` : ""} · EU €${euMin}–€${euMax} (≤20 kg). UK/CH/NO/FI/SE/Inseln auf Anfrage.`,
           href: "/contact" as const,
-          linkLabel: "Kontakt",
+          linkLabel: "Angebot & Kontakt",
         },
       ],
       reviewsCta: "Google-Bewertungen",

@@ -122,7 +122,7 @@ export const WEVINO_COPY: Record<
       ctaCatalog: "Explorer la Cave",
       ctaWhatsApp: "Contacter la cave",
       kpi1: `${WINE_COUNT} Cuvées en Stock Réel`,
-      kpi2: "Expédition DPD 48h · BE/NL/FR",
+      kpi2: "Expédition DPD · 23 pays UE",
       kpi3: "0% Frais Cachés · Prix Directs",
     },
     catalog: {
@@ -220,7 +220,7 @@ export const WEVINO_COPY: Record<
       ctaCatalog: "Bekijk de Wijnkelder",
       ctaWhatsApp: "Contacteer de kelder",
       kpi1: `${WINE_COUNT} Wijnen Direct op Voorraad`,
-      kpi2: "DPD Levering ~2 dagen · BE/NL/FR",
+      kpi2: "DPD Levering · 23 EU-landen",
       kpi3: "Scherpe Prijzen Zonder Winkelkosten",
     },
     catalog: {
@@ -318,7 +318,7 @@ export const WEVINO_COPY: Record<
       ctaCatalog: "Explore the Cellar",
       ctaWhatsApp: "Contact the cellar",
       kpi1: `${WINE_COUNT} Wines in Real Stock`,
-      kpi2: "DPD 48h Shipping · BE/NL/FR",
+      kpi2: "DPD Shipping · 23 EU Countries",
       kpi3: "Excl. & Incl. 21% VAT Clarity",
     },
     colors: {
@@ -416,7 +416,7 @@ export const WEVINO_COPY: Record<
       ctaCatalog: "Weinkeller entdecken",
       ctaWhatsApp: "Weinkeller kontaktieren",
       kpi1: `${WINE_COUNT} Weine im Echtbestand`,
-      kpi2: "DPD-Versand 48 Std. · BE/NL/DE/FR",
+      kpi2: "DPD-Versand · 23 EU-Länder",
       kpi3: "0% Versteckte Gebühren · Direktpreise",
     },
     catalog: {

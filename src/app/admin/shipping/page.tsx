@@ -16,8 +16,12 @@ import {
   getShippingConfig,
   saveShippingConfig,
   type ShippingPlatformConfig,
-  type WeVinoCountryCode,
 } from '@/app/actions/shipping';
+import {
+  COUNTRY_OPTIONS,
+  DEFAULT_DPD_RATES_EUR,
+  type ShippingZone,
+} from '@/utils/shipping';
 import { formatFreeShippingAnnouncement } from '@/components/layout/AnnouncementBar';
 import toast from 'react-hot-toast';
 
@@ -27,13 +31,7 @@ const DEFAULT_CONFIG: ShippingPlatformConfig = {
   free_shipping_intl_eur: 250,
   free_shipping_enabled: true,
   free_shipping_threshold_eur: 250,
-  shipping_rates_eur: {
-    BE: 12,
-    NL: 18,
-    LU: 18,
-    DE: 18,
-    FR: 25,
-  },
+  shipping_rates_eur: { ...DEFAULT_DPD_RATES_EUR },
   announcement_show_free_shipping: true,
   announcement_custom_text: {
     fr: '',
@@ -43,12 +41,12 @@ const DEFAULT_CONFIG: ShippingPlatformConfig = {
   },
 };
 
-const WEVINO_COUNTRIES: { code: WeVinoCountryCode; name: string }[] = [
-  { code: 'BE', name: 'Belgium' },
-  { code: 'NL', name: 'Netherlands' },
-  { code: 'LU', name: 'Luxembourg' },
-  { code: 'DE', name: 'Germany' },
-  { code: 'FR', name: 'France' },
+const ADMIN_SHIPPING_ZONES: { id: ShippingZone; title: string; subtitle: string }[] = [
+  { id: 'core', title: 'Core Zone', subtitle: 'Free shipping eligible above threshold' },
+  { id: 'west_north_central', title: 'West & Central EU', subtitle: 'AT · DK · IT · PL' },
+  { id: 'central', title: 'Central EU', subtitle: 'CZ · SK · HU · SI' },
+  { id: 'iberian_adriatic_ireland', title: 'Iberia, Adriatic & IE', subtitle: 'ES · PT · HR · IE' },
+  { id: 'southeast_baltic', title: 'South-East & Baltics', subtitle: 'RO · BG · EE · LV · LT · GR' },
 ];
 
 const QUICK_THRESHOLDS = [150, 200, 250, 300, 350];
@@ -162,7 +160,7 @@ export default function ShippingPage() {
                 Free Shipping Threshold
               </h2>
               <p className="text-xs text-slate-500 mt-1">
-                Automatically applied in Cart (`/cart`) and Checkout (`/checkout`) when the VAT-inclusive subtotal reaches the threshold.
+                Automatically applied in Cart (`/cart`) and Checkout (`/checkout`) for Core Zone countries (BE, NL, LU, DE, FR) when the VAT-inclusive subtotal reaches the threshold.
               </p>
             </div>
             <label className="inline-flex items-center gap-2 cursor-pointer select-none shrink-0">
@@ -223,45 +221,82 @@ export default function ShippingPage() {
             </div>
           </div>
 
-          <div className="pt-5 border-t border-slate-100 space-y-4">
-            <div>
-              <h3 className="text-sm font-black text-slate-900">
-                Standard DPD Rates (EUR / parcel ≤ 20 kg)
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Cellar pickup in Liedekerke is always €0.
-              </p>
+          <div className="pt-5 border-t border-slate-100 space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-black text-slate-900">
+                  Standard DPD Rates — 23 EU Countries (EUR / parcel ≤ 20 kg)
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Cellar pickup in Liedekerke is always €0.
+                </p>
+              </div>
+              <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#5E1724]/10 text-[#5E1724] shrink-0">
+                23 EU
+              </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {WEVINO_COUNTRIES.map((country) => (
-                <div key={country.code} className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-700">
-                    {country.code} · {country.name}
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">
-                      €
-                    </span>
-                    <input
-                      type="number"
-                      min={0}
-                      step={1}
-                      value={config.shipping_rates_eur[country.code]}
-                      onChange={(e) =>
-                        setConfig({
-                          ...config,
-                          shipping_rates_eur: {
-                            ...config.shipping_rates_eur,
-                            [country.code]: Math.max(0, Number(e.target.value) || 0),
-                          },
-                        })
-                      }
-                      className="w-full bg-slate-50 border border-slate-200 text-slate-900 font-mono text-sm font-bold rounded-xl p-2.5 pl-7 focus:outline-none focus:border-[#5E1724]"
-                    />
+            <div className="space-y-5">
+              {ADMIN_SHIPPING_ZONES.map((zone) => {
+                const countries = COUNTRY_OPTIONS.filter((c) => c.zone === zone.id);
+                if (countries.length === 0) return null;
+                return (
+                  <div
+                    key={zone.id}
+                    className="rounded-2xl bg-slate-50/70 border border-slate-200/70 p-4 space-y-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="text-xs font-black uppercase tracking-wider text-slate-800">
+                          {zone.title}
+                        </h4>
+                        <p className="text-[11px] text-slate-500">{zone.subtitle}</p>
+                      </div>
+                      {zone.id === 'core' && config.free_shipping_enabled && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          Free ≥ €{config.free_shipping_threshold_eur}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      {countries.map((country) => (
+                        <div key={country.code} className="space-y-1">
+                          <label className="flex items-center justify-between gap-1 text-xs font-bold text-slate-700">
+                            <span className="truncate">
+                              {country.code} · {country.label.en}
+                            </span>
+                            <span className="text-[10px] font-mono font-medium text-slate-400 shrink-0">
+                              {country.minDays}–{country.maxDays}d
+                            </span>
+                          </label>
+                          <div className="relative">
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">
+                              €
+                            </span>
+                            <input
+                              type="number"
+                              min={0}
+                              step={1}
+                              value={config.shipping_rates_eur?.[country.code] ?? country.rate}
+                              onChange={(e) =>
+                                setConfig({
+                                  ...config,
+                                  shipping_rates_eur: {
+                                    ...config.shipping_rates_eur,
+                                    [country.code]: Math.max(0, Number(e.target.value) || 0),
+                                  },
+                                })
+                              }
+                              className="w-full bg-white border border-slate-200 text-slate-900 font-mono text-sm font-bold rounded-xl p-2.5 pl-7 focus:outline-none focus:border-[#5E1724]"
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
@@ -378,11 +413,11 @@ export default function ShippingPage() {
           </div>
           <div>
             <p className="text-sm font-black text-slate-900">Liedekerke Cellar Pickup (Free)</p>
-            <p className="text-xs text-slate-500">Always free on appointment at Liedekerke (Belgium), alongside insulated DPD ~48h EU delivery.</p>
+            <p className="text-xs text-slate-500">Always free on appointment at Liedekerke (Belgium), alongside insulated DPD Europe delivery (23 EU countries).</p>
           </div>
         </div>
         <span className="text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 w-fit shrink-0">
-          BE · NL · LU · DE · FR
+          23 Pays UE · DPD Europe
         </span>
       </div>
     </div>

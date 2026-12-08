@@ -5,6 +5,7 @@ import { Plus, Mail, ArrowRight } from "lucide-react";
 import { Link } from "@/i18n/routing";
 import { useLocale } from "next-intl";
 import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
+import { COUNTRY_OPTIONS } from "@/utils/shipping";
 
 interface FaqItem {
   q: string;
@@ -16,6 +17,13 @@ export function WeVinoFaq() {
   const lang = useLocale() as WeVinoLang;
   const shippingConfig = useWeVinoStore((s) => s.shippingConfig);
   const rates = shippingConfig.shippingRatesEur;
+  const threshold = shippingConfig.freeShippingThresholdEur;
+  const freeEnabled = shippingConfig.freeShippingEnabled && threshold > 0;
+  const nonCoreRates = COUNTRY_OPTIONS.filter((o) => !o.freeShippingEligible).map(
+    (o) => rates[o.code] ?? o.rate
+  );
+  const euMin = Math.min(...nonCoreRates);
+  const euMax = Math.max(...nonCoreRates);
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   const faqsByLang: Record<WeVinoLang, FaqItem[]> = {
@@ -27,7 +35,8 @@ export function WeVinoFaq() {
       },
       {
         q: "Quels sont les tarifs DPD et comment fonctionne la limite de 20 kg ?",
-        a: `Les tarifs forfaitaires s'appliquent par colis assuré jusqu'à 20 kg (environ 12 à 15 bouteilles) : Belgique €${rates.BE}, Pays-Bas €${rates.NL}, Luxembourg €${rates.LU}, Allemagne €${rates.DE}, France €${rates.FR} TVAC. En cas de casse constatée à la réception, transmettez-nous une photo sous 48h pour remplacement ou remboursement immédiat.`,
+        a: `Nous expédions depuis la Belgique par colis assuré jusqu'à 20 kg (env. 12–15 bouteilles) dans 23 pays de l'UE : Belgique €${rates.BE}, Pays-Bas €${rates.NL}, Luxembourg €${rates.LU}, Allemagne €${rates.DE}, France €${rates.FR} TVAC${freeEnabled ? ` (offert dès €${threshold} pour BE/NL/LU/DE/FR)` : ""}, et Europe continentale €${euMin}–€${euMax} (AT, DK, IT, PL €${rates.AT} ; CZ, SK, HU, SI €${rates.CZ} ; ES, PT, HR €${rates.ES} ; IE €${rates.IE} ; RO, BG, EE, LV, LT, GR €${rates.RO}). Royaume-Uni, Suisse, Norvège, Finlande, Suède et îles sur devis via notre formulaire de contact. En cas de casse, envoyez une photo sous 48h pour remplacement ou remboursement.`,
+        link: { label: "Demander un devis hors zone", href: "/contact?subject=shipping_quote" },
       },
       {
         q: "Puis-je retirer ma commande gratuitement à Liedekerke ?",
@@ -51,7 +60,8 @@ export function WeVinoFaq() {
       },
       {
         q: "Wat zijn de DPD-tarieven en hoe werkt de limiet van 20 kg?",
-        a: `De vaste tarieven gelden per verzekerd pakket tot 20 kg (ca. 12–15 flessen): België €${rates.BE}, Nederland €${rates.NL}, Luxemburg €${rates.LU}, Duitsland €${rates.DE}, Frankrijk €${rates.FR} incl. 21% BTW. Bij transportschade bezorgt u ons binnen 48u een foto voor snelle vervanging of terugbetaling.`,
+        a: `Wij verzenden vanuit België per verzekerd pakket tot 20 kg (ca. 12–15 flessen) naar 23 EU-landen: België €${rates.BE}, Nederland €${rates.NL}, Luxemburg €${rates.LU}, Duitsland €${rates.DE}, Frankrijk €${rates.FR} incl. 21% btw${freeEnabled ? ` (gratis vanaf €${threshold} voor BE/NL/LU/DE/FR)` : ""}, en overige EU-landen €${euMin}–€${euMax} (AT, DK, IT, PL €${rates.AT}; CZ, SK, HU, SI €${rates.CZ}; ES, PT, HR €${rates.ES}; IE €${rates.IE}; RO, BG, EE, LV, LT, GR €${rates.RO}). VK, Zwitserland, Noorwegen, Finland, Zweden en eilanden op offerte via ons contactformulier. Bij transportschade bezorgt u binnen 48u een foto voor snelle vervanging of terugbetaling.`,
+        link: { label: "Offerte buiten EU-zone aanvragen", href: "/contact?subject=shipping_quote" },
       },
       {
         q: "Kan ik mijn wijn gratis afhalen in Liedekerke?",
@@ -75,7 +85,8 @@ export function WeVinoFaq() {
       },
       {
         q: "What are the DPD rates and how does the 20 kg parcel limit work?",
-        a: `Flat insured rates apply per parcel up to 20 kg (approx. 12–15 bottles): Belgium €${rates.BE}, Netherlands €${rates.NL}, Luxembourg €${rates.LU}, Germany €${rates.DE}, France €${rates.FR} incl. 21% VAT. In case of transit damage, send photos within 48h for prompt replacement or refund.`,
+        a: `Flat insured rates apply from Belgium per parcel up to 20 kg (approx. 12–15 bottles) across 23 EU countries: Belgium €${rates.BE}, Netherlands €${rates.NL}, Luxembourg €${rates.LU}, Germany €${rates.DE}, France €${rates.FR} incl. 21% VAT${freeEnabled ? ` (free over €${threshold} for BE/NL/LU/DE/FR)` : ""}, and continental EU €${euMin}–€${euMax} (AT, DK, IT, PL €${rates.AT}; CZ, SK, HU, SI €${rates.CZ}; ES, PT, HR €${rates.ES}; IE €${rates.IE}; RO, BG, EE, LV, LT, GR €${rates.RO}). UK, Switzerland, Norway, Finland, Sweden & islands on quote via our contact page. In case of transit damage, send photos within 48h for prompt replacement or refund.`,
+        link: { label: "Request an international quote", href: "/contact?subject=shipping_quote" },
       },
       {
         q: "Is free pickup in Liedekerke available?",
@@ -99,7 +110,8 @@ export function WeVinoFaq() {
       },
       {
         q: "Wie hoch sind die DPD-Tarife und wie funktioniert das 20-kg-Limit?",
-        a: `Die Pauschalen gelten pro versichertem Paket bis 20 kg (ca. 12–15 Flaschen): Belgien €${rates.BE}, Niederlande €${rates.NL}, Luxemburg €${rates.LU}, Deutschland €${rates.DE}, Frankreich €${rates.FR} inkl. 21% MwSt. Bei Bruch genügt ein Foto binnen 48 Stunden für schnellen Ersatz oder Erstattung.`,
+        a: `Wir versenden ab Belgien versichert bis 20 kg (ca. 12–15 Flaschen) in 23 EU-Länder: Belgien €${rates.BE}, Niederlande €${rates.NL}, Luxemburg €${rates.LU}, Deutschland €${rates.DE}, Frankreich €${rates.FR} inkl. 21% MwSt.${freeEnabled ? ` (gratis ab €${threshold} für BE/NL/LU/DE/FR)` : ""} sowie übrige EU €${euMin}–€${euMax} (AT, DK, IT, PL €${rates.AT}; CZ, SK, HU, SI €${rates.CZ}; ES, PT, HR €${rates.ES}; IE €${rates.IE}; RO, BG, EE, LV, LT, GR €${rates.RO}). UK, Schweiz, Norwegen, Finnland, Schweden & Inseln auf Anfrage über unser Kontaktformular. Bei Bruch genügt ein Foto binnen 48 Std. für Ersatz oder Erstattung.`,
+        link: { label: "Versandangebot anfordern", href: "/contact?subject=shipping_quote" },
       },
       {
         q: "Kann ich meine Bestellung kostenlos in Liedekerke abholen?",

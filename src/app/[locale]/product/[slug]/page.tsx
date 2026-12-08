@@ -14,6 +14,7 @@ import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { getShippingConfig } from "@/app/actions/shipping";
+import { COUNTRY_OPTIONS, DEFAULT_DPD_RATES_EUR } from "@/utils/shipping";
 import { REGION_SLUG_MAP } from "@/lib/data/regions";
 import type { WineRegion } from "@/lib/data/wines";
 
@@ -287,13 +288,36 @@ export default async function ProductPage({
     ? productImageRaw
     : `${BASE_URL}${productImageRaw.startsWith("/") ? "" : "/"}${productImageRaw}`;
 
-  const rates = shippingCfg?.shipping_rates_eur || {
-    BE: 12,
-    NL: 18,
-    LU: 18,
-    DE: 18,
-    FR: 25,
+  const rates: Record<string, number> = {
+    ...DEFAULT_DPD_RATES_EUR,
+    ...(shippingCfg?.shipping_rates_eur || {}),
   };
+
+  const shippingDestinationsByRate = new Map<number, string[]>();
+  for (const opt of COUNTRY_OPTIONS) {
+    const rate = Number(rates[opt.code] ?? opt.rate);
+    const existing = shippingDestinationsByRate.get(rate);
+    if (existing) {
+      existing.push(opt.code);
+    } else {
+      shippingDestinationsByRate.set(rate, [opt.code]);
+    }
+  }
+
+  const dpdShippingDetails = Array.from(shippingDestinationsByRate.entries()).map(
+    ([rate, codes]) => ({
+      "@type": "OfferShippingDetails",
+      shippingRate: {
+        "@type": "MonetaryAmount",
+        value: rate.toFixed(2),
+        currency: "EUR",
+      },
+      shippingDestination: {
+        "@type": "DefinedRegion",
+        addressCountry: codes.length === 1 ? codes[0] : codes,
+      },
+    })
+  );
 
   const regionSlug = REGION_SLUG_MAP[region as WineRegion];
   const regionUrl = regionSlug
@@ -343,48 +367,13 @@ export default async function ProductPage({
       },
       hasMerchantReturnPolicy: {
         "@type": "MerchantReturnPolicy",
-        applicableCountry: ["BE", "NL", "LU", "DE", "FR"],
+        applicableCountry: COUNTRY_OPTIONS.map((opt) => opt.code),
         returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
         merchantReturnDays: 14,
         returnMethod: "https://schema.org/ReturnByMail",
       },
       shippingDetails: [
-        {
-          "@type": "OfferShippingDetails",
-          shippingRate: {
-            "@type": "MonetaryAmount",
-            value: Number(rates.BE ?? 12).toFixed(2),
-            currency: "EUR",
-          },
-          shippingDestination: {
-            "@type": "DefinedRegion",
-            addressCountry: "BE",
-          },
-        },
-        {
-          "@type": "OfferShippingDetails",
-          shippingRate: {
-            "@type": "MonetaryAmount",
-            value: Number(rates.NL ?? 18).toFixed(2),
-            currency: "EUR",
-          },
-          shippingDestination: {
-            "@type": "DefinedRegion",
-            addressCountry: ["NL", "LU", "DE"],
-          },
-        },
-        {
-          "@type": "OfferShippingDetails",
-          shippingRate: {
-            "@type": "MonetaryAmount",
-            value: Number(rates.FR ?? 25).toFixed(2),
-            currency: "EUR",
-          },
-          shippingDestination: {
-            "@type": "DefinedRegion",
-            addressCountry: "FR",
-          },
-        },
+        ...dpdShippingDetails,
         {
           "@type": "OfferShippingDetails",
           shippingLabel: pickupShippingLabel,

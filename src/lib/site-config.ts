@@ -18,10 +18,4 @@ export const SITE_ADDRESS = {
   countryCode: "BE",
 } as const;
 
-export const DPD_SHIPPING_RATES_EUR = {
-  BE: 12,
-  NL: 18,
-  LU: 18,
-  DE: 18,
-  FR: 25,
-} as const;
+export { DEFAULT_DPD_RATES_EUR as DPD_SHIPPING_RATES_EUR } from "@/utils/shipping";

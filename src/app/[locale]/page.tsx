@@ -21,24 +21,27 @@ import {
   summarizeWeVinoBlogPosts,
 } from "@/lib/wevino-catalog";
 import { getShippingConfig } from "@/app/actions/shipping";
+import { COUNTRY_OPTIONS, DEFAULT_DPD_RATES_EUR } from "@/utils/shipping";
 
-function buildHomeFaqsByLocale(rates: {
-  BE: number;
-  NL: number;
-  LU: number;
-  DE: number;
-  FR: number;
-}): Record<string, Array<{ question: string; answer: string }>> {
+function buildHomeFaqsByLocale(
+  rates: Record<string, number>
+): Record<string, Array<{ question: string; answer: string }>> {
+  const nonCoreRates = COUNTRY_OPTIONS.filter((o) => !o.freeShippingEligible).map(
+    (o) => Number(rates[o.code] ?? o.rate)
+  );
+  const euMin = Math.min(...nonCoreRates);
+  const euMax = Math.max(...nonCoreRates);
+
   return {
     fr: [
       {
         question: "Comment passer commande sur WeVino ?",
         answer:
-          "Ajoutez vos bouteilles à votre panier puis finalisez votre commande en 3 étapes simples (livraison DPD ou retrait gratuit à Liedekerke), ou contactez l'équipe WeVino via notre formulaire de contact pour un conseil personnalisé.",
+          "Ajoutez vos bouteilles à votre panier puis finalisez votre commande en 3 étapes simples (livraison DPD dans 23 pays de l'UE ou retrait gratuit à Liedekerke), ou contactez l'équipe WeVino via notre formulaire de contact pour un conseil personnalisé.",
       },
       {
         question: "Quels sont les délais et tarifs de livraison DPD ?",
-        answer: `Les expéditions partent généralement sous 2 jours via DPD en emballage sécurisé : Belgique €${rates.BE}, Pays-Bas €${rates.NL}, Luxembourg €${rates.LU}, Allemagne €${rates.DE}, France €${rates.FR} TVAC (≤20 kg).`,
+        answer: `Expédition assurée depuis la Belgique via DPD (colis ≤20 kg) dans 23 pays de l'UE : Belgique €${rates.BE ?? 12}, Pays-Bas €${rates.NL ?? 18}, Luxembourg €${rates.LU ?? 18}, Allemagne €${rates.DE ?? 18}, France €${rates.FR ?? 25} TVAC (livraison offerte dès €250 pour BE/NL/LU/DE/FR), et Europe continentale €${euMin}–€${euMax}. Royaume-Uni, Suisse, Norvège, Finlande, Suède et îles sur devis via /contact.`,
       },
       {
         question: "Puis-je retirer ma commande gratuitement à Liedekerke ?",
@@ -60,11 +63,11 @@ function buildHomeFaqsByLocale(rates: {
       {
         question: "Hoe plaats ik een bestelling bij WeVino?",
         answer:
-          "Voeg uw wijnen toe aan uw winkelmand en rond uw bestelling af in 3 duidelijke stappen (DPD-verzending of gratis afhaling in Liedekerke), of neem contact op met het WeVino-team via ons contactformulier.",
+          "Voeg uw wijnen toe aan uw winkelmand en rond uw bestelling af in 3 duidelijke stappen (DPD-verzending naar 23 EU-landen of gratis afhaling in Liedekerke), of neem contact op met het WeVino-team via ons contactformulier.",
       },
       {
         question: "Wat zijn de DPD-tarieven en hoe werkt de limiet van 20 kg?",
-        answer: `De vaste tarieven gelden per verzekerd pakket tot 20 kg: België €${rates.BE}, Nederland €${rates.NL}, Luxemburg €${rates.LU}, Duitsland €${rates.DE}, Frankrijk €${rates.FR} incl. 21% btw.`,
+        answer: `Verzekerde DPD-verzending vanuit België per pakket tot 20 kg in 23 EU-landen: België €${rates.BE ?? 12}, Nederland €${rates.NL ?? 18}, Luxemburg €${rates.LU ?? 18}, Duitsland €${rates.DE ?? 18}, Frankrijk €${rates.FR ?? 25} incl. 21% btw (gratis vanaf €250 voor BE/NL/LU/DE/FR), en overige EU-landen €${euMin}–€${euMax}. VK, Zwitserland, Noorwegen, Finland, Zweden en eilanden op offerte via /contact.`,
       },
       {
         question: "Kan ik mijn wijn gratis afhalen in Liedekerke?",
@@ -86,11 +89,11 @@ function buildHomeFaqsByLocale(rates: {
       {
         question: "How do I place an order on WeVino?",
         answer:
-          "Add your bottles to the cart and complete our 3-step checkout (DPD shipping or free pickup in Liedekerke), or contact the WeVino team via our contact form for personal cellar advice.",
+          "Add your bottles to the cart and complete our 3-step checkout (DPD shipping across 23 EU countries or free pickup in Liedekerke), or contact the WeVino team via our contact form for personal cellar advice.",
       },
       {
         question: "What are the DPD delivery times and shipping rates?",
-        answer: `Parcels ship in protective wine packaging up to 20 kg: Belgium €${rates.BE}, Netherlands €${rates.NL}, Luxembourg €${rates.LU}, Germany €${rates.DE}, France €${rates.FR} incl. 21% VAT.`,
+        answer: `Insured DPD shipping from Belgium in protective parcels up to 20 kg across 23 EU countries: Belgium €${rates.BE ?? 12}, Netherlands €${rates.NL ?? 18}, Luxembourg €${rates.LU ?? 18}, Germany €${rates.DE ?? 18}, France €${rates.FR ?? 25} incl. 21% VAT (free over €250 for BE/NL/LU/DE/FR), and continental EU €${euMin}–€${euMax}. UK, Switzerland, Norway, Finland, Sweden & islands on quote via /contact.`,
       },
       {
         question: "Can I pick up my order for free in Liedekerke?",
@@ -112,11 +115,11 @@ function buildHomeFaqsByLocale(rates: {
       {
         question: "Wie bestelle ich bei WeVino?",
         answer:
-          "Legen Sie Ihre Flaschen in den Warenkorb und schließen Sie die Bestellung in 3 klaren Schritten ab (DPD-Versand oder kostenlose Abholung in Liedekerke), oder kontaktieren Sie das WeVino-Team über unser Kontaktformular.",
+          "Legen Sie Ihre Flaschen in den Warenkorb und schließen Sie die Bestellung in 3 klaren Schritten ab (DPD-Versand in 23 EU-Länder oder kostenlose Abholung in Liedekerke), oder kontaktieren Sie das WeVino-Team über unser Kontaktformular.",
       },
       {
         question: "Wie hoch sind DPD-Lieferzeiten und Versandkosten?",
-        answer: `Der Versand erfolgt versichert per DPD bis 20 kg: Belgien €${rates.BE}, Niederlande €${rates.NL}, Luxemburg €${rates.LU}, Deutschland €${rates.DE}, Frankreich €${rates.FR} inkl. 21% MwSt.`,
+        answer: `Versicherter DPD-Versand aus Belgien bis 20 kg in 23 EU-Länder: Belgien €${rates.BE ?? 12}, Niederlande €${rates.NL ?? 18}, Luxemburg €${rates.LU ?? 18}, Deutschland €${rates.DE ?? 18}, Frankreich €${rates.FR ?? 25} inkl. 21% MwSt. (gratis ab €250 für BE/NL/LU/DE/FR) sowie übrige EU €${euMin}–€${euMax}. UK, Schweiz, Norwegen, Finnland, Schweden & Inseln auf Anfrage über /contact.`,
       },
       {
         question: "Kann ich meine Bestellung kostenlos in Liedekerke abholen?",
@@ -150,7 +153,7 @@ const HOME_FAQS_BY_LOCALE: Record<
     {
       question: "Quels sont les délais et tarifs de livraison DPD ?",
       answer:
-        "Les expéditions partent généralement sous 2 jours via DPD en emballage sécurisé : Belgique €12 TVAC (≤20 kg), Pays-Bas / Luxembourg / Allemagne €18 TVAC (≤20 kg), France €25 TVAC (≤20 kg).",
+        "Expédition assurée depuis la Belgique via DPD (colis ≤20 kg) dans 23 pays de l'UE : Belgique €12, Pays-Bas / Luxembourg / Allemagne €18, France €25 TVAC (offert dès €250 pour BE/NL/LU/DE/FR), et Europe continentale €29–€42. Royaume-Uni, Suisse, Norvège, Finlande, Suède et îles sur devis via /contact.",
     },
     {
       question: "Puis-je retirer ma commande gratuitement à Liedekerke ?",
@@ -177,7 +180,7 @@ const HOME_FAQS_BY_LOCALE: Record<
     {
       question: "Wat zijn de levertermijnen en verzendtarieven via DPD?",
       answer:
-        "Verzending gebeurt doorgaans binnen 2 werkdagen via DPD in versterkte verpakking: België €12 incl. btw (≤20 kg), Nederland / Luxemburg / Duitsland €18 incl. btw (≤20 kg), Frankrijk €25 incl. btw (≤20 kg).",
+        "Verzekerde DPD-verzending vanuit België per pakket tot 20 kg in 23 EU-landen: België €12, Nederland / Luxemburg / Duitsland €18, Frankrijk €25 incl. btw (gratis vanaf €250 voor BE/NL/LU/DE/FR), en overige EU-landen €29–€42. VK, Zwitserland, Noorwegen, Finland, Zweden en eilanden op offerte via /contact.",
     },
     {
       question: "Kan ik mijn bestelling gratis afhalen in Liedekerke?",
@@ -204,7 +207,7 @@ const HOME_FAQS_BY_LOCALE: Record<
     {
       question: "What are the DPD delivery times and shipping rates?",
       answer:
-        "Parcels typically ship within 2 business days via DPD in protective wine packaging: Belgium €12 incl. VAT (≤20 kg), Netherlands / Luxembourg / Germany €18 incl. VAT (≤20 kg), France €25 incl. VAT (≤20 kg).",
+        "Insured DPD shipping from Belgium in protective parcels up to 20 kg across 23 EU countries: Belgium €12, Netherlands / Luxembourg / Germany €18, France €25 incl. VAT (free over €250 for BE/NL/LU/DE/FR), and continental EU €29–€42. UK, Switzerland, Norway, Finland, Sweden & islands on quote via /contact.",
     },
     {
       question: "Can I pick up my order for free in Liedekerke?",
@@ -231,7 +234,7 @@ const HOME_FAQS_BY_LOCALE: Record<
     {
       question: "Wie hoch sind Lieferzeiten und DPD-Versandkosten?",
       answer:
-        "Der Versand erfolgt in der Regel innerhalb von 2 Tagen versichert per DPD: Belgien €12 inkl. MwSt. (≤20 kg), Niederlande / Luxemburg / Deutschland €18 inkl. MwSt. (≤20 kg), Frankreich €25 inkl. MwSt. (≤20 kg).",
+        "Versicherter DPD-Versand aus Belgien bis 20 kg in 23 EU-Länder: Belgien €12, Niederlande / Luxemburg / Deutschland €18, Frankreich €25 inkl. MwSt. (gratis ab €250 für BE/NL/LU/DE/FR) sowie übrige EU €29–€42. UK, Schweiz, Norwegen, Finnland, Schweden & Inseln auf Anfrage über /contact.",
     },
     {
       question: "Kann ich meine Bestellung kostenlos in Liedekerke abholen?",
@@ -258,25 +261,25 @@ const HOME_META: Record<
   fr: {
     title: "WEVINO | Grands Crus & Vins Exclusifs | Liedekerke, Belgique",
     description:
-      "Caviste digital depuis 2007 à Liedekerke (Belgique). 94+ vins d'exception en stock réel (Bordeaux, Bourgogne, Barolo, Priorat), prix HTVA & TVAC 21%. Livraison DPD en BE, NL, LU, DE, FR ou retrait gratuit sur place.",
+      "Caviste digital depuis 2007 à Liedekerke (Belgique). 94+ vins d'exception en stock réel (Bordeaux, Bourgogne, Barolo, Priorat), prix HTVA & TVAC 21%. Livraison DPD dans 23 pays de l'UE (BE €12, NL/LU/DE €18, FR €25, offert ≥ €250 ; Europe €29–€42) ou retrait gratuit.",
     imageAlt: "WEVINO | Grands Crus & Cave Sommelier à Liedekerke, Belgique",
   },
   nl: {
     title: "WEVINO | Grands Crus & Exclusieve Wijnen | Liedekerke, België",
     description:
-      "Digitale wijnkelder sinds 2007 in Liedekerke (België). 94+ topwijnen op reële voorraad (Bordeaux, Bourgogne, Barolo, Priorat), prijzen excl. & incl. 21% btw. DPD-levering in BE, NL, LU, DE, FR of gratis afhaling.",
+      "Digitale wijnkelder sinds 2007 in Liedekerke (België). 94+ topwijnen op reële voorraad (Bordeaux, Bourgogne, Barolo, Priorat), prijzen excl. & incl. 21% btw. DPD-levering in 23 EU-landen (BE €12, NL/LU/DE €18, FR €25, gratis ≥ €250; EU €29–€42) of gratis afhaling.",
     imageAlt: "WEVINO | Grands Crus & Wijnkelder in Liedekerke, België",
   },
   en: {
     title: "WEVINO | Grand Crus & Fine Wines | Liedekerke, Belgium",
     description:
-      "Digital wine cellar since 2007 in Liedekerke (Belgium). 94+ fine wines in real stock (Bordeaux, Burgundy, Barolo, Priorat), Excl. & Incl. 21% VAT pricing. DPD shipping to BE, NL, LU, DE, FR or free pickup.",
+      "Digital wine cellar since 2007 in Liedekerke (Belgium). 94+ fine wines in real stock (Bordeaux, Burgundy, Barolo, Priorat), Excl. & Incl. 21% VAT pricing. DPD delivery across 23 EU countries (BE €12, NL/LU/DE €18, FR €25, free ≥ €250; EU €29–€42) or free pickup.",
     imageAlt: "WEVINO | Grand Crus & Wine Cellar in Liedekerke, Belgium",
   },
   de: {
     title: "WEVINO | Grands Crus & Spitzenweine | Liedekerke, Belgien",
     description:
-      "Digitaler Weinkeller seit 2007 in Liedekerke (Belgien). 94+ Spitzenweine im Echtbestand (Bordeaux, Burgund, Barolo, Priorat), Preise Exkl. & Inkl. 21% MwSt. DPD-Versand nach BE, NL, LU, DE, FR oder kostenlose Abholung.",
+      "Digitaler Weinkeller seit 2007 in Liedekerke (Belgien). 94+ Spitzenweine im Echtbestand (Bordeaux, Burgund, Barolo, Priorat), Preise Exkl. & Inkl. 21% MwSt. DPD-Versand in 23 EU-Länder (BE €12, NL/LU/DE €18, FR €25, gratis ≥ €250; EU €29–€42) oder kostenlose Abholung.",
     imageAlt: "WEVINO | Grands Crus & Weinkeller in Liedekerke, Belgien",
   },
 };
@@ -327,12 +330,9 @@ export default async function Home({
     getShippingConfig(),
   ]);
 
-  const rates = shippingCfg?.shipping_rates_eur || {
-    BE: 12,
-    NL: 18,
-    LU: 18,
-    DE: 18,
-    FR: 25,
+  const rates: Record<string, number> = {
+    ...DEFAULT_DPD_RATES_EUR,
+    ...(shippingCfg?.shipping_rates_eur || {}),
   };
   const faqsByLocale = buildHomeFaqsByLocale(rates);
 

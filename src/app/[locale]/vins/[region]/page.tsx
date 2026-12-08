@@ -84,12 +84,12 @@ export async function generateMetadata({
 
   const description =
     lang === "de"
-      ? `Entdecken Sie ${stats.totalCuvees} ${regionName}-Cuvées (${stats.totalBottles} Flaschen ab Lager Liedekerke, ab €${minPriceFormatted} inkl. MwSt.). DPD 48h-Versand nach BE / NL / LU / DE / FR oder kostenlose Abholung.`
+      ? `Entdecken Sie ${stats.totalCuvees} ${regionName}-Cuvées (${stats.totalBottles} Flaschen ab Lager Liedekerke, ab €${minPriceFormatted} inkl. MwSt.). DPD-Versand in 23 EU-Länder (BE/NL/LU/DE/FR & EU €29–€42) oder kostenlose Abholung.`
       : lang === "nl"
-      ? `Ontdek ${stats.totalCuvees} ${regionName}-cuvées (${stats.totalBottles} flessen op voorraad in Liedekerke, vanaf €${minPriceFormatted} incl. btw). DPD 48u-levering in BE / NL / LU / DE / FR of gratis afhaling.`
+      ? `Ontdek ${stats.totalCuvees} ${regionName}-cuvées (${stats.totalBottles} flessen op voorraad in Liedekerke, vanaf €${minPriceFormatted} incl. btw). DPD-levering in 23 EU-landen (BE/NL/LU/DE/FR & EU €29–€42) of gratis afhaling.`
       : lang === "en"
-      ? `Explore ${stats.totalCuvees} ${regionName} cuvées (${stats.totalBottles} bottles in stock in Liedekerke, from €${minPriceEn} incl. VAT). DPD 48h delivery across BE / NL / LU / DE / FR or free cellar pickup.`
-      : `Découvrez nos ${stats.totalCuvees} cuvées de ${regionName} (${stats.totalBottles} bouteilles en stock réel à Liedekerke, dès €${minPriceFormatted} TVAC). Livraison DPD 48h en BE / NL / LU / DE / FR ou retrait gratuit sur place.`;
+      ? `Explore ${stats.totalCuvees} ${regionName} cuvées (${stats.totalBottles} bottles in stock in Liedekerke, from €${minPriceEn} incl. VAT). DPD delivery across 23 EU countries (BE/NL/LU/DE/FR & EU €29–€42) or free cellar pickup.`
+      : `Découvrez nos ${stats.totalCuvees} cuvées de ${regionName} (${stats.totalBottles} bouteilles en stock réel à Liedekerke, dès €${minPriceFormatted} TVAC). Livraison DPD dans 23 pays de l'UE (BE/NL/LU/DE/FR & UE €29–€42) ou retrait gratuit sur place.`;
 
   const canonicalUrl = getRegionUrl(regionMeta.slug, lang);
   const ogImage = regionMeta.image || "/images/wine/hero-cellar.jpg";

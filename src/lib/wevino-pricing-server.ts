@@ -3,6 +3,12 @@ import { getWeVinoWinesServer } from "@/lib/wevino-catalog";
 import { getWeVinoFullConfig } from "@/lib/wevino-settings";
 import { supabaseAdmin, isSupabaseAdminConfigured } from "@/lib/supabase-admin";
 import { computeCouponEffect } from "@/utils/pricing";
+import {
+  calculateDpdShipping,
+  DPD_MAX_KG,
+  isValidCountryCode,
+  type CountryCode,
+} from "@/utils/shipping";
 import type { WineEntry } from "@/lib/data/wines";
 
 export interface RawClientOrderItem {
@@ -50,8 +56,6 @@ export interface AuthoritativeOrderTotals {
   vatFormatted: string;
   totalFormatted: string;
 }
-
-const VALID_COUNTRIES = new Set(["BE", "NL", "LU", "DE", "FR"]);
 
 export function formatEur(amount: number): string {
   return `€${amount.toFixed(2).replace(".", ",")}`;
@@ -258,20 +262,26 @@ export async function calculateAuthoritativeOrderTotals(params: {
   const parcelCount =
     params.receiveMethod === "pickup"
       ? 1
-      : Math.max(1, Math.ceil(totalWeightKg / 20));
+      : Math.max(1, Math.ceil(totalWeightKg / DPD_MAX_KG));
 
   let shippingInclEur = 0;
   if (params.receiveMethod === "delivery" && !couponFreeShipping) {
-    const code = VALID_COUNTRIES.has(params.country.toUpperCase())
-      ? (params.country.toUpperCase() as keyof typeof shippingCfg.shipping_rates_eur)
-      : "BE";
-    const freeEnabled = shippingCfg.free_shipping_enabled !== false;
-    const freeThreshold = Number(shippingCfg.free_shipping_threshold_eur ?? 250);
-    const netForFreeShipping = Math.max(0, subtotalInclEur - discountInclEur);
-    if (!freeEnabled || freeThreshold <= 0 || netForFreeShipping < freeThreshold) {
-      const ratePerParcel = Number(shippingCfg.shipping_rates_eur?.[code] ?? 12);
-      shippingInclEur = Number((ratePerParcel * parcelCount).toFixed(2));
-    }
+    const rawUpper = String(params.country || "").trim().toUpperCase();
+    const code: CountryCode = isValidCountryCode(rawUpper) ? rawUpper : "BE";
+    const netForFreeShipping = Math.max(
+      0,
+      Number((subtotalInclEur - discountInclEur).toFixed(2))
+    );
+    const dpd = calculateDpdShipping({
+      subtotalInclEur: netForFreeShipping,
+      receiveMethod: "delivery",
+      country: code,
+      parcelCount,
+      freeShippingEnabled: shippingCfg.free_shipping_enabled !== false,
+      freeShippingThresholdEur: Number(shippingCfg.free_shipping_threshold_eur ?? 250),
+      shippingRatesEur: shippingCfg.shipping_rates_eur,
+    });
+    shippingInclEur = dpd.shippingInclEur;
   }
 
   const shippingExclEur = Number((shippingInclEur / vatDivisor).toFixed(2));

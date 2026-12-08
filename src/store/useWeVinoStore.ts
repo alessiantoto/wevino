@@ -2,7 +2,11 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { CountryCode, ReceiveMethod } from "@/utils/shipping";
+import {
+  DEFAULT_DPD_RATES_EUR,
+  type CountryCode,
+  type ReceiveMethod,
+} from "@/utils/shipping";
 import {
   DEFAULT_PUBLIC_BUSINESS_CONFIG,
   type PublicBusinessConfig,
@@ -22,13 +26,7 @@ export interface StoreShippingConfig {
 export const DEFAULT_STORE_SHIPPING_CONFIG: StoreShippingConfig = {
   freeShippingEnabled: true,
   freeShippingThresholdEur: 250,
-  shippingRatesEur: {
-    BE: 12,
-    NL: 18,
-    LU: 18,
-    DE: 18,
-    FR: 25,
-  },
+  shippingRatesEur: { ...DEFAULT_DPD_RATES_EUR },
   announcementShowFreeShipping: true,
   announcementCustomText: {
     fr: "",

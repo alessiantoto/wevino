@@ -8,25 +8,25 @@ const SHOP_META: Record<
   fr: {
     title: "Carte des Vins & Catalogue Sommelier | WEVINO",
     description:
-      "Explorez la cave interactive WeVino : 94+ vins en stock réel (Bordeaux Classés, Meursault 1er Cru, Barolo, Priorat). Prix HTVA & TVAC 21%, livraison DPD (BE, NL, LU, DE, FR) ou retrait à Liedekerke.",
+      "Explorez la cave interactive WeVino : 94+ vins en stock réel (Bordeaux Classés, Meursault 1er Cru, Barolo, Priorat). Prix HTVA & TVAC 21%, livraison DPD dans 23 pays de l'UE (BE €12, NL/LU/DE €18, FR €25, offert ≥ €250 ; UE €29–€42) ou retrait à Liedekerke.",
     imageAlt: "WEVINO — Carte des Vins & Cave Sommelier",
   },
   nl: {
     title: "Wijnlijst & Sommelier Catalogus | WEVINO",
     description:
-      "Ontdek de interactieve kelder van WeVino: 94+ wijnen op reële voorraad (Bordeaux Classés, Meursault 1er Cru, Barolo, Priorat). Prijzen excl. & incl. 21% btw, DPD-levering of afhaling in Liedekerke.",
+      "Ontdek de interactieve kelder van WeVino: 94+ wijnen op reële voorraad (Bordeaux Classés, Meursault 1er Cru, Barolo, Priorat). Prijzen excl. & incl. 21% btw, DPD-levering in 23 EU-landen (BE €12, NL/LU/DE €18, FR €25, gratis ≥ €250; EU €29–€42) of afhaling in Liedekerke.",
     imageAlt: "WEVINO — Wijnlijst & Sommelier Kelder",
   },
   en: {
     title: "Wine List & Sommelier Catalog | WEVINO",
     description:
-      "Explore the interactive WeVino cellar: 94+ wines in real stock (Classified Bordeaux, Meursault 1er Cru, Barolo, Priorat). Excl. & Incl. 21% VAT pricing, DPD shipping or pickup in Liedekerke.",
+      "Explore the interactive WeVino cellar: 94+ wines in real stock (Classified Bordeaux, Meursault 1er Cru, Barolo, Priorat). Excl. & Incl. 21% VAT pricing, DPD shipping across 23 EU countries (BE €12, NL/LU/DE €18, FR €25, free ≥ €250; EU €29–€42) or pickup in Liedekerke.",
     imageAlt: "WEVINO — Wine List & Sommelier Cellar",
   },
   de: {
     title: "Weinkarte & Sommelier-Katalog | WEVINO",
     description:
-      "Entdecken Sie den interaktiven WeVino-Weinkeller: 94+ Weine im Echtbestand (Klassifizierte Bordeaux, Meursault 1er Cru, Barolo, Priorat). Preise Exkl. & Inkl. 21% MwSt., DPD-Versand oder Abholung in Liedekerke.",
+      "Entdecken Sie den interaktiven WeVino-Weinkeller: 94+ Weine im Echtbestand (Klassifizierte Bordeaux, Meursault 1er Cru, Barolo, Priorat). Preise Exkl. & Inkl. 21% MwSt., DPD-Versand in 23 EU-Länder (BE €12, NL/LU/DE €18, FR €25, gratis ≥ €250; EU €29–€42) oder Abholung in Liedekerke.",
     imageAlt: "WEVINO — Weinkarte & Sommelier-Keller",
   },
 };

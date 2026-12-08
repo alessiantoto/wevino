@@ -27,13 +27,15 @@ export function WeVinoBentoStory({ wineCount = 94 }: { wineCount?: number }) {
       pickupTitle: "Retrait Liedekerke",
       pickupPrice: "€0 · Sur rendez-vous",
       pickupSub: "Liedekerke · Paiement virement ou sur place.",
-      shipTitle: "DPD Express ~48h",
+      shipTitle: "DPD Europe · 23 pays",
       shipPrice: "≤ 20 kg",
       shipRows: [
         { zone: "Belgique", price: "€12" },
         { zone: "Pays-Bas · Lux. · Allemagne", price: "€18" },
         { zone: "France", price: "€25" },
+        { zone: "Autres pays UE (18)", price: "€29–€42" },
       ],
+      shipFootnote: "Offert ≥ €250 (BE/NL/LU/DE/FR) · UK/CH/NO/FI/SE sur devis.",
       cellarTitle: "Cave Climatisée & Conservation Optimale",
       cellarBody: "Chaque caisse est stockée à température et hygrométrie maîtrisées avant expédition.",
       ctaShop: "Voir la carte des vins",
@@ -53,13 +55,15 @@ export function WeVinoBentoStory({ wineCount = 94 }: { wineCount?: number }) {
       pickupTitle: "Afhaling Liedekerke",
       pickupPrice: "€0 · Op afspraak",
       pickupSub: "Liedekerke · Overschrijving of ter plaatse.",
-      shipTitle: "DPD Verzending ~48u",
+      shipTitle: "DPD Europa · 23 landen",
       shipPrice: "≤ 20 kg",
       shipRows: [
         { zone: "België", price: "€12" },
         { zone: "Nederland · Lux. · Duitsland", price: "€18" },
         { zone: "Frankrijk", price: "€25" },
+        { zone: "Overige EU-landen (18)", price: "€29–€42" },
       ],
+      shipFootnote: "Gratis ≥ €250 (BE/NL/LU/DE/FR) · VK/CH/NO/FI/SE op offerte.",
       cellarTitle: "Geconditioneerde Kelderbewaring",
       cellarBody: "Elke fles wordt onder ideale temperatuur en vochtigheid bewaard tot bij verzending.",
       ctaShop: "Bekijk de wijnlijst",
@@ -79,13 +83,15 @@ export function WeVinoBentoStory({ wineCount = 94 }: { wineCount?: number }) {
       pickupTitle: "Liedekerke Pickup",
       pickupPrice: "€0 · By appointment",
       pickupSub: "Liedekerke · Bank transfer or cash.",
-      shipTitle: "DPD Insured ~48h",
+      shipTitle: "DPD Europe · 23 EU Countries",
       shipPrice: "≤ 20 kg",
       shipRows: [
         { zone: "Belgium", price: "€12" },
         { zone: "Netherlands · Lux. · Germany", price: "€18" },
         { zone: "France", price: "€25" },
+        { zone: "Continental EU (18)", price: "€29–€42" },
       ],
+      shipFootnote: "Free ≥ €250 (BE/NL/LU/DE/FR) · UK/CH/NO/FI/SE on quote.",
       cellarTitle: "Climate-Controlled Cellar Provenance",
       cellarBody: "Every case is aged under strict temperature and humidity control prior to dispatch.",
       ctaShop: "Explore wine list",
@@ -105,13 +111,15 @@ export function WeVinoBentoStory({ wineCount = 94 }: { wineCount?: number }) {
       pickupTitle: "Abholung Liedekerke",
       pickupPrice: "€0 · Nach Vereinbarung",
       pickupSub: "Liedekerke · Überweisung oder vor Ort.",
-      shipTitle: "DPD Express ~48 Std.",
+      shipTitle: "DPD Europa · 23 EU-Länder",
       shipPrice: "≤ 20 kg",
       shipRows: [
         { zone: "Belgien", price: "€12" },
         { zone: "Niederlande · Lux. · Deutschland", price: "€18" },
         { zone: "Frankreich", price: "€25" },
+        { zone: "Übrige EU-Länder (18)", price: "€29–€42" },
       ],
+      shipFootnote: "Gratis ≥ €250 (BE/NL/LU/DE/FR) · UK/CH/NO/FI/SE auf Anfrage.",
       cellarTitle: "Klimatisierte Kellerlagerung",
       cellarBody: "Jede Kiste wird vor dem Versand unter kontrollierter Temperatur und Luftfeuchtigkeit gelagert.",
       ctaShop: "Weinkarte ansehen",
@@ -255,6 +263,9 @@ export function WeVinoBentoStory({ wineCount = 94 }: { wineCount?: number }) {
                       </span>
                     </div>
                   ))}
+                  <p className="pt-2 text-[11px] font-semibold text-[#5B4D50] leading-snug">
+                    {copy.shipFootnote}
+                  </p>
                 </div>
               </div>
             </div>

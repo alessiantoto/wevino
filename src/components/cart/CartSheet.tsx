@@ -106,7 +106,7 @@ export function CartSheet() {
         "Explorez nos 95+ cuvées en stock : Bordeaux Classés, Meursault 1er Cru, Barolo et pépites de terroir.",
       explore: "Découvrir la carte des vins",
       subtotal: "Sous-total vins",
-      shippingHint: "Livraison DPD ou retrait gratuit à Liedekerke choisi à l'étape suivante.",
+      shippingHint: "Livraison DPD Europe (23 pays UE) ou retrait gratuit à Liedekerke choisi à l'étape suivante.",
       checkoutBtn: "Finaliser la commande",
     },
     nl: {
@@ -116,7 +116,7 @@ export function CartSheet() {
         "Ontdek 95+ exclusieve wijnen uit Bordeaux, Bourgogne, Italië en Spanje.",
       explore: "Bekijk de wijnlijst",
       subtotal: "Subtotaal wijnen",
-      shippingHint: "DPD-verzending of gratis afhaling in Liedekerke kiest u in de volgende stap.",
+      shippingHint: "DPD-levering in Europa (23 EU-landen) of gratis afhaling in Liedekerke kiest u in de volgende stap.",
       checkoutBtn: "Naar afrekenen",
     },
     en: {
@@ -126,7 +126,7 @@ export function CartSheet() {
         "Explore 95+ curated Grand Crus, Burgundy, Bordeaux and cellar allocations.",
       explore: "Explore the wine list",
       subtotal: "Wines subtotal",
-      shippingHint: "DPD shipping or free Liedekerke pickup selected in the next step.",
+      shippingHint: "DPD European delivery (23 EU countries) or free Liedekerke pickup selected in the next step.",
       checkoutBtn: "Proceed to checkout",
     },
     de: {
@@ -137,7 +137,7 @@ export function CartSheet() {
       explore: "Weinkarte entdecken",
       subtotal: "Zwischensumme Weine",
       shippingHint:
-        "DPD-Versand oder kostenlose Abholung in Liedekerke wählen Sie im nächsten Schritt.",
+        "DPD-Europaversand (23 EU-Länder) oder kostenlose Abholung in Liedekerke wählen Sie im nächsten Schritt.",
       checkoutBtn: "Zur Kasse",
     },
   }[lang];
@@ -325,12 +325,12 @@ export function CartSheet() {
                   <div className="flex items-center justify-between pt-1.5 border-t border-[#5E1724]/10 text-[11px] font-semibold text-[#5E1724]">
                     <span>
                       {lang === "nl"
-                        ? `DPD België (€${beDpdParcelEur}/pakket)`
+                        ? `DPD België (€${beDpdParcelEur}/pakket) · EU-levering`
                         : lang === "en"
-                        ? `DPD Belgium (€${beDpdParcelEur}/parcel)`
+                        ? `DPD Belgium (€${beDpdParcelEur}/parcel) · EU delivery`
                         : lang === "de"
-                        ? `DPD Belgien (€${beDpdParcelEur}/Paket)`
-                        : `DPD Belgique (€${beDpdParcelEur}/colis)`}
+                        ? `DPD Belgien (€${beDpdParcelEur}/Paket) · EU-Versand`
+                        : `DPD Belgique (€${beDpdParcelEur}/colis) · Livraison UE`}
                     </span>
                     <span className="font-mono font-bold">
                       {formatRawPrice(beShippingPerBottle)} /{" "}

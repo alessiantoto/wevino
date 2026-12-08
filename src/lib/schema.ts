@@ -2,37 +2,42 @@ import {
   BRAND_NAME,
   CONTACT_EMAIL,
   CONTACT_PHONE,
-  DPD_SHIPPING_RATES_EUR,
   FOUNDED_YEAR,
   FOUNDER_NAME,
   INSTAGRAM_URL,
   SITE_ADDRESS,
   SITE_URL,
 } from "@/lib/site-config";
+import { COUNTRY_OPTIONS, type CountryCode } from "@/utils/shipping";
 
 /**
  * JSON-LD Schema.org structured data generators for WeVino
  */
 
-export const SHIPPING_COUNTRIES = ["BE", "NL", "LU", "DE", "FR"] as const;
+export const SHIPPING_COUNTRIES: readonly CountryCode[] = COUNTRY_OPTIONS.map((c) => c.code);
 
 export const COUNTRY_SHIPPING_INFO: Record<
   string,
   { rateEur: number; minDays: number; maxDays: number; currency: "EUR"; carrier: string }
-> = {
-  BE: { rateEur: DPD_SHIPPING_RATES_EUR.BE, minDays: 1, maxDays: 2, currency: "EUR", carrier: "DPD" },
-  NL: { rateEur: DPD_SHIPPING_RATES_EUR.NL, minDays: 2, maxDays: 3, currency: "EUR", carrier: "DPD" },
-  LU: { rateEur: DPD_SHIPPING_RATES_EUR.LU, minDays: 2, maxDays: 3, currency: "EUR", carrier: "DPD" },
-  DE: { rateEur: DPD_SHIPPING_RATES_EUR.DE, minDays: 2, maxDays: 4, currency: "EUR", carrier: "DPD" },
-  FR: { rateEur: DPD_SHIPPING_RATES_EUR.FR, minDays: 2, maxDays: 4, currency: "EUR", carrier: "DPD" },
-};
+> = Object.fromEntries(
+  COUNTRY_OPTIONS.map((opt) => [
+    opt.code,
+    {
+      rateEur: opt.rate,
+      minDays: opt.minDays,
+      maxDays: opt.maxDays,
+      currency: "EUR" as const,
+      carrier: "DPD",
+    },
+  ])
+);
 
 export function generateWineStoreSchema(locale: string = "fr") {
   const descriptions: Record<string, string> = {
-    fr: "Caviste digital en Belgique depuis 2007 à Liedekerke. Bordeaux Classés, Meursault 1er Cru, Chablis, Barolo, Brunello et cuvées rares à prix directs HTVA/TVAC. Retrait gratuit à Liedekerke ou livraison DPD (BE, NL, LU, DE, FR).",
-    nl: "Digitale wijnkelder in Liedekerke sinds 2007. Bordeaux Grands Crus, Meursault 1er Cru, Chablis, Barolo, Brunello en zeldzame cuvées aan directe prijzen (incl./excl. btw). Gratis afhaling in Liedekerke of DPD-levering (BE, NL, LU, DE, FR).",
-    en: "Digital wine cellar in Liedekerke, Belgium since 2007. Bordeaux Classés, Meursault 1er Cru, Chablis, Barolo, Brunello and rare vintages at direct prices (excl./incl. 21% VAT). Free pickup in Liedekerke or DPD delivery (BE, NL, LU, DE, FR).",
-    de: "Digitaler Weinhändler in Liedekerke, Belgien seit 2007. Klassifizierte Bordeaux, Meursault 1er Cru, Chablis, Barolo, Brunello und seltene Cuvées zu Direktpreisen (Exkl./Inkl. 21% MwSt.). Kostenlose Abholung in Liedekerke oder DPD-Versand (BE, NL, LU, DE, FR).",
+    fr: "Caviste digital en Belgique depuis 2007 à Liedekerke. Bordeaux Classés, Meursault 1er Cru, Chablis, Barolo, Brunello et cuvées rares à prix directs HTVA/TVAC. Retrait gratuit à Liedekerke ou livraison DPD dans 23 pays de l'UE.",
+    nl: "Digitale wijnkelder in Liedekerke sinds 2007. Bordeaux Grands Crus, Meursault 1er Cru, Chablis, Barolo, Brunello en zeldzame cuvées aan directe prijzen (incl./excl. btw). Gratis afhaling in Liedekerke of DPD-levering in 23 EU-landen.",
+    en: "Digital wine cellar in Liedekerke, Belgium since 2007. Bordeaux Classés, Meursault 1er Cru, Chablis, Barolo, Brunello and rare vintages at direct prices (excl./incl. 21% VAT). Free pickup in Liedekerke or DPD delivery across 23 EU countries.",
+    de: "Digitaler Weinhändler in Liedekerke, Belgien seit 2007. Klassifizierte Bordeaux, Meursault 1er Cru, Chablis, Barolo, Brunello und seltene Cuvées zu Direktpreisen (Exkl./Inkl. 21% MwSt.). Kostenlose Abholung in Liedekerke oder DPD-Versand in 23 EU-Länder.",
   };
 
   return {

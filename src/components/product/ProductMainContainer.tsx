@@ -39,6 +39,7 @@ import { RestockAlertBox } from "@/components/product/RestockAlertBox";
 import { getSiblingVintages, type WineColor, type WineRegion } from "@/lib/data/wines";
 import { isRealWineImage, type WineELabelData } from "@/lib/data/wine-media";
 import { REGION_SLUG_MAP } from "@/lib/data/regions";
+import { COUNTRY_OPTIONS } from "@/utils/shipping";
 
 interface ProductMainContainerProps {
   product: Product;
@@ -580,8 +581,30 @@ export function ProductMainContainer({ product, allProducts = [] }: ProductMainC
           : "Caisse d'origine (OWC) / emballage cadeau pour 6 ou 12 btl : à préciser en remarque ou via notre page contact (selon disponibilité).";
   const isAddDisabled = stock <= 0 || remainingStock <= 0;
 
+  const hasELabel = Boolean(
+    eLabel &&
+      (eLabel.energyKcalPer100ml !== undefined ||
+        eLabel.ingredients ||
+        eLabel.productionNotes ||
+        eLabel.eLabelUrl)
+  );
+  const hasELabelNutrition = Boolean(
+    eLabel &&
+      (eLabel.energyKjPer100ml !== undefined ||
+        eLabel.energyKcalPer100ml !== undefined)
+  );
+  const hasELabelDetails = Boolean(
+    eLabel &&
+      (eLabel.productionNotes?.[lang] ||
+        eLabel.ingredients?.[lang] ||
+        eLabel.bottledBy ||
+        eLabel.ean ||
+        eLabel.eLabelUrl ||
+        eLabel.techSheetUrl)
+  );
+
   return (
-    <div className="w-full bg-[#FAF6F0] pt-3 sm:pt-5 lg:pt-6 pb-8 lg:pb-10">
+    <div className="w-full bg-[#FAF6F0] pt-[118px] md:pt-32 lg:pt-[132px] pb-8 lg:pb-10">
       <div className="container mx-auto px-4 md:px-8 max-w-7xl">
         {/* Compact Breadcrumb */}
         <nav className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#66585B] mb-3 sm:mb-5">
@@ -603,7 +626,7 @@ export function ProductMainContainer({ product, allProducts = [] }: ProductMainC
         {/* Band 1: Balanced Conversion Hero (Gallery + Buy Box) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 items-start">
           {/* Left: Bottle Gallery + In-Frame Switcher + Lightbox + Desktop Trust Tiles */}
-          <div className="lg:col-span-5 space-y-3">
+          <div className="lg:col-span-5 space-y-3 lg:sticky lg:top-32">
             <div
               onTouchStart={(e) => {
                 touchStartXRef.current = e.touches[0]?.clientX ?? null;
@@ -1128,10 +1151,11 @@ export function ProductMainContainer({ product, allProducts = [] }: ProductMainC
           </div>
         </div>
 
-        {/* Band 2: Editorial Tasting Sheet (Left 7 cols) & Technical / E-Label / Logistics (Right 5 cols) */}
-        <div className="mt-8 lg:mt-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Band 2: Sommelier Tasting Note & Gastronomy */}
-          <div className="lg:col-span-7 rounded-2xl bg-white border border-[#5E1724]/10 p-5 sm:p-6 space-y-6">
+        {/* Band 2, Row 1: Editorial Tasting Sheet & Technical Sheet (height-matched) */}
+        <div className="mt-8 lg:mt-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          {/* Left: Sommelier Tasting Note & Gastronomy */}
+          <div className="lg:col-span-6 rounded-2xl bg-white border border-[#5E1724]/10 p-5 sm:p-6 flex flex-col justify-between gap-6">
+            <div className="space-y-6">
               <div>
                 <h2 className="font-editorial text-2xl font-bold text-[#190D10] mb-2">
                   {lang === "nl"
@@ -1181,7 +1205,9 @@ export function ProductMainContainer({ product, allProducts = [] }: ProductMainC
                         : "Profil stylistique indicatif selon l'appellation et le millésime."}
                 </p>
               </div>
+            </div>
 
+            <div className="space-y-4">
               <div className="flex flex-wrap gap-x-6 gap-y-2 pt-3 border-t border-[#5E1724]/10 text-sm">
                 <div className="flex items-center gap-2">
                   <Clock className="w-4 h-4 text-[#785719] shrink-0" />
@@ -1232,383 +1258,417 @@ export function ProductMainContainer({ product, allProducts = [] }: ProductMainC
                   </div>
                 </div>
               )}
+            </div>
           </div>
 
-          {/* Right Band 2: Technical Sheet, Guide CTA, EU E-Label & Logistics */}
-          <div className="lg:col-span-5 space-y-5">
-            <div className="rounded-2xl bg-white border border-[#5E1724]/10 p-5 sm:p-6 space-y-4">
-              {/* Technical Sheet & Provenance */}
-              <div className="space-y-4">
-                <h3 className="font-editorial text-xl font-bold text-[#190D10] flex items-center gap-2">
-                  <Wine className="w-4 h-4 text-[#785719] shrink-0" />
+          {/* Right: Technical Sheet & Cellar Condition */}
+          <div className="lg:col-span-6 rounded-2xl bg-white border border-[#5E1724]/10 p-5 sm:p-6 flex flex-col justify-between gap-4">
+            <div className="space-y-4">
+              <h3 className="font-editorial text-xl font-bold text-[#190D10] flex items-center gap-2">
+                <Wine className="w-4 h-4 text-[#785719] shrink-0" />
+                <span>
+                  {lang === "nl"
+                    ? "Technische fiche"
+                    : lang === "en"
+                      ? "Technical Sheet"
+                      : lang === "de"
+                        ? "Wein-Steckbrief"
+                        : "Fiche Technique"}
+                </span>
+              </h3>
+
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+                {techSheetRows.map((row) => {
+                  const isWide = row.value.length > 26;
+                  return (
+                    <div
+                      key={row.label}
+                      className={`rounded-xl bg-[#FAF6F0]/80 border border-[#5E1724]/10 px-3.5 py-2.5 flex flex-col justify-center ${isWide ? "sm:col-span-2" : ""
+                        }`}
+                    >
+                      <dt className="text-[10.5px] font-bold uppercase tracking-wider text-[#785719]">
+                        {row.label}
+                      </dt>
+                      <dd className="font-semibold text-[#190D10] mt-0.5 leading-snug">
+                        {row.value}
+                      </dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            </div>
+
+            <div className="rounded-xl bg-[#FAF6F0] border border-[#5E1724]/12 px-3.5 py-3 space-y-2">
+              <div className="flex items-start gap-2.5 text-xs font-medium text-[#2D2225]">
+                <ShieldCheck className="w-4 h-4 text-[#785719] shrink-0 mt-0.5" />
+                <span>
+                  {lang === "nl"
+                    ? "Kelder Liedekerke · Fysiek gecontroleerd vóór verzending."
+                    : lang === "en"
+                      ? "Liedekerke cellar · Physically inspected before dispatch."
+                      : lang === "de"
+                        ? "Keller Liedekerke · Physisch geprüft vor Versand."
+                        : "Cave Liedekerke · Contrôle physique avant expédition."}
+                </span>
+              </div>
+              {hasConditionDetails && bottleCondition && (
+                <div className="flex flex-wrap gap-2 pt-1.5 border-t border-[#5E1724]/10 text-xs text-[#190D10]">
+                  {bottleCondition.level && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#5E1724]/10">
+                      <strong className="text-[#66585B]">
+                        {lang === "nl"
+                          ? "Niveau:"
+                          : lang === "en"
+                            ? "Level:"
+                            : lang === "de"
+                              ? "Füllstand:"
+                              : "Niveau :"}
+                      </strong>
+                      <span>{bottleCondition.level}</span>
+                    </span>
+                  )}
+                  {bottleCondition.label && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#5E1724]/10">
+                      <strong className="text-[#66585B]">
+                        {lang === "nl"
+                          ? "Etiket:"
+                          : lang === "en"
+                            ? "Label:"
+                            : lang === "de"
+                              ? "Etikett:"
+                              : "Étiquette :"}
+                      </strong>
+                      <span>{bottleCondition.label}</span>
+                    </span>
+                  )}
+                  {bottleCondition.capsule && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#5E1724]/10">
+                      <strong className="text-[#66585B]">
+                        {lang === "nl"
+                          ? "Capsule:"
+                          : lang === "en"
+                            ? "Capsule:"
+                            : lang === "de"
+                              ? "Kapsel:"
+                              : "Capsule :"}
+                      </strong>
+                      <span>{bottleCondition.capsule}</span>
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Band 2, Row 2 (Optional): Official EU E-Label Nutrition & Ingredients Card */}
+        {hasELabel && eLabel && (
+          <div className="mt-6 rounded-2xl bg-white border border-[#5E1724]/10 p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-editorial text-lg sm:text-xl font-bold text-[#190D10] flex items-center gap-2">
+                <FileText className="w-4 h-4 text-[#785719] shrink-0" />
+                <span>
+                  {lang === "nl"
+                    ? "Voedingswaarden & Ingrediënten (EU)"
+                    : lang === "en"
+                      ? "Nutrition & Ingredients (EU E-Label)"
+                      : lang === "de"
+                        ? "Nährwerte & Zutaten (EU E-Label)"
+                        : "Valeurs nutritionnelles & Ingrédients (UE)"}
+                </span>
+              </h3>
+              {eLabel.organic && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#176B4A]/10 text-[#176B4A] text-[11px] font-bold">
+                  <Leaf className="w-3 h-3" />
                   <span>
                     {lang === "nl"
-                      ? "Technische fiche"
+                      ? "Biologisch"
                       : lang === "en"
-                        ? "Technical Sheet"
-                        : lang === "de"
-                          ? "Wein-Steckbrief"
-                          : "Fiche Technique"}
+                        ? "Organic"
+                        : "Bio"}
                   </span>
-                </h3>
+                </span>
+              )}
+            </div>
 
-                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
-                  {techSheetRows.map((row) => {
-                    const isWide = row.value.length > 26;
-                    return (
-                      <div
-                        key={row.label}
-                        className={`rounded-xl bg-[#FAF6F0]/80 border border-[#5E1724]/10 px-3.5 py-2.5 flex flex-col justify-center ${isWide ? "sm:col-span-2" : ""
-                          }`}
-                      >
-                        <dt className="text-[10.5px] font-bold uppercase tracking-wider text-[#785719]">
-                          {row.label}
-                        </dt>
-                        <dd className="font-semibold text-[#190D10] mt-0.5 leading-snug">
-                          {row.value}
-                        </dd>
+            <div
+              className={
+                hasELabelNutrition && hasELabelDetails
+                  ? "grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start"
+                  : "space-y-4"
+              }
+            >
+              {hasELabelNutrition && (
+                <div className={hasELabelDetails ? "lg:col-span-6" : ""}>
+                  <div className="rounded-xl border border-[#5E1724]/12 overflow-hidden text-xs sm:text-sm">
+                    <div className="bg-[#FAF6F0] px-3.5 py-2 flex items-center justify-between font-bold text-[#5E1724] border-b border-[#5E1724]/10">
+                      <span>
+                        {lang === "nl"
+                          ? "Voedingsdeclaratie"
+                          : lang === "en"
+                            ? "Nutrition declaration"
+                            : lang === "de"
+                              ? "Nährwertdeklaration"
+                              : "Déclaration nutritionnelle"}
+                      </span>
+                      <span className="font-mono text-xs">
+                        {lang === "nl"
+                          ? "Per 100 ml"
+                          : lang === "en"
+                            ? "Per 100 ml"
+                            : lang === "de"
+                              ? "Je 100 ml"
+                              : "Pour 100 ml"}
+                      </span>
+                    </div>
+                    <div className="divide-y divide-[#5E1724]/8 bg-white px-3.5">
+                      <div className="py-2 flex justify-between gap-4">
+                        <span className="text-[#3D3134]">
+                          {lang === "nl"
+                            ? "Energie"
+                            : lang === "en"
+                              ? "Energy"
+                              : lang === "de"
+                                ? "Energie"
+                                : "Énergie"}
+                        </span>
+                        <span className="font-mono font-bold text-[#190D10]">
+                          {eLabel.energyKjPer100ml} kJ / {eLabel.energyKcalPer100ml} kcal
+                        </span>
                       </div>
-                    );
-                  })}
-                </dl>
-
-                <div className="rounded-xl bg-[#FAF6F0] border border-[#5E1724]/12 px-3.5 py-3 space-y-2">
-                  <div className="flex items-start gap-2.5 text-xs font-medium text-[#2D2225]">
-                    <ShieldCheck className="w-4 h-4 text-[#785719] shrink-0 mt-0.5" />
-                    <span>
-                      {lang === "nl"
-                        ? "Kelder Liedekerke · Fysiek gecontroleerd vóór verzending."
-                        : lang === "en"
-                          ? "Liedekerke cellar · Physically inspected before dispatch."
-                          : lang === "de"
-                            ? "Keller Liedekerke · Physisch geprüft vor Versand."
-                            : "Cave Liedekerke · Contrôle physique avant expédition."}
-                    </span>
+                      {eLabel.fatPer100ml !== undefined && (
+                        <div className="py-2 flex justify-between gap-4">
+                          <span className="text-[#3D3134]">
+                            {lang === "nl"
+                              ? "Vetten (waarvan verzadigd)"
+                              : lang === "en"
+                                ? "Fat (of which saturates)"
+                                : lang === "de"
+                                  ? "Fett (davon gesättigt)"
+                                  : "Matières grasses (dont saturées)"}
+                          </span>
+                          <span className="font-mono font-semibold text-[#190D10]">
+                            {eLabel.fatPer100ml} ({eLabel.saturatedFatPer100ml || "0 g"})
+                          </span>
+                        </div>
+                      )}
+                      {eLabel.carbsPer100ml !== undefined && (
+                        <div className="py-2 flex justify-between gap-4">
+                          <span className="text-[#3D3134]">
+                            {lang === "nl"
+                              ? "Koolhydraten (waarvan suikers)"
+                              : lang === "en"
+                                ? "Carbohydrates (of which sugars)"
+                                : lang === "de"
+                                  ? "Kohlenhydrate (davon Zucker)"
+                                  : "Glucides (dont sucres)"}
+                          </span>
+                          <span className="font-mono font-semibold text-[#190D10]">
+                            {eLabel.carbsPer100ml} ({eLabel.sugarsPer100ml || "0 g"})
+                          </span>
+                        </div>
+                      )}
+                      {eLabel.proteinPer100ml !== undefined && (
+                        <div className="py-2 flex justify-between gap-4">
+                          <span className="text-[#3D3134]">
+                            {lang === "nl"
+                              ? "Eiwitten"
+                              : lang === "en"
+                                ? "Protein"
+                                : lang === "de"
+                                  ? "Eiweiß"
+                                  : "Protéines"}
+                          </span>
+                          <span className="font-mono font-semibold text-[#190D10]">
+                            {eLabel.proteinPer100ml}
+                          </span>
+                        </div>
+                      )}
+                      {eLabel.saltPer100ml !== undefined && (
+                        <div className="py-2 flex justify-between gap-4">
+                          <span className="text-[#3D3134]">
+                            {lang === "nl"
+                              ? "Zout"
+                              : lang === "en"
+                                ? "Salt"
+                                : lang === "de"
+                                  ? "Salz"
+                                  : "Sel"}
+                          </span>
+                          <span className="font-mono font-semibold text-[#190D10]">
+                            {eLabel.saltPer100ml}
+                          </span>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  {hasConditionDetails && bottleCondition && (
-                    <div className="flex flex-wrap gap-2 pt-1.5 border-t border-[#5E1724]/10 text-xs text-[#190D10]">
-                      {bottleCondition.level && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#5E1724]/10">
-                          <strong className="text-[#66585B]">
-                            {lang === "nl"
-                              ? "Niveau:"
-                              : lang === "en"
-                                ? "Level:"
-                                : lang === "de"
-                                  ? "Füllstand:"
-                                  : "Niveau :"}
-                          </strong>
-                          <span>{bottleCondition.level}</span>
-                        </span>
-                      )}
-                      {bottleCondition.label && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#5E1724]/10">
-                          <strong className="text-[#66585B]">
-                            {lang === "nl"
-                              ? "Etiket:"
-                              : lang === "en"
-                                ? "Label:"
-                                : lang === "de"
-                                  ? "Etikett:"
-                                  : "Étiquette :"}
-                          </strong>
-                          <span>{bottleCondition.label}</span>
-                        </span>
-                      )}
-                      {bottleCondition.capsule && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#5E1724]/10">
-                          <strong className="text-[#66585B]">
-                            {lang === "nl"
-                              ? "Capsule:"
-                              : lang === "en"
-                                ? "Capsule:"
-                                : lang === "de"
-                                  ? "Kapsel:"
-                                  : "Capsule :"}
-                          </strong>
-                          <span>{bottleCondition.capsule}</span>
-                        </span>
-                      )}
+                </div>
+              )}
+
+              {hasELabelDetails && (
+                <div className={hasELabelNutrition ? "lg:col-span-6 space-y-3.5" : "space-y-3.5"}>
+                  {eLabel.productionNotes?.[lang] && (
+                    <p className="text-xs sm:text-sm text-[#2D2225] leading-relaxed bg-[#FAF6F0] rounded-xl p-3.5 border border-[#5E1724]/10">
+                      {eLabel.productionNotes[lang]}
+                    </p>
+                  )}
+
+                  {eLabel.ingredients?.[lang] && (
+                    <div className="rounded-xl bg-[#FAF6F0]/75 border border-[#5E1724]/10 p-3.5 text-xs sm:text-sm text-[#2D2225] leading-relaxed">
+                      <span className="font-bold text-[#5E1724]">
+                        {lang === "nl"
+                          ? "Ingrediënten: "
+                          : lang === "en"
+                            ? "Ingredients: "
+                            : lang === "de"
+                              ? "Zutaten: "
+                              : "Ingrédients : "}
+                      </span>
+                      <span>{eLabel.ingredients[lang]}</span>
+                    </div>
+                  )}
+
+                  {(eLabel.bottledBy || eLabel.ean || eLabel.eLabelUrl || eLabel.techSheetUrl) && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#5B4D50]">
+                      <span>
+                        {[eLabel.bottledBy, eLabel.ean ? `EAN ${eLabel.ean}` : ""]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                      <div className="flex flex-wrap items-center gap-3">
+                        {eLabel.eLabelUrl && (
+                          <a
+                            href={eLabel.eLabelUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-bold text-[#5E1724] hover:underline"
+                          >
+                            <span>
+                              {lang === "nl"
+                                ? "Officiële QR e-label"
+                                : lang === "en"
+                                  ? "Official E-Label"
+                                  : lang === "de"
+                                    ? "Offizielles E-Label"
+                                    : "E-label officiel"}
+                            </span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                        {eLabel.techSheetUrl && (
+                          <a
+                            href={eLabel.techSheetUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-bold text-[#5E1724] hover:underline"
+                          >
+                            <span>PDF</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>
-
-                {regionSlug && (
-                  <Link
-                    href={`/vins/${regionSlug}`}
-                    className="group flex items-center justify-between gap-3 rounded-xl bg-white hover:bg-[#FAF6F0] border border-[#5E1724]/15 hover:border-[#5E1724]/35 px-4 py-3 transition-colors no-underline"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-8 h-8 rounded-lg bg-[#5E1724]/8 text-[#5E1724] flex items-center justify-center shrink-0">
-                        <MapPin className="w-4 h-4" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-[#785719]">
-                          {lang === "nl"
-                            ? "Terroir & appellatie"
-                            : lang === "en"
-                              ? "Terroir & appellation"
-                              : lang === "de"
-                                ? "Terroir & Appellation"
-                                : "Terroir & appellation"}
-                        </p>
-                        <p className="text-sm font-bold text-[#190D10] group-hover:text-[#5E1724] transition-colors truncate">
-                          {lang === "nl"
-                            ? `Ontdek de terroirgids ${region}`
-                            : lang === "en"
-                              ? `Explore the ${region} Terroir Guide`
-                              : lang === "de"
-                                ? `Terroir-Guide ${region} entdecken`
-                                : `Découvrir le Guide ${region}`}
-                        </p>
-                      </div>
-                    </div>
-                    <ArrowRight className="w-4 h-4 text-[#5E1724] shrink-0 group-hover:translate-x-1 transition-transform" />
-                  </Link>
-                )}
-              </div>
+              )}
             </div>
+          </div>
+        )}
 
-              {/* Official EU E-Label Nutrition & Ingredients Card */}
-              {eLabel &&
-                (eLabel.energyKcalPer100ml !== undefined ||
-                  eLabel.ingredients ||
-                  eLabel.productionNotes ||
-                  eLabel.eLabelUrl) && (
-                  <div className="rounded-2xl bg-white border border-[#5E1724]/10 p-5 sm:p-6 space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="font-editorial text-lg sm:text-xl font-bold text-[#190D10] flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-[#785719] shrink-0" />
-                        <span>
-                          {lang === "nl"
-                            ? "Voedingswaarden & Ingrediënten (EU)"
-                            : lang === "en"
-                              ? "Nutrition & Ingredients (EU E-Label)"
-                              : lang === "de"
-                                ? "Nährwerte & Zutaten (EU E-Label)"
-                                : "Valeurs nutritionnelles & Ingrédients (UE)"}
-                        </span>
-                      </h3>
-                      {eLabel.organic && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#176B4A]/10 text-[#176B4A] text-[11px] font-bold">
-                          <Leaf className="w-3 h-3" />
-                          <span>
-                            {lang === "nl"
-                              ? "Biologisch"
-                              : lang === "en"
-                                ? "Organic"
-                                : lang === "de"
-                                  ? "Bio"
-                                  : "Bio"}
-                          </span>
-                        </span>
-                      )}
-                    </div>
-
-                    {eLabel.productionNotes?.[lang] && (
-                      <p className="text-xs sm:text-sm text-[#2D2225] leading-relaxed bg-[#FAF6F0] rounded-xl p-3.5 border border-[#5E1724]/10">
-                        {eLabel.productionNotes[lang]}
-                      </p>
-                    )}
-
-                    {(eLabel.energyKjPer100ml !== undefined ||
-                      eLabel.energyKcalPer100ml !== undefined) && (
-                        <div className="rounded-xl border border-[#5E1724]/12 overflow-hidden text-xs sm:text-sm">
-                          <div className="bg-[#FAF6F0] px-3.5 py-2 flex items-center justify-between font-bold text-[#5E1724] border-b border-[#5E1724]/10">
-                            <span>
-                              {lang === "nl"
-                                ? "Voedingsdeclaratie"
-                                : lang === "en"
-                                  ? "Nutrition declaration"
-                                  : lang === "de"
-                                    ? "Nährwertdeklaration"
-                                    : "Déclaration nutritionnelle"}
-                            </span>
-                            <span className="font-mono text-xs">
-                              {lang === "nl"
-                                ? "Per 100 ml"
-                                : lang === "en"
-                                  ? "Per 100 ml"
-                                  : lang === "de"
-                                    ? "Je 100 ml"
-                                    : "Pour 100 ml"}
-                            </span>
-                          </div>
-                          <div className="divide-y divide-[#5E1724]/8 bg-white px-3.5">
-                            <div className="py-2 flex justify-between gap-4">
-                              <span className="text-[#3D3134]">
-                                {lang === "nl"
-                                  ? "Energie"
-                                  : lang === "en"
-                                    ? "Energy"
-                                    : lang === "de"
-                                      ? "Energie"
-                                      : "Énergie"}
-                              </span>
-                              <span className="font-mono font-bold text-[#190D10]">
-                                {eLabel.energyKjPer100ml} kJ / {eLabel.energyKcalPer100ml} kcal
-                              </span>
-                            </div>
-                            {eLabel.fatPer100ml !== undefined && (
-                              <div className="py-2 flex justify-between gap-4">
-                                <span className="text-[#3D3134]">
-                                  {lang === "nl"
-                                    ? "Vetten (waarvan verzadigd)"
-                                    : lang === "en"
-                                      ? "Fat (of which saturates)"
-                                      : lang === "de"
-                                        ? "Fett (davon gesättigt)"
-                                        : "Matières grasses (dont saturées)"}
-                                </span>
-                                <span className="font-mono font-semibold text-[#190D10]">
-                                  {eLabel.fatPer100ml} ({eLabel.saturatedFatPer100ml || "0 g"})
-                                </span>
-                              </div>
-                            )}
-                            {eLabel.carbsPer100ml !== undefined && (
-                              <div className="py-2 flex justify-between gap-4">
-                                <span className="text-[#3D3134]">
-                                  {lang === "nl"
-                                    ? "Koolhydraten (waarvan suikers)"
-                                    : lang === "en"
-                                      ? "Carbohydrates (of which sugars)"
-                                      : lang === "de"
-                                        ? "Kohlenhydrate (davon Zucker)"
-                                        : "Glucides (dont sucres)"}
-                                </span>
-                                <span className="font-mono font-semibold text-[#190D10]">
-                                  {eLabel.carbsPer100ml} ({eLabel.sugarsPer100ml || "0 g"})
-                                </span>
-                              </div>
-                            )}
-                            {eLabel.proteinPer100ml !== undefined && (
-                              <div className="py-2 flex justify-between gap-4">
-                                <span className="text-[#3D3134]">
-                                  {lang === "nl"
-                                    ? "Eiwitten"
-                                    : lang === "en"
-                                      ? "Protein"
-                                      : lang === "de"
-                                        ? "Eiweiß"
-                                        : "Protéines"}
-                                </span>
-                                <span className="font-mono font-semibold text-[#190D10]">
-                                  {eLabel.proteinPer100ml}
-                                </span>
-                              </div>
-                            )}
-                            {eLabel.saltPer100ml !== undefined && (
-                              <div className="py-2 flex justify-between gap-4">
-                                <span className="text-[#3D3134]">
-                                  {lang === "nl"
-                                    ? "Zout"
-                                    : lang === "en"
-                                      ? "Salt"
-                                      : lang === "de"
-                                        ? "Salz"
-                                        : "Sel"}
-                                </span>
-                                <span className="font-mono font-semibold text-[#190D10]">
-                                  {eLabel.saltPer100ml}
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      )}
-
-                    {eLabel.ingredients?.[lang] && (
-                      <div className="text-xs sm:text-sm text-[#2D2225] leading-relaxed">
-                        <span className="font-bold text-[#5E1724]">
-                          {lang === "nl"
-                            ? "Ingrediënten: "
-                            : lang === "en"
-                              ? "Ingredients: "
-                              : lang === "de"
-                                ? "Zutaten: "
-                                : "Ingrédients : "}
-                        </span>
-                        <span>{eLabel.ingredients[lang]}</span>
-                      </div>
-                    )}
-
-                    {(eLabel.bottledBy || eLabel.ean || eLabel.eLabelUrl || eLabel.techSheetUrl) && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#5B4D50]">
-                        <span>
-                          {[eLabel.bottledBy, eLabel.ean ? `EAN ${eLabel.ean}` : ""]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
-                        <div className="flex flex-wrap items-center gap-3">
-                          {eLabel.eLabelUrl && (
-                            <a
-                              href={eLabel.eLabelUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 font-bold text-[#5E1724] hover:underline"
-                            >
-                              <span>
-                                {lang === "nl"
-                                  ? "Officiële QR e-label"
-                                  : lang === "en"
-                                    ? "Official E-Label"
-                                    : lang === "de"
-                                      ? "Offizielles E-Label"
-                                      : "E-label officiel"}
-                              </span>
-                              <ExternalLink className="w-3 h-3" />
-                            </a>
-                          )}
-                          {eLabel.techSheetUrl && (
-                            <a
-                              href={eLabel.techSheetUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 font-bold text-[#5E1724] hover:underline"
-                            >
-                              <span>PDF</span>
-                              <ExternalLink className="w-3 h-3" />
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-            {/* Dynamic Logistics Strip */}
-            <div className="rounded-2xl bg-white border border-[#5E1724]/10 p-4 space-y-2 text-xs text-[#3D3134]">
-              <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-[#5E1724] shrink-0" />
-                <span>
-                  <strong className="text-[#190D10]">
-                    {lang === "nl"
-                      ? "Gratis afhaling:"
-                      : lang === "en"
-                        ? "Free pickup:"
-                        : lang === "de"
-                          ? "Gratis Abholung:"
-                          : "Retrait gratuit :"}
-                  </strong>{" "}
-                  {conciergeCity}
+        {/* Band 2, Row 3: Terroir Guide CTA & Dynamic Logistics Strip (height-matched) */}
+        <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          {regionSlug && (
+            <Link
+              href={`/vins/${regionSlug}`}
+              className="lg:col-span-5 group flex items-center justify-between gap-3 rounded-2xl bg-white hover:bg-[#FAF6F0] border border-[#5E1724]/12 hover:border-[#5E1724]/35 px-5 py-4 transition-colors no-underline"
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <span className="w-9 h-9 rounded-xl bg-[#5E1724]/8 text-[#5E1724] flex items-center justify-center shrink-0">
+                  <MapPin className="w-4 h-4" />
                 </span>
-              </div>
-              <div className="flex items-start gap-2">
-                <Truck className="w-4 h-4 text-[#5E1724] shrink-0 mt-0.5" />
-                <span>
-                  <strong className="text-[#190D10]">DPD 48h:</strong> BE €{shippingConfig.shippingRatesEur.BE} · NL/LU/DE €{shippingConfig.shippingRatesEur.NL} · FR €{shippingConfig.shippingRatesEur.FR}{" "}
-                  <span className="text-[#66585B]">
-                    ·{" "}
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-[#785719]">
                     {lang === "nl"
-                      ? "Breukvrije verpakking"
+                      ? "Terroir & appellatie"
                       : lang === "en"
-                        ? "Break-proof packaging"
+                        ? "Terroir & appellation"
                         : lang === "de"
-                          ? "Bruchsichere Verpackung"
-                          : "Emballage anti-casse"}
-                  </span>
-                </span>
+                          ? "Terroir & Appellation"
+                          : "Terroir & appellation"}
+                  </p>
+                  <p className="text-sm font-bold text-[#190D10] group-hover:text-[#5E1724] transition-colors truncate">
+                    {lang === "nl"
+                      ? `Ontdek de terroirgids ${region}`
+                      : lang === "en"
+                        ? `Explore the ${region} Terroir Guide`
+                        : lang === "de"
+                          ? `Terroir-Guide ${region} entdecken`
+                          : `Découvrir le Guide ${region}`}
+                  </p>
+                </div>
               </div>
+              <ArrowRight className="w-4 h-4 text-[#5E1724] shrink-0 group-hover:translate-x-1 transition-transform" />
+            </Link>
+          )}
+
+          <div
+            className={`${
+              regionSlug ? "lg:col-span-7" : "lg:col-span-12"
+            } rounded-2xl bg-white border border-[#5E1724]/10 px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-[#3D3134]`}
+          >
+            <div className="flex items-center gap-2.5">
+              <MapPin className="w-4 h-4 text-[#5E1724] shrink-0" />
+              <span>
+                <strong className="text-[#190D10]">
+                  {lang === "nl"
+                    ? "Gratis afhaling:"
+                    : lang === "en"
+                      ? "Free pickup:"
+                      : lang === "de"
+                        ? "Gratis Abholung:"
+                        : "Retrait gratuit :"}
+                </strong>{" "}
+                {conciergeCity}
+              </span>
+            </div>
+            <div className="flex items-start sm:items-center gap-2.5">
+              <Truck className="w-4 h-4 text-[#5E1724] shrink-0 mt-0.5 sm:mt-0" />
+              <span>
+                {(() => {
+                  const euRates = COUNTRY_OPTIONS.filter((o) => !o.freeShippingEligible).map(
+                    (o) => shippingConfig.shippingRatesEur[o.code] ?? o.rate
+                  );
+                  const euMin = Math.min(...euRates);
+                  const euMax = Math.max(...euRates);
+                  return (
+                    <>
+                      <strong className="text-[#190D10]">
+                        {lang === "fr" ? "DPD Europe :" : "DPD Europe:"}
+                      </strong>{" "}
+                      BE €{shippingConfig.shippingRatesEur.BE} · NL/LU/DE €{shippingConfig.shippingRatesEur.NL} · FR €{shippingConfig.shippingRatesEur.FR} · EU €{euMin}–€{euMax}{" "}
+                      <span className="text-[#66585B]">
+                        ·{" "}
+                        {shippingConfig.freeShippingEnabled &&
+                        shippingConfig.freeShippingThresholdEur > 0
+                          ? lang === "nl"
+                            ? `Gratis vanaf €${shippingConfig.freeShippingThresholdEur} (BE/NL/LU/DE/FR)`
+                            : lang === "en"
+                              ? `Free ≥ €${shippingConfig.freeShippingThresholdEur} (BE/NL/LU/DE/FR)`
+                              : lang === "de"
+                                ? `Gratis ab €${shippingConfig.freeShippingThresholdEur} (BE/NL/LU/DE/FR)`
+                                : `Gratuit dès €${shippingConfig.freeShippingThresholdEur} (BE/NL/LU/DE/FR)`
+                          : lang === "nl"
+                            ? "Breukvrije verpakking"
+                            : lang === "en"
+                              ? "Break-proof packaging"
+                              : lang === "de"
+                                ? "Bruchsichere Verpackung"
+                                : "Emballage anti-casse"}
+                      </span>
+                    </>
+                  );
+                })()}
+              </span>
             </div>
           </div>
         </div>

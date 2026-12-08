@@ -8,11 +8,13 @@ import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
 import {
   COUNTRY_OPTIONS,
   getCountryOption,
+  isValidCountryCode,
   calculateDpdShipping,
   calculateParcelSummary,
   DPD_MAX_KG,
   type CountryCode,
   type ReceiveMethod,
+  type ShippingZone,
 } from "@/utils/shipping";
 import { formatRawPrice } from "@/utils/currency";
 import { computeCouponEffect, getProductPrice, getExclVatPrice } from "@/utils/pricing";
@@ -189,9 +191,58 @@ interface SubmittedOrderSnapshot {
   pdfBase64?: string | null;
 }
 
+const SHIPPING_ZONE_ORDER: ShippingZone[] = [
+  "core",
+  "west_north_central",
+  "central",
+  "iberian_adriatic_ireland",
+  "southeast_baltic",
+];
+
+const SHIPPING_ZONE_LABELS: Record<ShippingZone, Record<CheckoutLang, string>> = {
+  core: {
+    fr: "Zone Core (Gratuit dès seuil)",
+    nl: "Core Zone (Gratis vanaf drempel)",
+    en: "Core Zone (Free over threshold)",
+    de: "Kernzone (Gratis ab Schwellenwert)",
+  },
+  west_north_central: {
+    fr: "UE Ouest & Nord-Centre",
+    nl: "West- & Noord-Centraal-EU",
+    en: "West & North-Central EU",
+    de: "West- & Nordmitteleuropa",
+  },
+  central: {
+    fr: "Europe Centrale",
+    nl: "Centraal-Europa",
+    en: "Central Europe",
+    de: "Mitteleuropa",
+  },
+  iberian_adriatic_ireland: {
+    fr: "Péninsule Ibérique, Adriatique & Irlande",
+    nl: "Iberië, Adriatische regio & Ierland",
+    en: "Iberia, Adriatic & Ireland",
+    de: "Iberien, Adria & Irland",
+  },
+  southeast_baltic: {
+    fr: "Sud-Est & Pays Baltes",
+    nl: "Zuidoost- & Baltische EU",
+    en: "South-East & Baltics EU",
+    de: "Südost- & Baltische EU",
+  },
+};
+
+const INLINE_SVG_FLAGS = new Set<CountryCode>(["BE", "NL", "LU", "DE", "FR"]);
+
 function CountryFlag({ code }: { code: CountryCode }) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [code]);
+
   return (
-    <span className="inline-flex w-6 h-4 rounded-[3px] overflow-hidden ring-1 ring-black/10 shrink-0">
+    <span className="inline-flex w-6 h-4 rounded-[3px] overflow-hidden ring-1 ring-black/10 shrink-0 bg-[#EFE6D8] items-center justify-center">
       {code === "BE" && (
         <svg viewBox="0 0 3 2" className="w-full h-full">
           <rect width="1" height="2" x="0" fill="#1A1919" />
@@ -227,7 +278,78 @@ function CountryFlag({ code }: { code: CountryCode }) {
           <rect width="1" height="2" x="2" fill="#ED2939" />
         </svg>
       )}
+      {!INLINE_SVG_FLAGS.has(code) && !imgFailed && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={`https://flagcdn.com/w40/${code.toLowerCase()}.png`}
+          alt={code}
+          loading="lazy"
+          onError={() => setImgFailed(true)}
+          className="w-full h-full object-cover"
+        />
+      )}
+      {!INLINE_SVG_FLAGS.has(code) && imgFailed && (
+        <span className="text-[9px] font-mono font-bold text-[#5E1724] leading-none">
+          {code}
+        </span>
+      )}
     </span>
+  );
+}
+
+function NonCoreEuNotice({
+  lang,
+  thresholdFormatted,
+  compact = false,
+}: {
+  lang: CheckoutLang;
+  thresholdFormatted: string;
+  compact?: boolean;
+}) {
+  const textClass = compact
+    ? "text-[11px] text-[#5B4D50] leading-relaxed"
+    : "text-xs text-[#5B4D50] bg-[#FAF6F0] border border-[#5E1724]/12 rounded-lg px-3 py-2 leading-relaxed";
+
+  return (
+    <p className={textClass}>
+      {lang === "nl" ? (
+        <>
+          DPD-levering op het Europese vasteland (3–8d, excl. eilanden). Gratis verzending vanaf{" "}
+          {thresholdFormatted} geldt voor BE, NL, LU, DE en FR. UK, CH, NO, FI, SE of eilanden:{" "}
+          <Link href="/contact" className="font-semibold text-[#5E1724] underline">
+            offerte aanvragen
+          </Link>
+          .
+        </>
+      ) : lang === "en" ? (
+        <>
+          Continental mainland EU DPD delivery (3–8d, excl. islands). Free shipping ≥{" "}
+          {thresholdFormatted} applies to BE, NL, LU, DE &amp; FR. UK, CH, NO, FI, SE or islands:{" "}
+          <Link href="/contact" className="font-semibold text-[#5E1724] underline">
+            request a quote
+          </Link>
+          .
+        </>
+      ) : lang === "de" ? (
+        <>
+          DPD-Festlandlieferung in der EU (3–8T, ohne Inseln). Gratisversand ab{" "}
+          {thresholdFormatted} gilt für BE, NL, LU, DE &amp; FR. UK, CH, NO, FI, SE oder Inseln:{" "}
+          <Link href="/contact" className="font-semibold text-[#5E1724] underline">
+            Angebot anfragen
+          </Link>
+          .
+        </>
+      ) : (
+        <>
+          Livraison DPD UE continentale (3–8j, hors îles). Livraison offerte dès{" "}
+          {thresholdFormatted} uniquement pour BE, NL, LU, DE et FR. UK, CH, NO, FI, SE ou îles :{" "}
+          <Link href="/contact" className="font-semibold text-[#5E1724] underline">
+            devis sur demande
+          </Link>
+          .
+        </>
+      )}
+    </p>
   );
 }
 
@@ -384,8 +506,8 @@ export default function CheckoutPage() {
           if (c.line1) setStreet((prev) => prev || c.line1);
           if (c.postalCode) setPostalCode((prev) => prev || c.postalCode);
           if (c.city) setCity((prev) => prev || c.city);
-          if (c.country && ["BE", "NL", "LU", "DE", "FR"].includes(c.country)) {
-            setCountry(c.country as CountryCode);
+          if (c.country && isValidCountryCode(c.country)) {
+            setCountry(c.country.trim().toUpperCase() as CountryCode);
           }
           if (c.shippingType === "pickup") {
             setReceiveMethod("pickup");
@@ -2416,44 +2538,78 @@ export default function CheckoutPage() {
                               {selectedCountry.label[activeLang]}
                             </span>
                           </span>
-                          <ChevronDown
-                            className={`w-4 h-4 text-[#5E1724] transition-transform duration-200 shrink-0 ${countryOpen ? "rotate-180" : ""
-                              }`}
-                          />
+                          <span className="flex items-center gap-2 shrink-0">
+                            <span className="text-xs font-mono font-semibold text-[#5E1724]">
+                              €{selectedCountry.rate}/{t.parcelOne} · {selectedCountry.minDays}–{selectedCountry.maxDays}
+                              {activeLang === "de" ? "T" : activeLang === "en" || activeLang === "nl" ? "d" : "j"}
+                            </span>
+                            <ChevronDown
+                              className={`w-4 h-4 text-[#5E1724] transition-transform duration-200 shrink-0 ${countryOpen ? "rotate-180" : ""
+                                }`}
+                            />
+                          </span>
                         </button>
 
                         {countryOpen && (
-                          <div className="absolute left-0 right-0 mt-1.5 rounded-xl bg-white border border-[#5E1724]/15 shadow-xl overflow-hidden z-30 divide-y divide-[#5E1724]/8">
-                            {COUNTRY_OPTIONS.map((c) => {
-                              const isSelected = c.code === country;
+                          <div className="absolute left-0 right-0 mt-1.5 rounded-xl bg-white border border-[#5E1724]/15 shadow-xl max-h-72 overflow-y-auto z-30">
+                            {SHIPPING_ZONE_ORDER.map((zone) => {
+                              const zoneCountries = COUNTRY_OPTIONS.filter((c) => c.zone === zone);
+                              if (zoneCountries.length === 0) return null;
+                              const dayUnit = activeLang === "de" ? "T" : activeLang === "en" || activeLang === "nl" ? "d" : "j";
                               return (
-                                <button
-                                  key={c.code}
-                                  type="button"
-                                  onClick={() => {
-                                    setCountry(c.code);
-                                    setCountryOpen(false);
-                                  }}
-                                  className={`w-full px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${isSelected
-                                    ? "bg-[#5E1724]/[0.06] text-[#5E1724]"
-                                    : "hover:bg-[#FAF6F0] text-[#190D10]"
-                                    }`}
-                                >
-                                  <span className="flex items-center gap-2.5">
-                                    <CountryFlag code={c.code} />
-                                    <span className="text-sm font-semibold">
-                                      {c.label[activeLang]}
+                                <div key={zone}>
+                                  <div className="sticky top-0 z-10 bg-[#FAF6F0]/95 backdrop-blur-xs px-4 py-1.5 border-y border-[#5E1724]/10 first:border-t-0">
+                                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#785719]">
+                                      {SHIPPING_ZONE_LABELS[zone][activeLang]}
                                     </span>
-                                  </span>
-                                  {isSelected && (
-                                    <Check className="w-4 h-4 text-[#5E1724] shrink-0" />
-                                  )}
-                                </button>
+                                  </div>
+                                  <div className="divide-y divide-[#5E1724]/8">
+                                    {zoneCountries.map((c) => {
+                                      const isSelected = c.code === country;
+                                      const option = getCountryOption(c.code, shippingConfig.shippingRatesEur);
+                                      return (
+                                        <button
+                                          key={c.code}
+                                          type="button"
+                                          onClick={() => {
+                                            setCountry(c.code);
+                                            setCountryOpen(false);
+                                          }}
+                                          className={`w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${isSelected
+                                            ? "bg-[#5E1724]/[0.06] text-[#5E1724]"
+                                            : "hover:bg-[#FAF6F0] text-[#190D10]"
+                                            }`}
+                                        >
+                                          <span className="flex items-center gap-2.5 min-w-0">
+                                            <CountryFlag code={c.code} />
+                                            <span className="text-sm font-semibold truncate">
+                                              {c.label[activeLang]}
+                                            </span>
+                                          </span>
+                                          <span className="flex items-center gap-2 shrink-0">
+                                            <span className="text-xs font-mono text-[#5B4D50]">
+                                              €{option.rate}/{t.parcelOne} · {c.minDays}–{c.maxDays}{dayUnit}
+                                            </span>
+                                            {isSelected && (
+                                              <Check className="w-4 h-4 text-[#5E1724] shrink-0" />
+                                            )}
+                                          </span>
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
                               );
                             })}
                           </div>
                         )}
                       </div>
+                      {!dpdPreview.freeShippingEligible && (
+                        <NonCoreEuNotice
+                          lang={activeLang}
+                          thresholdFormatted={formatRawPrice(freeShippingThresholdEur)}
+                        />
+                      )}
                     </div>
 
                     <div className="space-y-1.5">
@@ -2659,7 +2815,13 @@ export default function CheckoutPage() {
                             : "text-[#5B4D50]"
                             }`}
                         >
-                          {t.deliverySub}
+                          {activeLang === "nl"
+                            ? `Verzekerde verzending (${selectedCountry.minDays}–${selectedCountry.maxDays} werkdagen) in stevige wijndoos`
+                            : activeLang === "en"
+                              ? `Insured shipping (${selectedCountry.minDays}–${selectedCountry.maxDays} business days) in reinforced wine packaging`
+                              : activeLang === "de"
+                                ? `Versicherter Versand (${selectedCountry.minDays}–${selectedCountry.maxDays} Werktage) im verstärkten Weinkarton`
+                                : `Expédition assurée (${selectedCountry.minDays}–${selectedCountry.maxDays} j ouvrés) en caisse renforcée`}
                         </p>
                       </div>
                     </div>
@@ -2781,6 +2943,13 @@ export default function CheckoutPage() {
                                     ? `Hinweis: Gratis-Versand ab ${formatRawPrice(freeShippingThresholdEur)} inkl. MwSt.`
                                     : `Info : livraison offerte dès ${formatRawPrice(freeShippingThresholdEur)} TVAC.`}
                             </p>
+                          )}
+                          {!dpdPreview.freeShippingEligible && (
+                            <NonCoreEuNotice
+                              lang={activeLang}
+                              thresholdFormatted={formatRawPrice(freeShippingThresholdEur)}
+                              compact
+                            />
                           )}
                         </div>
                       )}

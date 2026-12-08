@@ -17,6 +17,7 @@ import { useLocale } from "next-intl";
 import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
 import { LocationLauncher } from "@/components/ui/LocationLauncher";
 import { WeVinoSelect } from "@/components/ui/WeVinoSelect";
+import { COUNTRY_OPTIONS } from "@/utils/shipping";
 
 type ContactSubject = "general" | "shipping_quote" | "pickup" | "advice";
 
@@ -28,6 +29,11 @@ export default function ContactPage() {
   const threshold = shippingConfig.freeShippingThresholdEur;
   const freeShippingEnabled = shippingConfig.freeShippingEnabled && threshold > 0;
   const rates = shippingConfig.shippingRatesEur;
+  const nonCoreRates = COUNTRY_OPTIONS.filter((o) => !o.freeShippingEligible).map(
+    (o) => rates[o.code] ?? o.rate
+  );
+  const euMin = Math.min(...nonCoreRates);
+  const euMax = Math.max(...nonCoreRates);
   const googleReviewsUrl = process.env.NEXT_PUBLIC_GOOGLE_REVIEWS_URL?.trim();
 
   const [subject, setSubject] = useState<ContactSubject>("general");
@@ -52,11 +58,11 @@ export default function ContactPage() {
       directPickup: "Liedekerke (sur RDV)",
       responseNote: "Réponse sous 24h ouvrées par notre équipe sommelier.",
       routeBtn: "Itinéraire",
-      shippingTitle: "Livraison DPD & Retrait",
+      shippingTitle: "Livraison DPD (23 pays UE) & Retrait",
       shippingPickup: "Retrait Liedekerke : Gratuit (sur RDV)",
-      shippingDpd: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR} (≤20 kg)`,
-      shippingFree: freeShippingEnabled ? `Offert dès ${threshold} € TVAC` : "Expédition assurée ~48h",
-      otherQuote: "Autre pays / > 20 kg",
+      shippingDpd: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR} · UE €${euMin}–€${euMax} (≤20 kg)`,
+      shippingFree: freeShippingEnabled ? `Offert ≥ ${threshold} € (BE/NL/LU/DE/FR)` : "Assuré · 23 pays UE",
+      otherQuote: "UK / CH / NO / FI / SE / îles ou > 20 kg",
       horecaLink: "Espace HoReCa & B2B",
       reviewsCta: "Avis Google",
       formTitle: "Envoyer un message",
@@ -99,11 +105,11 @@ export default function ContactPage() {
       directPickup: "Liedekerke (op afspraak)",
       responseNote: "Antwoord binnen 24 uur op werkdagen door ons sommelierteam.",
       routeBtn: "Route",
-      shippingTitle: "DPD-levering & Afhaling",
+      shippingTitle: "DPD-levering (23 EU-landen) & Afhaling",
       shippingPickup: "Afhaling Liedekerke: Gratis (op afspraak)",
-      shippingDpd: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR} (≤20 kg)`,
-      shippingFree: freeShippingEnabled ? `Gratis vanaf €${threshold} incl. btw` : "Verzekerd ~48u",
-      otherQuote: "Ander land / > 20 kg",
+      shippingDpd: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR} · EU €${euMin}–€${euMax} (≤20 kg)`,
+      shippingFree: freeShippingEnabled ? `Gratis ≥ €${threshold} (BE/NL/LU/DE/FR)` : "Verzekerd · 23 EU-landen",
+      otherQuote: "VK / CH / NO / FI / SE / eilanden of > 20 kg",
       horecaLink: "Horeca & B2B",
       reviewsCta: "Google Reviews",
       formTitle: "Stuur een bericht",
@@ -146,11 +152,11 @@ export default function ContactPage() {
       directPickup: "Liedekerke (by appointment)",
       responseNote: "Reply within 24 business hours from our sommelier team.",
       routeBtn: "Directions",
-      shippingTitle: "DPD Shipping & Pickup",
+      shippingTitle: "DPD Shipping (23 EU Countries) & Pickup",
       shippingPickup: "Liedekerke pickup: Free (by appointment)",
-      shippingDpd: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR} (≤20 kg)`,
-      shippingFree: freeShippingEnabled ? `Free over €${threshold} incl. VAT` : "Insured ~48h",
-      otherQuote: "Other country / > 20 kg",
+      shippingDpd: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR} · EU €${euMin}–€${euMax} (≤20 kg)`,
+      shippingFree: freeShippingEnabled ? `Free ≥ €${threshold} (BE/NL/LU/DE/FR)` : "Insured · 23 EU countries",
+      otherQuote: "UK / CH / NO / FI / SE / islands or > 20 kg",
       horecaLink: "HoReCa & Trade",
       reviewsCta: "Google Reviews",
       formTitle: "Send a message",
@@ -193,11 +199,11 @@ export default function ContactPage() {
       directPickup: "Liedekerke (nach Termin)",
       responseNote: "Antwort innerhalb von 24 Std. werktags durch unser Sommelier-Team.",
       routeBtn: "Anfahrt",
-      shippingTitle: "DPD-Versand & Abholung",
+      shippingTitle: "DPD-Versand (23 EU-Länder) & Abholung",
       shippingPickup: "Abholung Liedekerke: Kostenlos (nach Termin)",
-      shippingDpd: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR} (≤20 kg)`,
-      shippingFree: freeShippingEnabled ? `Gratis ab €${threshold} inkl. MwSt.` : "Versichert ~48h",
-      otherQuote: "Anderes Land / > 20 kg",
+      shippingDpd: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR} · EU €${euMin}–€${euMax} (≤20 kg)`,
+      shippingFree: freeShippingEnabled ? `Gratis ab €${threshold} (BE/NL/LU/DE/FR)` : "Versichert · 23 EU-Länder",
+      otherQuote: "UK / CH / NO / FI / SE / Inseln oder > 20 kg",
       horecaLink: "HoReCa & B2B",
       reviewsCta: "Google-Bewertungen",
       formTitle: "Nachricht senden",

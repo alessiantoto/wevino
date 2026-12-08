@@ -5,22 +5,22 @@ const TERMS_META: Record<string, { title: string; description: string }> = {
   fr: {
     title: "Conditions Générales de Vente | WEVINO",
     description:
-      "Conditions générales de vente WeVino (Liedekerke, Belgique) : prix HTVA & TVAC 21%, livraison DPD (BE €12, NL/LU/DE €18, FR €25) et retrait gratuit sur rendez-vous.",
+      "Conditions générales de vente WeVino (Liedekerke, Belgique) : prix HTVA & TVAC 21%, livraison DPD dans 23 pays de l'UE (BE €12, NL/LU/DE €18, FR €25, offert ≥ €250 ; Europe €29–€42) et retrait gratuit.",
   },
   nl: {
     title: "Algemene Verkoopvoorwaarden | WEVINO",
     description:
-      "Algemene verkoopvoorwaarden WeVino (Liedekerke, België): prijzen excl. & incl. 21% btw, DPD-levering (BE €12, NL/LU/DE €18, FR €25) en gratis afhaling na afspraak.",
+      "Algemene verkoopvoorwaarden WeVino (Liedekerke, België): prijzen excl. & incl. 21% btw, DPD-levering in 23 EU-landen (BE €12, NL/LU/DE €18, FR €25, gratis ≥ €250; EU €29–€42) en gratis afhaling.",
   },
   en: {
     title: "Terms & Conditions of Sale | WEVINO",
     description:
-      "WeVino Terms & Conditions of Sale (Liedekerke, Belgium): Excl. & Incl. 21% VAT pricing, DPD shipping (BE €12, NL/LU/DE €18, FR €25) and free pickup by appointment.",
+      "WeVino Terms & Conditions of Sale (Liedekerke, Belgium): Excl. & Incl. 21% VAT pricing, DPD delivery across 23 EU countries (BE €12, NL/LU/DE €18, FR €25, free ≥ €250; EU €29–€42) and free pickup.",
   },
   de: {
     title: "Allgemeine Geschäftsbedingungen | WEVINO",
     description:
-      "Allgemeine Verkaufsbedingungen WeVino (Liedekerke, Belgien): Preise Exkl. & Inkl. 21% MwSt., DPD-Versand (BE €12, NL/LU/DE €18, FR €25) und kostenlose Abholung nach Vereinbarung.",
+      "Allgemeine Verkaufsbedingungen WeVino (Liedekerke, Belgien): Preise Exkl. & Inkl. 21% MwSt., DPD-Versand in 23 EU-Länder (BE €12, NL/LU/DE €18, FR €25, gratis ≥ €250; EU €29–€42) und kostenlose Abholung.",
   },
 };
 

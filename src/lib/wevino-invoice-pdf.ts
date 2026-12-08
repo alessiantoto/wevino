@@ -1,5 +1,6 @@
 import { PDFDocument, PageSizes, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import type { WeVinoBusinessConfig } from "@/lib/wevino-config-types";
+import { COUNTRY_OPTIONS } from "@/utils/shipping";
 
 export type WeVinoOrderLang = "fr" | "nl" | "en" | "de";
 
@@ -210,12 +211,26 @@ export function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+const toAsciiCountryLabels = (
+  labels: Record<WeVinoOrderLang, string>
+): Record<WeVinoOrderLang, string> => ({
+  fr: labels.fr.normalize("NFD").replace(/[\u0300-\u036f]/g, ""),
+  nl: labels.nl.normalize("NFD").replace(/[\u0300-\u036f]/g, ""),
+  en: labels.en.normalize("NFD").replace(/[\u0300-\u036f]/g, ""),
+  de: labels.de.normalize("NFD").replace(/[\u0300-\u036f]/g, ""),
+});
+
 const COUNTRY_NAMES: Record<string, Record<WeVinoOrderLang, string>> = {
-  BE: { fr: "Belgique", nl: "Belgie", en: "Belgium", de: "Belgien" },
-  NL: { fr: "Pays-Bas", nl: "Nederland", en: "Netherlands", de: "Niederlande" },
-  LU: { fr: "Luxembourg", nl: "Luxemburg", en: "Luxembourg", de: "Luxemburg" },
-  DE: { fr: "Allemagne", nl: "Duitsland", en: "Germany", de: "Deutschland" },
-  FR: { fr: "France", nl: "Frankrijk", en: "France", de: "Frankreich" },
+  ...Object.fromEntries(
+    COUNTRY_OPTIONS.map((opt) => [opt.code, toAsciiCountryLabels(opt.label)])
+  ),
+  GB: {
+    fr: "Royaume-Uni",
+    nl: "Verenigd Koninkrijk",
+    en: "United Kingdom",
+    de: "Vereinigtes Konigreich",
+  },
+  CH: { fr: "Suisse", nl: "Zwitserland", en: "Switzerland", de: "Schweiz" },
 };
 
 function getLocalizedCountry(codeOrName: string | undefined, lang: WeVinoOrderLang): string {

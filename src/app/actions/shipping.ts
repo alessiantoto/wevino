@@ -62,16 +62,15 @@ export async function checkPacketaConnection() {
 
 import { getSiteSetting, updateSiteSetting } from '@/app/actions/settings';
 import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache';
+import {
+  COUNTRY_OPTIONS,
+  DEFAULT_DPD_RATES_EUR,
+  type CountryCode,
+} from '@/utils/shipping';
 
-export type WeVinoCountryCode = "BE" | "NL" | "LU" | "DE" | "FR";
+export type WeVinoCountryCode = CountryCode;
 
-export interface ShippingRatesEur {
-  BE: number;
-  NL: number;
-  LU: number;
-  DE: number;
-  FR: number;
-}
+export type ShippingRatesEur = Record<CountryCode, number>;
 
 export interface AnnouncementCustomText {
   fr: string;
@@ -92,11 +91,7 @@ export interface ShippingPlatformConfig {
 }
 
 const DEFAULT_SHIPPING_RATES_EUR: ShippingRatesEur = {
-  BE: 12,
-  NL: 18,
-  LU: 18,
-  DE: 18,
-  FR: 25,
+  ...DEFAULT_DPD_RATES_EUR,
 };
 
 const DEFAULT_ANNOUNCEMENT_CUSTOM_TEXT: AnnouncementCustomText = {
@@ -122,6 +117,16 @@ function sanitizeNonNegative(val: unknown, fallback: number): number {
   return Number.isFinite(num) && num >= 0 ? num : fallback;
 }
 
+function normalizeShippingRates(rawRates: unknown): ShippingRatesEur {
+  const ratesObj =
+    rawRates && typeof rawRates === "object" ? (rawRates as Record<string, unknown>) : {};
+  const normalized = {} as ShippingRatesEur;
+  for (const { code } of COUNTRY_OPTIONS) {
+    normalized[code] = sanitizeNonNegative(ratesObj[code], DEFAULT_SHIPPING_RATES_EUR[code]);
+  }
+  return normalized;
+}
+
 function normalizeShippingConfig(raw: any): ShippingPlatformConfig {
   if (!raw || typeof raw !== "object") {
     return {
@@ -136,7 +141,6 @@ function normalizeShippingConfig(raw: any): ShippingPlatformConfig {
     DEFAULT_SHIPPING_CONFIG.free_shipping_threshold_eur
   );
 
-  const rates = raw.shipping_rates_eur || {};
   const custom = raw.announcement_custom_text || {};
 
   return {
@@ -146,13 +150,7 @@ function normalizeShippingConfig(raw: any): ShippingPlatformConfig {
     free_shipping_enabled:
       typeof raw.free_shipping_enabled === "boolean" ? raw.free_shipping_enabled : true,
     free_shipping_threshold_eur: thresholdEur,
-    shipping_rates_eur: {
-      BE: sanitizeNonNegative(rates.BE, DEFAULT_SHIPPING_RATES_EUR.BE),
-      NL: sanitizeNonNegative(rates.NL, DEFAULT_SHIPPING_RATES_EUR.NL),
-      LU: sanitizeNonNegative(rates.LU, DEFAULT_SHIPPING_RATES_EUR.LU),
-      DE: sanitizeNonNegative(rates.DE, DEFAULT_SHIPPING_RATES_EUR.DE),
-      FR: sanitizeNonNegative(rates.FR, DEFAULT_SHIPPING_RATES_EUR.FR),
-    },
+    shipping_rates_eur: normalizeShippingRates(raw.shipping_rates_eur),
     announcement_show_free_shipping:
       typeof raw.announcement_show_free_shipping === "boolean"
         ? raw.announcement_show_free_shipping

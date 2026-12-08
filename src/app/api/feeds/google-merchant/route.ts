@@ -3,6 +3,7 @@ import { COUNTRY_SHIPPING_INFO, SHIPPING_COUNTRIES } from "@/lib/schema";
 import { getWeVinoWinesServer } from "@/lib/wevino-catalog";
 import { getWeVinoPublicConfig } from "@/lib/wevino-settings";
 import { getShippingConfig } from "@/app/actions/shipping";
+import { isValidCountryCode, type CountryCode } from "@/utils/shipping";
 
 function escapeXml(unsafe: string): string {
   return unsafe
@@ -19,9 +20,9 @@ export async function GET(request: NextRequest) {
     const langParam = searchParams.get("lang") || searchParams.get("locale") || "fr";
     const lang: "fr" | "nl" | "en" | "de" =
       langParam === "nl" || langParam === "en" || langParam === "de" ? langParam : "fr";
-    const requestedCountry = searchParams.get("country")?.toUpperCase();
-    const countriesToInclude =
-      requestedCountry && (SHIPPING_COUNTRIES as readonly string[]).includes(requestedCountry)
+    const requestedCountry = searchParams.get("country")?.trim().toUpperCase();
+    const countriesToInclude: CountryCode[] =
+      requestedCountry && isValidCountryCode(requestedCountry)
         ? [requestedCountry]
         : [...SHIPPING_COUNTRIES];
 
@@ -55,10 +56,8 @@ export async function GET(request: NextRequest) {
       const shippingXml = countriesToInclude
         .map((cCode) => {
           const info = COUNTRY_SHIPPING_INFO[cCode];
-          const liveRate =
-            shippingCfg.shipping_rates_eur?.[
-              cCode as keyof typeof shippingCfg.shipping_rates_eur
-            ] ?? info.rateEur;
+          if (!info) return "";
+          const liveRate = shippingCfg.shipping_rates_eur?.[cCode] ?? info.rateEur;
           const shipCost = `${Number(liveRate).toFixed(2)} EUR`;
           const shipService = `${info.carrier} Insured Parcel ≤ 20 kg (${info.minDays}-${info.maxDays} days)`;
           return `

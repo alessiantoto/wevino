@@ -79,6 +79,7 @@ import { updateAdminPassword } from '@/app/actions/admin-auth';
 import { getSiteSetting, updateSiteSetting } from '@/app/actions/settings';
 import { getShippingRates, updateShippingRate, addShippingRate, deleteShippingRate } from '@/app/actions/shipping-rates';
 import { ALLOWED_SHIPPING_COUNTRIES, SHIPPING_RATES, COUNTRY_SERVICES } from '@/lib/shipping-config';
+import { COUNTRY_OPTIONS } from '@/utils/shipping';
 import { WeVinoBusinessTab } from './WeVinoBusinessTab';
 import { getWeVinoAdminBusinessConfigAction, saveWeVinoBusinessConfigAction } from '@/app/actions/wevino-settings';
 import toast from 'react-hot-toast';
@@ -88,7 +89,8 @@ const COUNTRY_NAMES: Record<string, string> = {
   HU: "Hungary", BG: "Bulgaria", CZ: "Czechia", SK: "Slovakia", PL: "Poland",
   DE: "Germany", AT: "Austria", IT: "Italy", FR: "France", GR: "Greece",
   BE: "Belgium", NL: "Netherlands", HR: "Croatia", SI: "Slovenia", ES: "Spain",
-  PT: "Portugal", GB: "United Kingdom", SE: "Sweden", FI: "Finland",
+  PT: "Portugal", DK: "Denmark", IE: "Ireland", RO: "Romania",
+  GB: "United Kingdom", SE: "Sweden", FI: "Finland",
   EE: "Estonia", LV: "Latvia", LT: "Lithuania", LU: "Luxembourg", CY: "Cyprus"
 };
 
@@ -1264,8 +1266,9 @@ export default function AdminSettingsPage() {
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
-                  {(['BE', 'NL', 'LU', 'DE', 'FR'] as const).map(code => {
-                    const countryName = COUNTRY_NAMES[code] || code;
+                  {COUNTRY_OPTIONS.map((countryOption) => {
+                    const code = countryOption.code;
+                    const countryName = COUNTRY_NAMES[code] || countryOption.label.en || code;
                     const isDisabled = checkoutControls.disabled_intl_countries?.includes(code);
                     const providerName = COUNTRY_SERVICES[code]?.hd?.[0]?.name || 'DPD / bpost';
                     const countryRates = dbRates.filter(r => r.country_code === code && r.shipping_type === 'hd').sort((a, b) => parseFloat(a.max_weight) - parseFloat(b.max_weight));

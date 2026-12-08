@@ -158,7 +158,7 @@ export function RegionLandingClient({
               ? "Flasche auf Lager (Liedekerke)"
               : "Flaschen auf Lager (Liedekerke)",
           fromLabel: "Ab",
-          deliveryNote: "DPD 48h · BE / NL / LU / DE / FR",
+          deliveryNote: "DPD Europa · 23 EU-Länder (BE €12 · EU €29–€42)",
           appellationsLabel: "Appellationen dieser Region",
           grapesLabel: "Rebsorten",
           vintagesLabel: "Jahrgänge",
@@ -185,7 +185,7 @@ export function RegionLandingClient({
               ? "fles in stock (Liedekerke)"
               : "flessen op voorraad (Liedekerke)",
           fromLabel: "Vanaf",
-          deliveryNote: "DPD 48u · BE / NL / LU / DE / FR",
+          deliveryNote: "DPD Europa · 23 EU-landen (BE €12 · EU €29–€42)",
           appellationsLabel: "Appellaties in deze regio",
           grapesLabel: "Druivenrassen",
           vintagesLabel: "Jaargangen",
@@ -212,7 +212,7 @@ export function RegionLandingClient({
               ? "bottle in stock (Liedekerke)"
               : "bottles in stock (Liedekerke)",
           fromLabel: "From",
-          deliveryNote: "DPD 48h · BE / NL / LU / DE / FR",
+          deliveryNote: "DPD Europe · 23 EU countries (BE €12 · EU €29–€42)",
           appellationsLabel: "Appellations in this region",
           grapesLabel: "Grape varieties",
           vintagesLabel: "Vintages",
@@ -238,7 +238,7 @@ export function RegionLandingClient({
               ? "bouteille en stock (Liedekerke)"
               : "bouteilles en stock (Liedekerke)",
           fromLabel: "Dès",
-          deliveryNote: "DPD 48h · BE / NL / LU / DE / FR",
+          deliveryNote: "DPD Europe · 23 pays UE (BE €12 · UE €29–€42)",
           appellationsLabel: "Appellations de la région",
           grapesLabel: "Cépages",
           vintagesLabel: "Millésimes",
