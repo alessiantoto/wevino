@@ -110,7 +110,7 @@ const RAW_WINES: RawWineTuple[] = [
   [24, "Jean Collet, Chablis Village", 2025, "Bourgogne", "Chablis", 26.0, "blanc"],
   [2, "Armand Rousseau, Gevrey-Chambertin", 2024, "Bourgogne", "Gevrey-Chambertin", 350.0, "rouge", true],
   [11, "Domaine Pigneret, Rully 1er Cru La Chaume", 2024, "Bourgogne", "Rully", 25.0, "blanc"],
-  [18, "Françoise et Denis Clair, Saint-Aubin 1er Cru Sous Roche Dumay", 2024, "Bourgogne", "Saint-Aubin", 45.0, "blanc", true],
+  [18, "Françoise et Denis Clair, Saint-Aubin 1er Cru Sur le Sentier du Clou", 2024, "Bourgogne", "Saint-Aubin", 45.0, "blanc", true],
   [25, "Rémi Jobard, Bourgogne Blanc", 2023, "Bourgogne", "Bourgogne", 34.0, "blanc"],
   [3, "Rémi Jobard, Meursault Les Chevalières", 2023, "Bourgogne", "Meursault", 95.0, "blanc", true],
   [3, "Rémi Jobard, Meursault 1er Cru Les Charmes", 2023, "Bourgogne", "Meursault", 135.0, "blanc", true],

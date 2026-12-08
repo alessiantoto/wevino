@@ -139,6 +139,9 @@ export const WINE_PHOTOS_BY_SLUG: Record<string, string[]> = {
   "remi-jobard-meursault-1er-cru-les-genevrieres-2023-meursault": [
     pImg("WhatsApp Image 2026-12-06 at 14.22.52 (2).jpeg"),
   ],
+  "francoise-et-denis-clair-saint-aubin-1er-cru-sur-le-sentier-du-clou-2024-saint-aubin": [
+    pImg("clair-saint-aubin-sentier-du-clou-2024.jpeg"),
+  ],
   "francoise-et-denis-clair-saint-aubin-1er-cru-sur-le-sentier-de-clou-2023-saint-aubin": [
     pImg("WhatsApp Image 2026-12-06 at 14.22.47.jpeg"),
   ],
@@ -171,6 +174,9 @@ export const WINE_PHOTOS_BY_SLUG: Record<string, string[]> = {
   ],
   "dureuil-janthial-nuits-saint-georges-1er-cru-clos-des-argillieres-2022-nuits-saint-georges": [
     pImg("WhatsApp Image 2026-12-06 at 14.22.53 (2).jpeg"),
+  ],
+  "dureuil-janthial-nuits-saint-georges-1er-cru-clos-des-argillieres-2021-nuits-saint-georges": [
+    pImg("dureuil-janthial-nuits-saint-georges-argillieres-2021.jpeg"),
   ],
   "vincent-dauvissat-chablis-1er-cru-vaillons-2020-chablis": [
     pImg("WhatsApp Image 2026-12-06 at 14.22.49.jpeg"),
@@ -502,6 +508,33 @@ export const WINE_ELABELS_BY_SLUG: Record<string, WineELabelData> = {
       nl: "Druiven, suiker (of sacharose), conserveermiddelen en antioxidanten (sulfieten), zuurteregelaars (wijnsteenzuur - E334). Gebotteld onder beschermende atmosfeer.",
       en: "Grapes, sugar (or sucrose), preservatives and antioxidants (sulphites), acidity regulators (tartaric acid - E334). Bottled in a protective atmosphere.",
       de: "Trauben, Zucker (oder Saccharose), Konservierungsstoffe und Antioxidantien (Sulfite), Säureregulatoren (Weinsäure - E334). Unter Schutzatmosphäre abgefüllt.",
+    },
+    allergens: {
+      fr: "Contient des sulfites et traces de lait",
+      nl: "Bevat sulfieten en sporen van melk",
+      en: "Contains sulphites and traces of milk",
+      de: "Enthält Sulfite und Spuren von Milch",
+    },
+    bottledBy: "Domaine Rémi Jobard, Meursault, Côte-d'Or, France",
+  },
+
+  "remi-jobard-meursault-1er-cru-les-charmes-2023-meursault": {
+    eLabelUrl: "https://www.wid.fr/get/app?uid=E0020807DD68EBC1",
+    abv: "13.5% vol",
+    volumeMl: 750,
+    energyKjPer100ml: 328,
+    energyKcalPer100ml: 78,
+    fatPer100ml: "0 g",
+    saturatedFatPer100ml: "0 g",
+    carbsPer100ml: "0.15 g",
+    sugarsPer100ml: "0.15 g",
+    proteinPer100ml: "0 g",
+    saltPer100ml: "0 g",
+    ingredients: {
+      fr: "Raisins*, sucre (ou saccharose)*, conservateurs et antioxydants (sulfites), régulateurs d'acidité (acide tartrique - E334). Mis en bouteille sous atmosphère protectrice (*issu de l'agriculture biologique).",
+      nl: "Druiven*, suiker (of sacharose)*, conserveermiddelen en antioxidanten (sulfieten), zuurteregelaars (wijnsteenzuur - E334). Gebotteld onder beschermende atmosfeer (*afkomstig uit biologische landbouw).",
+      en: "Grapes*, sugar (or sucrose)*, preservatives and antioxidants (sulphites), acidity regulators (tartaric acid - E334). Bottled in a protective atmosphere (*certified organic farming).",
+      de: "Trauben*, Zucker (oder Saccharose)*, Konservierungsstoffe und Antioxidantien (Sulfite), Säureregulatoren (Weinsäure - E334). Unter Schutzatmosphäre abgefüllt (*aus biologischem Anbau).",
     },
     allergens: {
       fr: "Contient des sulfites et traces de lait",

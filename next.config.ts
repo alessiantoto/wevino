@@ -107,6 +107,18 @@ const nextConfig: NextConfig = {
     { source: '/terms', destination: '/en/termeni-si-conditii', permanent: true },
     { source: '/conditions-generales', destination: '/termeni-si-conditii', permanent: true },
 
+    // Renamed wine slug redirect (Sous Roche Dumay -> Sur le Sentier du Clou 2024)
+    {
+      source: '/product/francoise-et-denis-clair-saint-aubin-1er-cru-sous-roche-dumay-2024-saint-aubin',
+      destination: '/product/francoise-et-denis-clair-saint-aubin-1er-cru-sur-le-sentier-du-clou-2024-saint-aubin',
+      permanent: true,
+    },
+    {
+      source: '/:locale(nl|en|de)/product/francoise-et-denis-clair-saint-aubin-1er-cru-sous-roche-dumay-2024-saint-aubin',
+      destination: '/:locale/product/francoise-et-denis-clair-saint-aubin-1er-cru-sur-le-sentier-du-clou-2024-saint-aubin',
+      permanent: true,
+    },
+
     // Legacy /ro and prefixed /fr default-locale cleanup
     { source: '/ro/admin/:path*', destination: '/admin/:path*', permanent: true },
     { source: '/ro', destination: '/', permanent: true },
