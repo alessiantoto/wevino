@@ -49,6 +49,7 @@ export interface AuthoritativeOrderTotals {
   totalInclEur: number;
   vatRatePercent: number;
   parcelCount: number;
+  totalWeightKg: number;
   subtotalFormatted: string;
   discountFormatted: string;
   shippingFormatted: string;
@@ -259,6 +260,21 @@ export async function calculateAuthoritativeOrderTotals(params: {
     discountExclEur = effect.discountExclEur;
   }
 
+  const totalWeightRounded = Number(totalWeightKg.toFixed(2));
+  if (params.receiveMethod === "delivery") {
+    const rawUpper = String(params.country || "").trim().toUpperCase();
+    if (!isValidCountryCode(rawUpper)) {
+      throw new Error(
+        "Destination non disponible pour la livraison DPD standard — veuillez demander un devis via notre formulaire de contact."
+      );
+    }
+    if (totalWeightRounded > DPD_MAX_KG) {
+      throw new Error(
+        `Commande supérieure à ${DPD_MAX_KG} kg (${totalWeightRounded.toFixed(1)} kg) : tarifs DPD valables jusqu'à 20 kg. Merci d'utiliser notre formulaire de contact pour un devis personnalisé.`
+      );
+    }
+  }
+
   const parcelCount =
     params.receiveMethod === "pickup"
       ? 1
@@ -308,6 +324,7 @@ export async function calculateAuthoritativeOrderTotals(params: {
     totalInclEur,
     vatRatePercent: vatRate,
     parcelCount,
+    totalWeightKg: totalWeightRounded,
     subtotalFormatted: formatEur(showExcl ? subtotalExclEur : subtotalInclEur),
     discountFormatted:
       discountInclEur > 0

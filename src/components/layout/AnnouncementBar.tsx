@@ -33,15 +33,15 @@ export function formatFreeShippingAnnouncement(
     : thresholdEur.toFixed(2).replace(".", ",");
 
   if (lang === "nl") {
-    return `Gratis levering vanaf €${formattedAmount} · DPD 48u`;
+    return `Gratis vanaf €${formattedAmount} enkel in België · Andere landen op aanvraag`;
   }
   if (lang === "en") {
-    return `Free delivery over €${formattedAmount} · 48h DPD`;
+    return `Free from €${formattedAmount} in Belgium only · Other countries on request`;
   }
   if (lang === "de") {
-    return `Gratis Versand ab €${formattedAmount} · DPD 48 Std.`;
+    return `Gratis ab €${formattedAmount} nur in Belgien · Andere Länder auf Anfrage`;
   }
-  return `Livraison offerte dès ${formattedAmount} € · DPD 48h`;
+  return `Gratuit dès ${formattedAmount} € en Belgique uniquement · Autres pays sur demande`;
 }
 
 export function buildAnnouncementMessages(

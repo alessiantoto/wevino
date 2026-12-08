@@ -106,7 +106,7 @@ export function CartSheet() {
         "Explorez nos 95+ cuvées en stock : Bordeaux Classés, Meursault 1er Cru, Barolo et pépites de terroir.",
       explore: "Découvrir la carte des vins",
       subtotal: "Sous-total vins",
-      shippingHint: "Livraison DPD Europe (23 pays UE) ou retrait gratuit à Liedekerke choisi à l'étape suivante.",
+      shippingHint: "Livraison DPD Europe (22 pays UE, ≤ 20 kg) ou retrait gratuit à Liedekerke choisi à l'étape suivante.",
       checkoutBtn: "Finaliser la commande",
     },
     nl: {
@@ -116,7 +116,7 @@ export function CartSheet() {
         "Ontdek 95+ exclusieve wijnen uit Bordeaux, Bourgogne, Italië en Spanje.",
       explore: "Bekijk de wijnlijst",
       subtotal: "Subtotaal wijnen",
-      shippingHint: "DPD-levering in Europa (23 EU-landen) of gratis afhaling in Liedekerke kiest u in de volgende stap.",
+      shippingHint: "DPD-levering in Europa (22 EU-landen, ≤ 20 kg) of gratis afhaling in Liedekerke kiest u in de volgende stap.",
       checkoutBtn: "Naar afrekenen",
     },
     en: {
@@ -126,7 +126,7 @@ export function CartSheet() {
         "Explore 95+ curated Grand Crus, Burgundy, Bordeaux and cellar allocations.",
       explore: "Explore the wine list",
       subtotal: "Wines subtotal",
-      shippingHint: "DPD European delivery (23 EU countries) or free Liedekerke pickup selected in the next step.",
+      shippingHint: "DPD European delivery (22 EU countries, ≤ 20 kg) or free Liedekerke pickup selected in the next step.",
       checkoutBtn: "Proceed to checkout",
     },
     de: {
@@ -137,7 +137,7 @@ export function CartSheet() {
       explore: "Weinkarte entdecken",
       subtotal: "Zwischensumme Weine",
       shippingHint:
-        "DPD-Europaversand (23 EU-Länder) oder kostenlose Abholung in Liedekerke wählen Sie im nächsten Schritt.",
+        "DPD-Europaversand (22 EU-Länder, ≤ 20 kg) oder kostenlose Abholung in Liedekerke wählen Sie im nächsten Schritt.",
       checkoutBtn: "Zur Kasse",
     },
   }[lang];
@@ -300,12 +300,12 @@ export function CartSheet() {
                   <p className="text-xs text-[#3D3134] font-medium">
                     {isOver20Kg
                       ? lang === "nl"
-                        ? `Boven 20 kg wordt uw bestelling verzonden in ${parcelCount} aparte DPD-pakketten (${parcelCount}× het verzendtarief) of kies gratis afhaling.`
+                        ? "Boven 20 kg op aanvraag: gebruik het contactformulier voor een verzendofferte (of kies gratis afhaling in Liedekerke)."
                         : lang === "en"
-                        ? `Above 20 kg, your order ships in ${parcelCount} DPD parcels (${parcelCount}× shipping rate), or choose free pickup.`
+                        ? "Over 20 kg on request: use our contact form for a tailored shipping quote (or choose free pickup in Liedekerke)."
                         : lang === "de"
-                        ? `Über 20 kg erfolgt der Versand in ${parcelCount} DPD-Paketen (${parcelCount}× Versandtarif) – oder kostenlose Abholung in Liedekerke.`
-                        : `Au-delà de 20 kg, l'envoi passe en ${parcelCount} colis DPD (${parcelCount}× le tarif), ou retrait gratuit à Liedekerke.`
+                        ? "Über 20 kg auf Anfrage: nutzen Sie unser Kontaktformular für ein Versandangebot (oder kostenlose Abholung in Liedekerke)."
+                        : "Plus de 20 kg sur demande : passez par notre formulaire de contact pour un devis transport (ou retrait gratuit à Liedekerke)."
                       : remainingBottles > 0
                       ? lang === "nl"
                         ? `Nog ${remainingBottles} flessen passen in hetzelfde pakket zonder extra verzendkosten.`
@@ -601,16 +601,57 @@ export function CartSheet() {
                 <span>{labels.shippingHint}</span>
               </p>
 
-              <button
-                onClick={() => {
-                  setCartOpen(false);
-                  router.push("/checkout");
-                }}
-                className="w-full h-12 px-4 rounded-xl bg-[#5E1724] hover:bg-[#3D0E17] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.99] cursor-pointer"
-              >
-                <span>{labels.checkoutBtn}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
+              {isOver20Kg ? (
+                <div className="space-y-2">
+                  <button
+                    onClick={() => {
+                      setCartOpen(false);
+                      router.push(
+                        `/contact?subject=shipping_quote&kg=${totalKg.toFixed(1)}&bottles=${totalBottles}`
+                      );
+                    }}
+                    className="w-full h-12 px-4 rounded-xl bg-[#5E1724] hover:bg-[#3D0E17] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.99] cursor-pointer"
+                  >
+                    <span>
+                      {lang === "nl"
+                        ? "Offerte aanvragen (> 20 kg)"
+                        : lang === "en"
+                        ? "Request shipping quote (> 20 kg)"
+                        : lang === "de"
+                        ? "Versandangebot anfragen (> 20 kg)"
+                        : "Demander un devis (> 20 kg)"}
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCartOpen(false);
+                      router.push("/checkout?receive=pickup");
+                    }}
+                    className="w-full py-2 text-xs font-semibold text-[#5E1724] hover:underline text-center cursor-pointer"
+                  >
+                    {lang === "nl"
+                      ? "Of bestellen voor gratis afhaling in Liedekerke →"
+                      : lang === "en"
+                      ? "Or checkout for free Liedekerke pickup →"
+                      : lang === "de"
+                      ? "Oder zur kostenlosen Abholung in Liedekerke →"
+                      : "Ou commander pour retrait gratuit à Liedekerke →"}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => {
+                    setCartOpen(false);
+                    router.push("/checkout");
+                  }}
+                  className="w-full h-12 px-4 rounded-xl bg-[#5E1724] hover:bg-[#3D0E17] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.99] cursor-pointer"
+                >
+                  <span>{labels.checkoutBtn}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              )}
 
               <WeVinoPaymentBadges className="pt-0.5" />
             </div>

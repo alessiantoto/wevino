@@ -206,21 +206,21 @@ export function Footer({ wineCount }: { wineCount?: number }) {
         shippingConfig.freeShippingEnabled &&
           shippingConfig.freeShippingThresholdEur > 0
           ? lang === "nl"
-            ? `DPD 23 EU-landen · Gratis vanaf €${shippingConfig.freeShippingThresholdEur} (BE/NL/LU/DE/FR)`
+            ? `DPD 22 EU-landen · Gratis vanaf €${shippingConfig.freeShippingThresholdEur} (BE)`
             : lang === "en"
-              ? `DPD 23 EU Countries · Free ≥ €${shippingConfig.freeShippingThresholdEur} (BE/NL/LU/DE/FR)`
+              ? `DPD 22 EU Countries · Free ≥ €${shippingConfig.freeShippingThresholdEur} (BE)`
               : lang === "de"
-                ? `DPD 23 EU-Länder · Gratis ab €${shippingConfig.freeShippingThresholdEur} (BE/NL/LU/DE/FR)`
-                : `DPD 23 pays UE · Offert dès ${shippingConfig.freeShippingThresholdEur} € (BE/NL/LU/DE/FR)`
+                ? `DPD 22 EU-Länder · Gratis ab €${shippingConfig.freeShippingThresholdEur} (BE)`
+                : `DPD 22 pays UE · Gratuit dès ${shippingConfig.freeShippingThresholdEur} € (BE)`
           : lang === "nl"
-            ? "DPD Verzending · 23 EU-landen"
+            ? "DPD Verzending · 22 EU-landen"
             : lang === "en"
-              ? "DPD Insured · 23 EU Countries"
+              ? "DPD Insured · 22 EU Countries"
               : lang === "de"
-                ? "DPD-Versand · 23 EU-Länder"
-                : "Livraison DPD · 23 pays UE",
+                ? "DPD-Versand · 22 EU-Länder"
+                : "Livraison DPD · 22 pays UE",
       desc: (() => {
-        const euRates = COUNTRY_OPTIONS.filter((o) => !o.freeShippingEligible).map(
+        const euRates = COUNTRY_OPTIONS.filter((o) => o.zone !== "core").map(
           (o) => shippingConfig.shippingRatesEur[o.code] ?? o.rate
         );
         const euMin = Math.min(...euRates);

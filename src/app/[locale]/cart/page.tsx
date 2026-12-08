@@ -30,6 +30,7 @@ import { isRealWineImage } from "@/lib/data/wine-media";
 import {
   calculateDpdShipping,
   calculateParcelSummary,
+  DPD_MAX_KG,
   getCountryOption,
 } from "@/utils/shipping";
 import { WeVinoPaymentBadges } from "@/components/ui/WeVinoPaymentBadges";
@@ -42,7 +43,8 @@ export default function CartPage() {
   const vatDivisor = 1 + vatRatePercent / 100;
   const lang = useLocale() as "fr" | "nl" | "en" | "de";
 
-  const { totalBottles, parcelCount } = calculateParcelSummary(items);
+  const { totalBottles, totalWeightKg, parcelCount } = calculateParcelSummary(items);
+  const isOver20Kg = totalWeightKg > DPD_MAX_KG;
 
   const subtotalIncl =
     items.reduce(
@@ -710,12 +712,12 @@ export default function CartPage() {
                       {freeThresholdActive && (
                         <p className="text-[#66585B]">
                           {lang === "nl"
-                            ? `Gratis verzending vanaf ${formatRawPrice(shippingConfig.freeShippingThresholdEur)} geldt voor BE, NL, LU, DE & FR (of gratis afhaling in Liedekerke).`
+                            ? `Gratis vanaf ${formatRawPrice(shippingConfig.freeShippingThresholdEur)} enkel in België · Andere landen op aanvraag (of gratis afhaling in Liedekerke).`
                             : lang === "en"
-                            ? `Free shipping ≥ ${formatRawPrice(shippingConfig.freeShippingThresholdEur)} applies to BE, NL, LU, DE & FR (or free pickup in Liedekerke).`
+                            ? `Free from ${formatRawPrice(shippingConfig.freeShippingThresholdEur)} in Belgium only · Other countries on request (or free pickup in Liedekerke).`
                             : lang === "de"
-                            ? `Gratisversand ab ${formatRawPrice(shippingConfig.freeShippingThresholdEur)} gilt für BE, NL, LU, DE & FR (oder kostenlose Abholung in Liedekerke).`
-                            : `Livraison offerte dès ${formatRawPrice(shippingConfig.freeShippingThresholdEur)} pour BE, NL, LU, DE & FR (ou retrait gratuit à Liedekerke).`}
+                            ? `Gratis ab ${formatRawPrice(shippingConfig.freeShippingThresholdEur)} nur in Belgien · Andere Länder auf Anfrage (oder Abholung in Liedekerke).`
+                            : `Gratuit dès ${formatRawPrice(shippingConfig.freeShippingThresholdEur)} en Belgique uniquement · Autres pays sur demande (ou retrait à Liedekerke).`}
                         </p>
                       )}
                     </div>
@@ -774,13 +776,57 @@ export default function CartPage() {
                     </Link>
                   </div>
 
-                  <Link
-                    href="/checkout"
-                    className="w-full py-4 px-5 rounded-lg bg-[#5E1724] hover:bg-[#3D0E17] text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors no-underline"
-                  >
-                    <span>{copy.checkout}</span>
-                    <ArrowRight className="w-4 h-4 text-[#DFC078]" />
-                  </Link>
+                  {isOver20Kg ? (
+                    <div className="space-y-2.5">
+                      <div className="rounded-lg bg-[#FDF6EC] border border-[#C8A253]/50 px-3.5 py-2.5 text-xs text-[#3D3134] leading-relaxed">
+                        <strong className="text-[#5E1724]">
+                          {totalWeightKg.toFixed(1)} kg (&gt; {DPD_MAX_KG} kg) :
+                        </strong>{" "}
+                        {lang === "nl"
+                          ? "DPD-tarieven gelden tot 20 kg. Boven 20 kg op aanvraag via ons contactformulier."
+                          : lang === "en"
+                          ? "DPD rates apply up to 20 kg. Heavier orders on request via our contact form."
+                          : lang === "de"
+                          ? "DPD-Tarife gelten bis 20 kg. Schwerere Sendungen auf Anfrage über unser Kontaktformular."
+                          : "Les tarifs DPD s'appliquent jusqu'à 20 kg. Plus lourd sur demande via notre formulaire de contact."}
+                      </div>
+                      <Link
+                        href={`/contact?subject=shipping_quote&kg=${totalWeightKg.toFixed(1)}&bottles=${totalBottles}`}
+                        className="w-full py-4 px-5 rounded-lg bg-[#5E1724] hover:bg-[#3D0E17] text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors no-underline"
+                      >
+                        <span>
+                          {lang === "nl"
+                            ? "Verzendofferte aanvragen (> 20 kg)"
+                            : lang === "en"
+                            ? "Request shipping quote (> 20 kg)"
+                            : lang === "de"
+                            ? "Versandangebot anfragen (> 20 kg)"
+                            : "Demander un devis (> 20 kg)"}
+                        </span>
+                        <ArrowRight className="w-4 h-4 text-[#DFC078]" />
+                      </Link>
+                      <Link
+                        href="/checkout?receive=pickup"
+                        className="block text-center text-xs font-semibold text-[#5E1724] hover:underline"
+                      >
+                        {lang === "nl"
+                          ? "Of afrekenen voor gratis afhaling in Liedekerke →"
+                          : lang === "en"
+                          ? "Or checkout for free Liedekerke pickup →"
+                          : lang === "de"
+                          ? "Oder zur kostenlosen Abholung in Liedekerke →"
+                          : "Ou finaliser pour un retrait gratuit à Liedekerke →"}
+                      </Link>
+                    </div>
+                  ) : (
+                    <Link
+                      href="/checkout"
+                      className="w-full py-4 px-5 rounded-lg bg-[#5E1724] hover:bg-[#3D0E17] text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors no-underline"
+                    >
+                      <span>{copy.checkout}</span>
+                      <ArrowRight className="w-4 h-4 text-[#DFC078]" />
+                    </Link>
+                  )}
 
                   <WeVinoPaymentBadges className="pt-0.5" />
                 </div>

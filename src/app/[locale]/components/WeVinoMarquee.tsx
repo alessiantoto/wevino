@@ -14,7 +14,7 @@ export function WeVinoMarquee({ wineCount = 94 }: { wineCount?: number }) {
           { icon: Wine, label: `${WINE_COUNT} Exclusieve Wijnen op Stock` },
           { icon: Award, label: "Bordeaux Classés · Meursault 1er Cru" },
           { icon: MapPin, label: "Gratis Afhaling te Liedekerke" },
-          { icon: Truck, label: "DPD Levering in 23 EU-landen (BE €12 · EU €29–€42)" },
+          { icon: Truck, label: "DPD Levering in 22 EU-landen (BE €12 · EU €29–€65)" },
           { icon: ShieldCheck, label: "Prijzen Excl. & Incl. 21% BTW" },
           { icon: Clock, label: "Gepassioneerd Wijnhuis Sinds 2007" },
         ]
@@ -23,7 +23,7 @@ export function WeVinoMarquee({ wineCount = 94 }: { wineCount?: number }) {
           { icon: Wine, label: `${WINE_COUNT} Fine Wines in Real Stock` },
           { icon: Award, label: "Classified Bordeaux · Meursault 1er Cru" },
           { icon: MapPin, label: "Free Collection in Liedekerke" },
-          { icon: Truck, label: "DPD Delivery Across 23 EU Countries (BE €12 · EU €29–€42)" },
+          { icon: Truck, label: "DPD Delivery Across 22 EU Countries (BE €12 · EU €29–€65)" },
           { icon: ShieldCheck, label: "Transparent Excl. & Incl. 21% VAT" },
           { icon: Clock, label: "Belgian Wine Passion Since 2007" },
         ]
@@ -32,7 +32,7 @@ export function WeVinoMarquee({ wineCount = 94 }: { wineCount?: number }) {
           { icon: Wine, label: `${WINE_COUNT} Spitzenweine im Echtbestand` },
           { icon: Award, label: "Klassifizierte Bordeaux · Meursault 1er Cru" },
           { icon: MapPin, label: "Kostenlose Abholung in Liedekerke" },
-          { icon: Truck, label: "DPD-Versand in 23 EU-Länder (BE €12 · EU €29–€42)" },
+          { icon: Truck, label: "DPD-Versand in 22 EU-Länder (BE €12 · EU €29–€65)" },
           { icon: ShieldCheck, label: "Klare Preise Exkl. & Inkl. 21% MwSt." },
           { icon: Clock, label: "Weinleidenschaft seit 2007" },
         ]
@@ -40,7 +40,7 @@ export function WeVinoMarquee({ wineCount = 94 }: { wineCount?: number }) {
           { icon: Wine, label: `${WINE_COUNT} Grands Crus & Pépites en Stock` },
           { icon: Award, label: "Bordeaux Classés · Meursault 1er Cru" },
           { icon: MapPin, label: "Retrait Gratuit à Liedekerke" },
-          { icon: Truck, label: "Livraison DPD dans 23 pays UE (BE €12 · UE €29–€42)" },
+          { icon: Truck, label: "Livraison DPD dans 22 pays UE (BE €12 · UE €29–€65)" },
           { icon: ShieldCheck, label: "Prix Transparents HTVA & TVAC 21%" },
           { icon: Clock, label: "Caviste Passionné Depuis 2007" },
         ];

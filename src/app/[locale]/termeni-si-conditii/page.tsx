@@ -129,49 +129,49 @@ export default function TermsPage() {
         {freeEnabled && (
           <li>
             {lang === "nl"
-              ? `Gratis levering vanaf € ${threshold} btw incl. voor België, Nederland, Luxemburg, Duitsland en Frankrijk.`
+              ? `Gratis levering vanaf € ${threshold} btw incl. enkel voor België (andere landen op aanvraag).`
               : lang === "en"
-              ? `Free shipping from € ${threshold} VAT incl. for Belgium, Netherlands, Luxembourg, Germany and France.`
+              ? `Free shipping from € ${threshold} VAT incl. for Belgium only (other countries on request).`
               : lang === "de"
-              ? `Kostenloser Versand ab € ${threshold} inkl. MwSt. nach Belgien, in die Niederlande, Luxemburg, Deutschland und Frankreich.`
-              : `Livraison offerte dès ${threshold} € TVAC pour la Belgique, les Pays-Bas, le Luxembourg, l'Allemagne et la France.`}
+              ? `Kostenloser Versand ab € ${threshold} inkl. MwSt. nur für Belgien (andere Länder auf Anfrage).`
+              : `Livraison offerte dès ${threshold} € TVAC uniquement pour la Belgique (autres pays sur demande).`}
           </li>
         )}
         <li>
           {lang === "nl"
-            ? `West- & Noord-Centraal Europa (Oostenrijk, Denemarken, Italië, Polen) tot 20 kg: € ${rates.AT.toFixed(2).replace(".", ",")} btw incl. (~3–5 werkdagen)`
+            ? `West- & Noord-Centraal Europa tot 20 kg: Oostenrijk & Denemarken € ${rates.AT.toFixed(2).replace(".", ",")} · Italië € ${rates.IT.toFixed(2).replace(".", ",")} · Polen € ${rates.PL.toFixed(2).replace(".", ",")} btw incl. (~3–5 werkdagen)`
             : lang === "en"
-            ? `Western & North-Central EU (Austria, Denmark, Italy, Poland) up to 20 kg: € ${rates.AT.toFixed(2)} VAT incl. (~3–5 business days)`
+            ? `Western & North-Central EU up to 20 kg: Austria & Denmark € ${rates.AT.toFixed(2)} · Italy € ${rates.IT.toFixed(2)} · Poland € ${rates.PL.toFixed(2)} VAT incl. (~3–5 business days)`
             : lang === "de"
-            ? `West- & Nord-Mitteleuropa (Österreich, Dänemark, Italien, Polen) bis 20 kg: € ${rates.AT.toFixed(2).replace(".", ",")} inkl. MwSt. (~3–5 Werktage)`
-            : `Europe occidentale & nord-centrale (Autriche, Danemark, Italie, Pologne) jusqu'à 20 kg : ${rates.AT.toFixed(2).replace(".", ",")} € TVAC (~3–5 jours ouvrables)`}
+            ? `West- & Nord-Mitteleuropa bis 20 kg: Österreich & Dänemark € ${rates.AT.toFixed(2).replace(".", ",")} · Italien € ${rates.IT.toFixed(2).replace(".", ",")} · Polen € ${rates.PL.toFixed(2).replace(".", ",")} inkl. MwSt. (~3–5 Werktage)`
+            : `Europe occidentale & nord-centrale jusqu'à 20 kg : Autriche & Danemark ${rates.AT.toFixed(2).replace(".", ",")} € · Italie ${rates.IT.toFixed(2).replace(".", ",")} € · Pologne ${rates.PL.toFixed(2).replace(".", ",")} € TVAC (~3–5 jours ouvrables)`}
         </li>
         <li>
           {lang === "nl"
-            ? `Centraal-Europa (Tsjechië, Slowakije, Hongarije, Slovenië) tot 20 kg: € ${rates.CZ.toFixed(2).replace(".", ",")} btw incl. (~3–6 werkdagen)`
+            ? `Centraal-Europa tot 20 kg: Tsjechië & Slowakije € ${rates.CZ.toFixed(2).replace(".", ",")} · Hongarije & Slovenië € ${rates.HU.toFixed(2).replace(".", ",")} btw incl. (~3–6 werkdagen)`
             : lang === "en"
-            ? `Central Europe (Czechia, Slovakia, Hungary, Slovenia) up to 20 kg: € ${rates.CZ.toFixed(2)} VAT incl. (~3–6 business days)`
+            ? `Central Europe up to 20 kg: Czechia & Slovakia € ${rates.CZ.toFixed(2)} · Hungary & Slovenia € ${rates.HU.toFixed(2)} VAT incl. (~3–6 business days)`
             : lang === "de"
-            ? `Mitteleuropa (Tschechien, Slowakei, Ungarn, Slowenien) bis 20 kg: € ${rates.CZ.toFixed(2).replace(".", ",")} inkl. MwSt. (~3–6 Werktage)`
-            : `Europe centrale (Tchéquie, Slovaquie, Hongrie, Slovénie) jusqu'à 20 kg : ${rates.CZ.toFixed(2).replace(".", ",")} € TVAC (~3–6 jours ouvrables)`}
+            ? `Mitteleuropa bis 20 kg: Tschechien & Slowakei € ${rates.CZ.toFixed(2).replace(".", ",")} · Ungarn & Slowenien € ${rates.HU.toFixed(2).replace(".", ",")} inkl. MwSt. (~3–6 Werktage)`
+            : `Europe centrale jusqu'à 20 kg : Tchéquie & Slovaquie ${rates.CZ.toFixed(2).replace(".", ",")} € · Hongrie & Slovénie ${rates.HU.toFixed(2).replace(".", ",")} € TVAC (~3–6 jours ouvrables)`}
         </li>
         <li>
           {lang === "nl"
-            ? `Iberië, Adriatische regio & Ierland tot 20 kg: Spanje, Portugal & Kroatië € ${rates.ES.toFixed(2).replace(".", ",")} · Ierland € ${rates.IE.toFixed(2).replace(".", ",")} btw incl. (~4–7 werkdagen)`
+            ? `Iberië & Adriatische regio tot 20 kg: Spanje € ${rates.ES.toFixed(2).replace(".", ",")} · Portugal & Kroatië € ${rates.PT.toFixed(2).replace(".", ",")} btw incl. (~4–7 werkdagen · Ierland niet mogelijk)`
             : lang === "en"
-            ? `Iberian Peninsula, Adriatic & Ireland up to 20 kg: Spain, Portugal & Croatia € ${rates.ES.toFixed(2)} · Ireland € ${rates.IE.toFixed(2)} VAT incl. (~4–7 business days)`
+            ? `Iberian Peninsula & Adriatic up to 20 kg: Spain € ${rates.ES.toFixed(2)} · Portugal & Croatia € ${rates.PT.toFixed(2)} VAT incl. (~4–7 business days · Ireland unavailable)`
             : lang === "de"
-            ? `Iberische Halbinsel, Adria & Irland bis 20 kg: Spanien, Portugal & Kroatien € ${rates.ES.toFixed(2).replace(".", ",")} · Irland € ${rates.IE.toFixed(2).replace(".", ",")} inkl. MwSt. (~4–7 Werktage)`
-            : `Péninsule ibérique, Adriatique & Irlande jusqu'à 20 kg : Espagne, Portugal & Croatie ${rates.ES.toFixed(2).replace(".", ",")} € · Irlande ${rates.IE.toFixed(2).replace(".", ",")} € TVAC (~4–7 jours ouvrables)`}
+            ? `Iberische Halbinsel & Adria bis 20 kg: Spanien € ${rates.ES.toFixed(2).replace(".", ",")} · Portugal & Kroatien € ${rates.PT.toFixed(2).replace(".", ",")} inkl. MwSt. (~4–7 Werktage · Irland nicht möglich)`
+            : `Péninsule ibérique & Adriatique jusqu'à 20 kg : Espagne ${rates.ES.toFixed(2).replace(".", ",")} € · Portugal & Croatie ${rates.PT.toFixed(2).replace(".", ",")} € TVAC (~4–7 jours ouvrables · Irlande indisponible)`}
         </li>
         <li>
           {lang === "nl"
-            ? `Zuidoost- & Baltische EU (Roemenië, Bulgarije, Estland, Letland, Litouwen, Griekenland) tot 20 kg: € ${rates.RO.toFixed(2).replace(".", ",")} btw incl. (~5–8 werkdagen)`
+            ? `Zuidoost- & Baltische EU tot 20 kg: Roemenië, Bulgarije, Estland, Letland & Litouwen € ${rates.RO.toFixed(2).replace(".", ",")} · Griekenland € ${rates.GR.toFixed(2).replace(".", ",")} btw incl. (~5–8 werkdagen)`
             : lang === "en"
-            ? `South-Eastern & Baltic EU (Romania, Bulgaria, Estonia, Latvia, Lithuania, Greece) up to 20 kg: € ${rates.RO.toFixed(2)} VAT incl. (~5–8 business days)`
+            ? `South-Eastern & Baltic EU up to 20 kg: Romania, Bulgaria, Estonia, Latvia & Lithuania € ${rates.RO.toFixed(2)} · Greece € ${rates.GR.toFixed(2)} VAT incl. (~5–8 business days)`
             : lang === "de"
-            ? `Südost- & Baltische EU (Rumänien, Bulgarien, Estland, Lettland, Litauen, Griechenland) bis 20 kg: € ${rates.RO.toFixed(2).replace(".", ",")} inkl. MwSt. (~5–8 Werktage)`
-            : `Europe du Sud-Est & Baltique (Roumanie, Bulgarie, Estonie, Lettonie, Lituanie, Grèce) jusqu'à 20 kg : ${rates.RO.toFixed(2).replace(".", ",")} € TVAC (~5–8 jours ouvrables)`}
+            ? `Südost- & Baltische EU bis 20 kg: Rumänien, Bulgarien, Estland, Lettland & Litauen € ${rates.RO.toFixed(2).replace(".", ",")} · Griechenland € ${rates.GR.toFixed(2).replace(".", ",")} inkl. MwSt. (~5–8 Werktage)`
+            : `Europe du Sud-Est & Baltique jusqu'à 20 kg : Roumanie, Bulgarie, Estonie, Lettonie & Lituanie ${rates.RO.toFixed(2).replace(".", ",")} € · Grèce ${rates.GR.toFixed(2).replace(".", ",")} € TVAC (~5–8 jours ouvrables)`}
         </li>
         <li>
           {lang === "nl" ? (

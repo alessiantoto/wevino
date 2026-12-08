@@ -19,7 +19,6 @@ export type CountryCode =
   | "ES"
   | "PT"
   | "HR"
-  | "IE"
   | "RO"
   | "BG"
   | "EE"
@@ -31,7 +30,7 @@ export type ShippingZone =
   | "core"
   | "west_north_central"
   | "central"
-  | "iberian_adriatic_ireland"
+  | "iberian_adriatic"
   | "southeast_baltic";
 
 export const DPD_MAX_KG = 20;
@@ -48,7 +47,7 @@ export interface CountryShippingOption {
 }
 
 export const COUNTRY_OPTIONS: CountryShippingOption[] = [
-  // Core Zone (freeShippingEligible: true, free >= €250)
+  // Belgium (ONLY country eligible for automatic free shipping >= €250) + immediate neighbours
   {
     code: "BE",
     rate: 12,
@@ -62,7 +61,7 @@ export const COUNTRY_OPTIONS: CountryShippingOption[] = [
     code: "NL",
     rate: 18,
     zone: "core",
-    freeShippingEligible: true,
+    freeShippingEligible: false,
     minDays: 2,
     maxDays: 3,
     label: { fr: "Pays-Bas", nl: "Nederland", en: "Netherlands", de: "Niederlande" },
@@ -71,7 +70,7 @@ export const COUNTRY_OPTIONS: CountryShippingOption[] = [
     code: "LU",
     rate: 18,
     zone: "core",
-    freeShippingEligible: true,
+    freeShippingEligible: false,
     minDays: 2,
     maxDays: 3,
     label: { fr: "Luxembourg", nl: "Luxemburg", en: "Luxembourg", de: "Luxemburg" },
@@ -80,7 +79,7 @@ export const COUNTRY_OPTIONS: CountryShippingOption[] = [
     code: "DE",
     rate: 18,
     zone: "core",
-    freeShippingEligible: true,
+    freeShippingEligible: false,
     minDays: 2,
     maxDays: 4,
     label: { fr: "Allemagne", nl: "Duitsland", en: "Germany", de: "Deutschland" },
@@ -89,13 +88,13 @@ export const COUNTRY_OPTIONS: CountryShippingOption[] = [
     code: "FR",
     rate: 25,
     zone: "core",
-    freeShippingEligible: true,
+    freeShippingEligible: false,
     minDays: 2,
     maxDays: 4,
     label: { fr: "France", nl: "Frankrijk", en: "France", de: "Frankreich" },
   },
 
-  // Western & Northern-Central EU (freeShippingEligible: false, €29)
+  // Western & Northern-Central EU (<= 20 kg)
   {
     code: "AT",
     rate: 29,
@@ -116,7 +115,7 @@ export const COUNTRY_OPTIONS: CountryShippingOption[] = [
   },
   {
     code: "IT",
-    rate: 29,
+    rate: 38,
     zone: "west_north_central",
     freeShippingEligible: false,
     minDays: 3,
@@ -125,7 +124,7 @@ export const COUNTRY_OPTIONS: CountryShippingOption[] = [
   },
   {
     code: "PL",
-    rate: 29,
+    rate: 45,
     zone: "west_north_central",
     freeShippingEligible: false,
     minDays: 3,
@@ -133,10 +132,10 @@ export const COUNTRY_OPTIONS: CountryShippingOption[] = [
     label: { fr: "Pologne", nl: "Polen", en: "Poland", de: "Polen" },
   },
 
-  // Central Europe (freeShippingEligible: false, €32)
+  // Central Europe (<= 20 kg)
   {
     code: "CZ",
-    rate: 32,
+    rate: 45,
     zone: "central",
     freeShippingEligible: false,
     minDays: 3,
@@ -145,7 +144,7 @@ export const COUNTRY_OPTIONS: CountryShippingOption[] = [
   },
   {
     code: "SK",
-    rate: 32,
+    rate: 45,
     zone: "central",
     freeShippingEligible: false,
     minDays: 4,
@@ -154,7 +153,7 @@ export const COUNTRY_OPTIONS: CountryShippingOption[] = [
   },
   {
     code: "HU",
-    rate: 32,
+    rate: 47,
     zone: "central",
     freeShippingEligible: false,
     minDays: 4,
@@ -163,7 +162,7 @@ export const COUNTRY_OPTIONS: CountryShippingOption[] = [
   },
   {
     code: "SI",
-    rate: 32,
+    rate: 47,
     zone: "central",
     freeShippingEligible: false,
     minDays: 4,
@@ -171,11 +170,11 @@ export const COUNTRY_OPTIONS: CountryShippingOption[] = [
     label: { fr: "Slovénie", nl: "Slovenië", en: "Slovenia", de: "Slowenien" },
   },
 
-  // Iberian, Adriatic & Ireland (freeShippingEligible: false, €35–€38)
+  // Iberian & Adriatic EU (<= 20 kg, Ireland not served)
   {
     code: "ES",
-    rate: 35,
-    zone: "iberian_adriatic_ireland",
+    rate: 45,
+    zone: "iberian_adriatic",
     freeShippingEligible: false,
     minDays: 4,
     maxDays: 6,
@@ -183,8 +182,8 @@ export const COUNTRY_OPTIONS: CountryShippingOption[] = [
   },
   {
     code: "PT",
-    rate: 35,
-    zone: "iberian_adriatic_ireland",
+    rate: 47,
+    zone: "iberian_adriatic",
     freeShippingEligible: false,
     minDays: 4,
     maxDays: 7,
@@ -192,27 +191,18 @@ export const COUNTRY_OPTIONS: CountryShippingOption[] = [
   },
   {
     code: "HR",
-    rate: 35,
-    zone: "iberian_adriatic_ireland",
+    rate: 47,
+    zone: "iberian_adriatic",
     freeShippingEligible: false,
     minDays: 4,
     maxDays: 6,
     label: { fr: "Croatie", nl: "Kroatië", en: "Croatia", de: "Kroatien" },
   },
-  {
-    code: "IE",
-    rate: 38,
-    zone: "iberian_adriatic_ireland",
-    freeShippingEligible: false,
-    minDays: 4,
-    maxDays: 7,
-    label: { fr: "Irlande", nl: "Ierland", en: "Ireland", de: "Irland" },
-  },
 
-  // South-Eastern & Baltic EU (freeShippingEligible: false, €42)
+  // South-Eastern & Baltic EU + Greece (<= 20 kg)
   {
     code: "RO",
-    rate: 42,
+    rate: 50,
     zone: "southeast_baltic",
     freeShippingEligible: false,
     minDays: 5,
@@ -221,7 +211,7 @@ export const COUNTRY_OPTIONS: CountryShippingOption[] = [
   },
   {
     code: "BG",
-    rate: 42,
+    rate: 50,
     zone: "southeast_baltic",
     freeShippingEligible: false,
     minDays: 5,
@@ -230,7 +220,7 @@ export const COUNTRY_OPTIONS: CountryShippingOption[] = [
   },
   {
     code: "EE",
-    rate: 42,
+    rate: 50,
     zone: "southeast_baltic",
     freeShippingEligible: false,
     minDays: 5,
@@ -239,7 +229,7 @@ export const COUNTRY_OPTIONS: CountryShippingOption[] = [
   },
   {
     code: "LV",
-    rate: 42,
+    rate: 50,
     zone: "southeast_baltic",
     freeShippingEligible: false,
     minDays: 5,
@@ -248,7 +238,7 @@ export const COUNTRY_OPTIONS: CountryShippingOption[] = [
   },
   {
     code: "LT",
-    rate: 42,
+    rate: 50,
     zone: "southeast_baltic",
     freeShippingEligible: false,
     minDays: 5,
@@ -257,7 +247,7 @@ export const COUNTRY_OPTIONS: CountryShippingOption[] = [
   },
   {
     code: "GR",
-    rate: 42,
+    rate: 65,
     zone: "southeast_baltic",
     freeShippingEligible: false,
     minDays: 5,

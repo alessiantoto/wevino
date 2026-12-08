@@ -42,11 +42,11 @@ const DEFAULT_CONFIG: ShippingPlatformConfig = {
 };
 
 const ADMIN_SHIPPING_ZONES: { id: ShippingZone; title: string; subtitle: string }[] = [
-  { id: 'core', title: 'Core Zone', subtitle: 'Free shipping eligible above threshold' },
+  { id: 'core', title: 'Core Zone', subtitle: 'Belgium (free ≥ €250) + NL / LU / DE / FR' },
   { id: 'west_north_central', title: 'West & Central EU', subtitle: 'AT · DK · IT · PL' },
   { id: 'central', title: 'Central EU', subtitle: 'CZ · SK · HU · SI' },
-  { id: 'iberian_adriatic_ireland', title: 'Iberia, Adriatic & IE', subtitle: 'ES · PT · HR · IE' },
-  { id: 'southeast_baltic', title: 'South-East & Baltics', subtitle: 'RO · BG · EE · LV · LT · GR' },
+  { id: 'iberian_adriatic', title: 'Iberia & Adriatic', subtitle: 'ES · PT · HR' },
+  { id: 'southeast_baltic', title: 'South-East, Baltics & GR', subtitle: 'RO · BG · EE · LV · LT · GR' },
 ];
 
 const QUICK_THRESHOLDS = [150, 200, 250, 300, 350];
@@ -160,7 +160,7 @@ export default function ShippingPage() {
                 Free Shipping Threshold
               </h2>
               <p className="text-xs text-slate-500 mt-1">
-                Automatically applied in Cart (`/cart`) and Checkout (`/checkout`) for Core Zone countries (BE, NL, LU, DE, FR) when the VAT-inclusive subtotal reaches the threshold.
+                Automatically applied in Cart (`/cart`) and Checkout (`/checkout`) for Belgium (`BE`) when the VAT-inclusive subtotal reaches the threshold (other countries on request).
               </p>
             </div>
             <label className="inline-flex items-center gap-2 cursor-pointer select-none shrink-0">
@@ -225,14 +225,14 @@ export default function ShippingPage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-sm font-black text-slate-900">
-                  Standard DPD Rates — 23 EU Countries (EUR / parcel ≤ 20 kg)
+                  Standard DPD Rates — 22 EU Countries (EUR / parcel ≤ 20 kg)
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Cellar pickup in Liedekerke is always €0.
+                  Cellar pickup in Liedekerke is always €0. Ireland not served; orders &gt; 20 kg via contact quote.
                 </p>
               </div>
               <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#5E1724]/10 text-[#5E1724] shrink-0">
-                23 EU
+                22 EU
               </span>
             </div>
 
@@ -413,11 +413,11 @@ export default function ShippingPage() {
           </div>
           <div>
             <p className="text-sm font-black text-slate-900">Liedekerke Cellar Pickup (Free)</p>
-            <p className="text-xs text-slate-500">Always free on appointment at Liedekerke (Belgium), alongside insulated DPD Europe delivery (23 EU countries).</p>
+            <p className="text-xs text-slate-500">Always free on appointment at Liedekerke (Belgium), alongside insulated DPD Europe delivery (22 EU countries, ≤ 20 kg).</p>
           </div>
         </div>
         <span className="text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 w-fit shrink-0">
-          23 Pays UE · DPD Europe
+          22 Pays UE · DPD Europe
         </span>
       </div>
     </div>

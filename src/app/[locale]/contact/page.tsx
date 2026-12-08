@@ -58,10 +58,10 @@ export default function ContactPage() {
       directPickup: "Liedekerke (sur RDV)",
       responseNote: "Réponse sous 24h ouvrées par notre équipe sommelier.",
       routeBtn: "Itinéraire",
-      shippingTitle: "Livraison DPD (23 pays UE) & Retrait",
+      shippingTitle: "Livraison DPD (22 pays UE) & Retrait",
       shippingPickup: "Retrait Liedekerke : Gratuit (sur RDV)",
       shippingDpd: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR} · UE €${euMin}–€${euMax} (≤20 kg)`,
-      shippingFree: freeShippingEnabled ? `Offert ≥ ${threshold} € (BE/NL/LU/DE/FR)` : "Assuré · 23 pays UE",
+      shippingFree: freeShippingEnabled ? `Gratuit dès ${threshold} € en Belgique uniquement · Autres pays sur demande` : "Assuré · 22 pays UE",
       otherQuote: "UK / CH / NO / FI / SE / îles ou > 20 kg",
       horecaLink: "Espace HoReCa & B2B",
       reviewsCta: "Avis Google",
@@ -105,10 +105,10 @@ export default function ContactPage() {
       directPickup: "Liedekerke (op afspraak)",
       responseNote: "Antwoord binnen 24 uur op werkdagen door ons sommelierteam.",
       routeBtn: "Route",
-      shippingTitle: "DPD-levering (23 EU-landen) & Afhaling",
+      shippingTitle: "DPD-levering (22 EU-landen) & Afhaling",
       shippingPickup: "Afhaling Liedekerke: Gratis (op afspraak)",
       shippingDpd: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR} · EU €${euMin}–€${euMax} (≤20 kg)`,
-      shippingFree: freeShippingEnabled ? `Gratis ≥ €${threshold} (BE/NL/LU/DE/FR)` : "Verzekerd · 23 EU-landen",
+      shippingFree: freeShippingEnabled ? `Gratis vanaf €${threshold} enkel in België · Andere landen op aanvraag` : "Verzekerd · 22 EU-landen",
       otherQuote: "VK / CH / NO / FI / SE / eilanden of > 20 kg",
       horecaLink: "Horeca & B2B",
       reviewsCta: "Google Reviews",
@@ -152,10 +152,10 @@ export default function ContactPage() {
       directPickup: "Liedekerke (by appointment)",
       responseNote: "Reply within 24 business hours from our sommelier team.",
       routeBtn: "Directions",
-      shippingTitle: "DPD Shipping (23 EU Countries) & Pickup",
+      shippingTitle: "DPD Shipping (22 EU Countries) & Pickup",
       shippingPickup: "Liedekerke pickup: Free (by appointment)",
       shippingDpd: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR} · EU €${euMin}–€${euMax} (≤20 kg)`,
-      shippingFree: freeShippingEnabled ? `Free ≥ €${threshold} (BE/NL/LU/DE/FR)` : "Insured · 23 EU countries",
+      shippingFree: freeShippingEnabled ? `Free from €${threshold} in Belgium only · Other countries on request` : "Insured · 22 EU countries",
       otherQuote: "UK / CH / NO / FI / SE / islands or > 20 kg",
       horecaLink: "HoReCa & Trade",
       reviewsCta: "Google Reviews",
@@ -199,10 +199,10 @@ export default function ContactPage() {
       directPickup: "Liedekerke (nach Termin)",
       responseNote: "Antwort innerhalb von 24 Std. werktags durch unser Sommelier-Team.",
       routeBtn: "Anfahrt",
-      shippingTitle: "DPD-Versand (23 EU-Länder) & Abholung",
+      shippingTitle: "DPD-Versand (22 EU-Länder) & Abholung",
       shippingPickup: "Abholung Liedekerke: Kostenlos (nach Termin)",
       shippingDpd: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR} · EU €${euMin}–€${euMax} (≤20 kg)`,
-      shippingFree: freeShippingEnabled ? `Gratis ab €${threshold} (BE/NL/LU/DE/FR)` : "Versichert · 23 EU-Länder",
+      shippingFree: freeShippingEnabled ? `Gratis ab €${threshold} nur in Belgien · Andere Länder auf Anfrage` : "Versichert · 22 EU-Länder",
       otherQuote: "UK / CH / NO / FI / SE / Inseln oder > 20 kg",
       horecaLink: "HoReCa & B2B",
       reviewsCta: "Google-Bewertungen",
@@ -241,7 +241,8 @@ export default function ContactPage() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const param = new URLSearchParams(window.location.search).get("subject");
+    const sp = new URLSearchParams(window.location.search);
+    const param = sp.get("subject");
     if (
       param === "general" ||
       param === "shipping_quote" ||
@@ -250,7 +251,28 @@ export default function ContactPage() {
     ) {
       setSubject(param);
     }
-  }, []);
+    const countryParam = sp.get("country");
+    if (countryParam) setCountry(countryParam);
+    const bottlesParam = sp.get("bottles");
+    const kgParam = sp.get("kg");
+    if (bottlesParam) {
+      setBottlesEstimate(
+        `${bottlesParam}${kgParam ? ` (~${kgParam} kg)` : ""}`
+      );
+    }
+    if (param === "shipping_quote" && (kgParam || bottlesParam)) {
+      const msgByLang: Record<WeVinoLang, string> = {
+        fr: `Bonjour, ma commande dépasse 20 kg (${bottlesParam || "?"} bouteilles${kgParam ? `, ~${kgParam} kg` : ""}). Je souhaite recevoir un devis pour la livraison.`,
+        nl: `Dag, mijn bestelling is zwaarder dan 20 kg (${bottlesParam || "?"} flessen${kgParam ? `, ~${kgParam} kg` : ""}). Graag een verzendofferte.`,
+        en: `Hello, my order exceeds 20 kg (${bottlesParam || "?"} bottles${kgParam ? `, ~${kgParam} kg` : ""}). I would like a tailored shipping quote.`,
+        de: `Hallo, meine Bestellung überschreitet 20 kg (${bottlesParam || "?"} Flaschen${kgParam ? `, ~${kgParam} kg` : ""}). Ich bitte um ein Versandangebot.`,
+      };
+      setMessage((prev) => prev || msgByLang[lang]);
+      setTimeout(() => {
+        formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 150);
+    }
+  }, [lang]);
 
   const handleRequestInternationalQuote = () => {
     setSubject("shipping_quote");

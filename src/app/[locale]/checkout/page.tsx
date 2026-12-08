@@ -195,16 +195,16 @@ const SHIPPING_ZONE_ORDER: ShippingZone[] = [
   "core",
   "west_north_central",
   "central",
-  "iberian_adriatic_ireland",
+  "iberian_adriatic",
   "southeast_baltic",
 ];
 
 const SHIPPING_ZONE_LABELS: Record<ShippingZone, Record<CheckoutLang, string>> = {
   core: {
-    fr: "Zone Core (Gratuit dès seuil)",
-    nl: "Core Zone (Gratis vanaf drempel)",
-    en: "Core Zone (Free over threshold)",
-    de: "Kernzone (Gratis ab Schwellenwert)",
+    fr: "Belgique & Pays voisins",
+    nl: "België & Buurlanden",
+    en: "Belgium & Neighbours",
+    de: "Belgien & Nachbarländer",
   },
   west_north_central: {
     fr: "UE Ouest & Nord-Centre",
@@ -218,17 +218,17 @@ const SHIPPING_ZONE_LABELS: Record<ShippingZone, Record<CheckoutLang, string>> =
     en: "Central Europe",
     de: "Mitteleuropa",
   },
-  iberian_adriatic_ireland: {
-    fr: "Péninsule Ibérique, Adriatique & Irlande",
-    nl: "Iberië, Adriatische regio & Ierland",
-    en: "Iberia, Adriatic & Ireland",
-    de: "Iberien, Adria & Irland",
+  iberian_adriatic: {
+    fr: "Péninsule Ibérique & Adriatique",
+    nl: "Iberië & Adriatische regio",
+    en: "Iberia & Adriatic",
+    de: "Iberien & Adria",
   },
   southeast_baltic: {
-    fr: "Sud-Est & Pays Baltes",
-    nl: "Zuidoost- & Baltische EU",
-    en: "South-East & Baltics EU",
-    de: "Südost- & Baltische EU",
+    fr: "Sud-Est, Pays Baltes & Grèce",
+    nl: "Zuidoost-, Baltische EU & Griekenland",
+    en: "South-East, Baltics & Greece",
+    de: "Südost-, Baltische EU & Griechenland",
   },
 };
 
@@ -350,37 +350,37 @@ function NonCoreEuNotice({
     <p className={textClass}>
       {lang === "nl" ? (
         <>
-          DPD-levering op het Europese vasteland (3–8d, excl. eilanden). Gratis verzending vanaf{" "}
-          {thresholdFormatted} geldt voor BE, NL, LU, DE en FR. UK, CH, NO, FI, SE of eilanden:{" "}
-          <Link href="/contact" className="font-semibold text-[#5E1724] underline">
-            offerte aanvragen
+          DPD-levering op het Europese vasteland (≤ 20 kg, excl. eilanden &amp; Ierland). Gratis vanaf{" "}
+          {thresholdFormatted} enkel in België ·{" "}
+          <Link href="/contact?subject=shipping_quote" className="font-semibold text-[#5E1724] underline">
+            Andere landen of &gt; 20 kg op aanvraag
           </Link>
           .
         </>
       ) : lang === "en" ? (
         <>
-          Continental mainland EU DPD delivery (3–8d, excl. islands). Free shipping ≥{" "}
-          {thresholdFormatted} applies to BE, NL, LU, DE &amp; FR. UK, CH, NO, FI, SE or islands:{" "}
-          <Link href="/contact" className="font-semibold text-[#5E1724] underline">
-            request a quote
+          Continental mainland EU DPD delivery (≤ 20 kg, excl. islands &amp; Ireland). Free from{" "}
+          {thresholdFormatted} in Belgium only ·{" "}
+          <Link href="/contact?subject=shipping_quote" className="font-semibold text-[#5E1724] underline">
+            Other countries or &gt; 20 kg on request
           </Link>
           .
         </>
       ) : lang === "de" ? (
         <>
-          DPD-Festlandlieferung in der EU (3–8T, ohne Inseln). Gratisversand ab{" "}
-          {thresholdFormatted} gilt für BE, NL, LU, DE &amp; FR. UK, CH, NO, FI, SE oder Inseln:{" "}
-          <Link href="/contact" className="font-semibold text-[#5E1724] underline">
-            Angebot anfragen
+          DPD-Festlandlieferung in der EU (≤ 20 kg, ohne Inseln &amp; Irland). Gratis ab{" "}
+          {thresholdFormatted} nur in Belgien ·{" "}
+          <Link href="/contact?subject=shipping_quote" className="font-semibold text-[#5E1724] underline">
+            Andere Länder oder &gt; 20 kg auf Anfrage
           </Link>
           .
         </>
       ) : (
         <>
-          Livraison DPD UE continentale (3–8j, hors îles). Livraison offerte dès{" "}
-          {thresholdFormatted} uniquement pour BE, NL, LU, DE et FR. UK, CH, NO, FI, SE ou îles :{" "}
-          <Link href="/contact" className="font-semibold text-[#5E1724] underline">
-            devis sur demande
+          Livraison DPD UE continentale (≤ 20 kg, hors îles &amp; Irlande). Gratuit dès{" "}
+          {thresholdFormatted} en Belgique uniquement ·{" "}
+          <Link href="/contact?subject=shipping_quote" className="font-semibold text-[#5E1724] underline">
+            Autres pays ou &gt; 20 kg sur demande
           </Link>
           .
         </>
@@ -495,6 +495,20 @@ export default function CheckoutPage() {
       setShowB2B(true);
     }
   }, [vatMode]);
+
+  useEffect(() => {
+    if (!isValidCountryCode(country)) {
+      setCountry("BE");
+    }
+  }, [country, setCountry]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get("receive") === "pickup") {
+      setReceiveMethod("pickup");
+    }
+  }, [setReceiveMethod]);
 
   useEffect(() => {
     if (receiveMethod === "delivery" && paymentMethod === "pickup_pay") {
@@ -715,6 +729,19 @@ export default function CheckoutPage() {
     }
   }, [stripeAvailable, paymentMethod, receiveMethod, totalIncl]);
 
+  const isOver20KgDelivery = receiveMethod === "delivery" && totalKg > DPD_MAX_KG;
+  const over20KgContactHref = `/contact?subject=shipping_quote&country=${encodeURIComponent(
+    selectedCountry.label[activeLang]
+  )}&kg=${totalKg.toFixed(1)}&bottles=${totalBottles}`;
+  const over20KgAlertMsg =
+    activeLang === "nl"
+      ? `Uw mandje weegt ${totalKg.toFixed(1)} kg (boven de DPD-limiet van 20 kg). Vraag een verzendofferte aan via ons contactformulier of kies gratis afhaling in Liedekerke.`
+      : activeLang === "en"
+      ? `Your order weighs ${totalKg.toFixed(1)} kg (above the 20 kg DPD limit). Request a quote via our contact form or choose free pickup in Liedekerke.`
+      : activeLang === "de"
+      ? `Ihre Bestellung wiegt ${totalKg.toFixed(1)} kg (über dem 20-kg-DPD-Limit). Bitte nutzen Sie unser Kontaktformular für ein Angebot oder wählen Sie die kostenlose Abholung in Liedekerke.`
+      : `Votre commande pèse ${totalKg.toFixed(1)} kg (au-delà de la limite DPD de 20 kg). Demandez un devis via notre formulaire de contact ou choisissez le retrait gratuit à Liedekerke.`;
+
   const stripeItemsSig = items.map((it) => `${it.id}:${it.quantity}`).join(",");
   useEffect(() => {
     if (
@@ -723,6 +750,7 @@ export default function CheckoutPage() {
       !stripeAvailable ||
       paymentMethod !== "online" ||
       items.length === 0 ||
+      isOver20KgDelivery ||
       totalIncl < 0.5
     ) {
       return;
@@ -1433,6 +1461,10 @@ export default function CheckoutPage() {
   };
 
   const handleStep2Next = () => {
+    if (isOver20KgDelivery) {
+      setFormError(over20KgAlertMsg);
+      return;
+    }
     setFormError("");
     goToStep(3);
   };
@@ -1516,6 +1548,10 @@ export default function CheckoutPage() {
   };
 
   const prepareStripeBeforeConfirm = async (): Promise<boolean> => {
+    if (isOver20KgDelivery) {
+      setFormError(over20KgAlertMsg);
+      return false;
+    }
     if (!acceptedTerms) {
       setFormError(t.errTerms);
       return false;
@@ -1574,6 +1610,10 @@ export default function CheckoutPage() {
 
   const handleConfirmOrder = async () => {
     if (submitting) return;
+    if (isOver20KgDelivery) {
+      setFormError(over20KgAlertMsg);
+      return;
+    }
     if (!acceptedTerms) {
       setFormError(t.errTerms);
       return;
@@ -2950,12 +2990,12 @@ export default function CheckoutPage() {
                           <Check className="w-3.5 h-3.5 shrink-0" />
                           <span>
                             {activeLang === "nl"
-                              ? `Gratis DPD-levering (${selectedCountry.label[activeLang]}) vanaf ${formatRawPrice(freeShippingThresholdEur)} incl. btw.`
+                              ? `Gratis levering vanaf ${formatRawPrice(freeShippingThresholdEur)} enkel in België.`
                               : activeLang === "en"
-                                ? `Free DPD delivery (${selectedCountry.label[activeLang]}) unlocked for orders over ${formatRawPrice(freeShippingThresholdEur)} incl. VAT.`
+                                ? `Free delivery from ${formatRawPrice(freeShippingThresholdEur)} in Belgium only.`
                                 : activeLang === "de"
-                                  ? `Gratis DPD-Versand (${selectedCountry.label[activeLang]}) ab ${formatRawPrice(freeShippingThresholdEur)} inkl. MwSt.`
-                                  : `Livraison DPD offerte (${selectedCountry.label[activeLang]}) dès ${formatRawPrice(freeShippingThresholdEur)} TVAC.`}
+                                  ? `Gratis Versand ab ${formatRawPrice(freeShippingThresholdEur)} nur in Belgien.`
+                                  : `Gratuit dès ${formatRawPrice(freeShippingThresholdEur)} en Belgique uniquement.`}
                           </span>
                         </p>
                       ) : (
@@ -2975,12 +3015,12 @@ export default function CheckoutPage() {
                           {freeShippingActive && amountToFreeEur > 0 && (
                             <p className="text-[11px] font-medium text-[#5E1724]">
                               {activeLang === "nl"
-                                ? `Tip: gratis levering vanaf ${formatRawPrice(freeShippingThresholdEur)} incl. btw.`
+                                ? `Tip: gratis vanaf ${formatRawPrice(freeShippingThresholdEur)} enkel in België · Andere landen op aanvraag.`
                                 : activeLang === "en"
-                                  ? `Tip: free delivery from ${formatRawPrice(freeShippingThresholdEur)} incl. VAT.`
+                                  ? `Tip: free from ${formatRawPrice(freeShippingThresholdEur)} in Belgium only · Other countries on request.`
                                   : activeLang === "de"
-                                    ? `Hinweis: Gratis-Versand ab ${formatRawPrice(freeShippingThresholdEur)} inkl. MwSt.`
-                                    : `Info : livraison offerte dès ${formatRawPrice(freeShippingThresholdEur)} TVAC.`}
+                                    ? `Hinweis: gratis ab ${formatRawPrice(freeShippingThresholdEur)} nur in Belgien · Andere Länder auf Anfrage.`
+                                    : `Gratuit dès ${formatRawPrice(freeShippingThresholdEur)} en Belgique uniquement · Autres pays sur demande.`}
                             </p>
                           )}
                           {!dpdPreview.freeShippingEligible && (
@@ -2990,6 +3030,30 @@ export default function CheckoutPage() {
                               compact
                             />
                           )}
+                        </div>
+                      )}
+
+                      {isOver20KgDelivery && (
+                        <div className="rounded-xl bg-[#FDF6EC] border border-[#C8A253]/60 p-3.5 space-y-2.5 text-xs text-[#2D2225]">
+                          <p className="font-semibold text-[#5E1724] leading-relaxed">
+                            {over20KgAlertMsg}
+                          </p>
+                          <Link
+                            href={over20KgContactHref}
+                            className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2.5 rounded-lg bg-[#5E1724] hover:bg-[#3D0E17] text-white font-bold text-xs transition-colors no-underline"
+                          >
+                            <Mail className="w-3.5 h-3.5 text-[#DFC078]" />
+                            <span>
+                              {activeLang === "nl"
+                                ? "Naar contactformulier (> 20 kg offerte)"
+                                : activeLang === "en"
+                                ? "Open contact form (> 20 kg quote)"
+                                : activeLang === "de"
+                                ? "Zum Kontaktformular (> 20 kg Angebot)"
+                                : "Accéder au formulaire de contact (devis > 20 kg)"}
+                            </span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </Link>
                         </div>
                       )}
                     </div>
@@ -3074,8 +3138,9 @@ export default function CheckoutPage() {
                   </button>
                   <button
                     type="button"
+                    disabled={isOver20KgDelivery}
                     onClick={handleStep2Next}
-                    className="w-full sm:w-auto sm:flex-1 h-12 px-6 rounded-lg bg-[#5E1724] hover:bg-[#3D0E17] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition-colors cursor-pointer shrink-0"
+                    className="w-full sm:w-auto sm:flex-1 h-12 px-6 rounded-lg bg-[#5E1724] hover:bg-[#3D0E17] disabled:opacity-45 disabled:cursor-not-allowed text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition-colors cursor-pointer shrink-0"
                   >
                     <span>{t.next}</span>
                     <ArrowRight className="w-4 h-4" />
@@ -3401,30 +3466,67 @@ export default function CheckoutPage() {
                 )}
 
                 <div className="space-y-3 pt-1">
-                  <div className="flex flex-col-reverse sm:flex-row gap-3">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFormError("");
-                        goToStep(2);
-                      }}
-                      className="w-full sm:w-auto h-12 px-6 rounded-lg border border-[#5E1724]/20 bg-[#FAF6F0] text-[#5E1724] font-bold text-sm flex items-center justify-center gap-2 cursor-pointer shrink-0"
-                    >
-                      <ArrowLeft className="w-4 h-4" />
-                      <span>{t.back}</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={submitting}
-                      onClick={handleConfirmOrder}
-                      className="w-full sm:flex-1 h-12 px-6 rounded-lg bg-[#5E1724] hover:bg-[#3D0E17] disabled:opacity-60 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition-colors cursor-pointer"
-                    >
-                      <CheckCircle2 className="w-4 h-4 text-[#E8CFA0]" />
-                      <span>
-                        {submitting ? t.submittingOrder : t.confirmOrder}
-                      </span>
-                    </button>
-                  </div>
+                  {isOver20KgDelivery ? (
+                    <div className="rounded-xl bg-[#FDF6EC] border border-[#C8A253]/60 p-4 space-y-3">
+                      <p className="text-xs font-semibold text-[#5E1724] leading-relaxed">
+                        {over20KgAlertMsg}
+                      </p>
+                      <div className="flex flex-col sm:flex-row gap-2.5">
+                        <Link
+                          href={over20KgContactHref}
+                          className="w-full sm:flex-1 h-12 px-5 rounded-lg bg-[#5E1724] hover:bg-[#3D0E17] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition-colors no-underline"
+                        >
+                          <Mail className="w-4 h-4 text-[#DFC078]" />
+                          <span>
+                            {activeLang === "nl"
+                              ? "Offerte aanvragen (> 20 kg)"
+                              : activeLang === "en"
+                              ? "Request quote (> 20 kg)"
+                              : activeLang === "de"
+                              ? "Angebot anfragen (> 20 kg)"
+                              : "Demander un devis (> 20 kg)"}
+                          </span>
+                          <ArrowRight className="w-4 h-4" />
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFormError("");
+                            goToStep(2);
+                          }}
+                          className="w-full sm:w-auto h-12 px-5 rounded-lg border border-[#5E1724]/20 bg-white text-[#5E1724] font-bold text-sm flex items-center justify-center gap-2 cursor-pointer shrink-0"
+                        >
+                          <ArrowLeft className="w-4 h-4" />
+                          <span>{t.back}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col-reverse sm:flex-row gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFormError("");
+                          goToStep(2);
+                        }}
+                        className="w-full sm:w-auto h-12 px-6 rounded-lg border border-[#5E1724]/20 bg-[#FAF6F0] text-[#5E1724] font-bold text-sm flex items-center justify-center gap-2 cursor-pointer shrink-0"
+                      >
+                        <ArrowLeft className="w-4 h-4" />
+                        <span>{t.back}</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={handleConfirmOrder}
+                        className="w-full sm:flex-1 h-12 px-6 rounded-lg bg-[#5E1724] hover:bg-[#3D0E17] disabled:opacity-60 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition-colors cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-4 h-4 text-[#E8CFA0]" />
+                        <span>
+                          {submitting ? t.submittingOrder : t.confirmOrder}
+                        </span>
+                      </button>
+                    </div>
+                  )}
 
                   {stripeAvailable && (
                     <WeVinoPaymentBadges className="pt-0.5" />

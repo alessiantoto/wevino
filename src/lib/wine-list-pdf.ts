@@ -31,7 +31,7 @@ function formatOuterEuRateRange(rates: Record<string, number>): string {
     .filter(([code, val]) => !CORE_SHIPPING_CODES.has(code) && typeof val === "number" && Number.isFinite(val))
     .map(([, val]) => val);
   const min = outerRates.length > 0 ? Math.min(...outerRates) : 29;
-  const max = outerRates.length > 0 ? Math.max(...outerRates) : 42;
+  const max = outerRates.length > 0 ? Math.max(...outerRates) : 65;
   return min === max ? `EUR ${min}` : `EUR ${min}-${max}`;
 }
 
@@ -74,7 +74,7 @@ const COPY_BY_LANG: Record<PdfOrderLang, WineListCopy> = {
     logisticsLabel: "EXPEDITION DPD ~48H & RETRAIT",
     logisticsRates: (r) =>
       `DPD <= 20 kg : BE EUR ${r.BE ?? 12} | ${formatNlLuDeRate(r)} | FR EUR ${r.FR ?? 25} | UE ${formatOuterEuRateRange(r)} TVAC`,
-    logisticsFree: (t) => `Livraison DPD offerte (BE/NL/LU/DE/FR) des EUR ${t} TVAC`,
+    logisticsFree: (t) => `Gratuit des EUR ${t} TVAC en Belgique uniquement (autres pays sur demande)`,
     logisticsPickup: "Retrait gratuit a Liedekerke (sur rendez-vous)",
     legend: {
       rouge: "Rouge",
@@ -103,7 +103,7 @@ const COPY_BY_LANG: Record<PdfOrderLang, WineListCopy> = {
     logisticsLabel: "DPD-VERZENDING ~48U & AFHALING",
     logisticsRates: (r) =>
       `DPD <= 20 kg: BE EUR ${r.BE ?? 12} | ${formatNlLuDeRate(r)} | FR EUR ${r.FR ?? 25} | EU ${formatOuterEuRateRange(r)} incl.`,
-    logisticsFree: (t) => `Gratis DPD-levering (BE/NL/LU/DE/FR) vanaf EUR ${t} incl.`,
+    logisticsFree: (t) => `Gratis vanaf EUR ${t} incl. enkel in Belgie (andere landen op aanvraag)`,
     logisticsPickup: "Gratis afhaling in Liedekerke (op afspraak)",
     legend: {
       rouge: "Rood",
@@ -132,7 +132,7 @@ const COPY_BY_LANG: Record<PdfOrderLang, WineListCopy> = {
     logisticsLabel: "DPD SHIPPING ~48H & PICKUP",
     logisticsRates: (r) =>
       `DPD <= 20 kg: BE EUR ${r.BE ?? 12} | ${formatNlLuDeRate(r)} | FR EUR ${r.FR ?? 25} | EU ${formatOuterEuRateRange(r)} incl.`,
-    logisticsFree: (t) => `Free DPD delivery (BE/NL/LU/DE/FR) from EUR ${t} incl. VAT`,
+    logisticsFree: (t) => `Free from EUR ${t} incl. VAT in Belgium only (other countries on request)`,
     logisticsPickup: "Free pickup in Liedekerke (by appointment)",
     legend: {
       rouge: "Red",
@@ -161,7 +161,7 @@ const COPY_BY_LANG: Record<PdfOrderLang, WineListCopy> = {
     logisticsLabel: "DPD-VERSAND ~48H & ABHOLUNG",
     logisticsRates: (r) =>
       `DPD <= 20 kg: BE EUR ${r.BE ?? 12} | ${formatNlLuDeRate(r)} | FR EUR ${r.FR ?? 25} | EU ${formatOuterEuRateRange(r)} inkl.`,
-    logisticsFree: (t) => `Gratis DPD-Versand (BE/NL/LU/DE/FR) ab EUR ${t} inkl. MwSt.`,
+    logisticsFree: (t) => `Gratis ab EUR ${t} inkl. MwSt. nur in Belgien (andere Lander auf Anfrage)`,
     logisticsPickup: "Kostenlose Abholung in Liedekerke (nach Termin)",
     legend: {
       rouge: "Rotwein",

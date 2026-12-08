@@ -84,12 +84,12 @@ export async function generateMetadata({
 
   const description =
     lang === "de"
-      ? `Entdecken Sie ${stats.totalCuvees} ${regionName}-Cuvées (${stats.totalBottles} Flaschen ab Lager Liedekerke, ab €${minPriceFormatted} inkl. MwSt.). DPD-Versand in 23 EU-Länder (BE/NL/LU/DE/FR & EU €29–€42) oder kostenlose Abholung.`
+      ? `Entdecken Sie ${stats.totalCuvees} ${regionName}-Cuvées (${stats.totalBottles} Flaschen ab Lager Liedekerke, ab €${minPriceFormatted} inkl. MwSt.). DPD-Versand in 22 EU-Länder (BE €12, gratis ≥ €250 nur Belgien · EU €29–€65) oder kostenlose Abholung.`
       : lang === "nl"
-      ? `Ontdek ${stats.totalCuvees} ${regionName}-cuvées (${stats.totalBottles} flessen op voorraad in Liedekerke, vanaf €${minPriceFormatted} incl. btw). DPD-levering in 23 EU-landen (BE/NL/LU/DE/FR & EU €29–€42) of gratis afhaling.`
+      ? `Ontdek ${stats.totalCuvees} ${regionName}-cuvées (${stats.totalBottles} flessen op voorraad in Liedekerke, vanaf €${minPriceFormatted} incl. btw). DPD-levering in 22 EU-landen (BE €12, gratis ≥ €250 enkel België · EU €29–€65) of gratis afhaling.`
       : lang === "en"
-      ? `Explore ${stats.totalCuvees} ${regionName} cuvées (${stats.totalBottles} bottles in stock in Liedekerke, from €${minPriceEn} incl. VAT). DPD delivery across 23 EU countries (BE/NL/LU/DE/FR & EU €29–€42) or free cellar pickup.`
-      : `Découvrez nos ${stats.totalCuvees} cuvées de ${regionName} (${stats.totalBottles} bouteilles en stock réel à Liedekerke, dès €${minPriceFormatted} TVAC). Livraison DPD dans 23 pays de l'UE (BE/NL/LU/DE/FR & UE €29–€42) ou retrait gratuit sur place.`;
+      ? `Explore ${stats.totalCuvees} ${regionName} cuvées (${stats.totalBottles} bottles in stock in Liedekerke, from €${minPriceEn} incl. VAT). DPD delivery across 22 EU countries (BE €12, free ≥ €250 Belgium only · EU €29–€65) or free cellar pickup.`
+      : `Découvrez nos ${stats.totalCuvees} cuvées de ${regionName} (${stats.totalBottles} bouteilles en stock réel à Liedekerke, dès €${minPriceFormatted} TVAC). Livraison DPD dans 22 pays de l'UE (BE €12, offert ≥ €250 Belgique uniquement · UE €29–€65) ou retrait gratuit sur place.`;
 
   const canonicalUrl = getRegionUrl(regionMeta.slug, lang);
   const ogImage = regionMeta.image || "/images/wine/hero-cellar.jpg";

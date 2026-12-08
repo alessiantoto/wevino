@@ -23,7 +23,7 @@ export default function AboutPage() {
   const threshold = shippingConfig.freeShippingThresholdEur;
   const freeShippingEnabled = shippingConfig.freeShippingEnabled && threshold > 0;
   const rates = shippingConfig.shippingRatesEur;
-  const nonCoreRates = COUNTRY_OPTIONS.filter((o) => !o.freeShippingEligible).map(
+  const nonCoreRates = COUNTRY_OPTIONS.filter((o) => o.zone !== "core").map(
     (o) => rates[o.code] ?? o.rate
   );
   const euMin = Math.min(...nonCoreRates);
@@ -62,9 +62,9 @@ export default function AboutPage() {
         {
           icon: Truck,
           title: freeShippingEnabled
-            ? `DPD 23 pays UE · Offert dès ${threshold} €`
-            : "DPD Europe · 23 pays UE",
-          desc: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR}${freeShippingEnabled ? ` (offert ≥ €${threshold})` : ""} · UE €${euMin}–€${euMax} (≤20 kg). UK/CH/NO/FI/SE/îles sur devis.`,
+            ? `DPD 22 pays UE · Offert dès ${threshold} € (BE)`
+            : "DPD Europe · 22 pays UE",
+          desc: `BE €${rates.BE}${freeShippingEnabled ? ` (offert ≥ €${threshold})` : ""} · NL/LU/DE €${rates.NL} · FR €${rates.FR} · UE €${euMin}–€${euMax} (≤20 kg). >20 kg & autres pays sur demande.`,
           href: "/contact" as const,
           linkLabel: "Devis & contact",
         },
@@ -102,9 +102,9 @@ export default function AboutPage() {
         {
           icon: Truck,
           title: freeShippingEnabled
-            ? `DPD 23 EU-landen · Gratis vanaf €${threshold}`
-            : "DPD Europa · 23 EU-landen",
-          desc: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR}${freeShippingEnabled ? ` (gratis ≥ €${threshold})` : ""} · EU €${euMin}–€${euMax} (≤20 kg). VK/CH/NO/FI/SE/eilanden op offerte.`,
+            ? `DPD 22 EU-landen · Gratis vanaf €${threshold} (BE)`
+            : "DPD Europa · 22 EU-landen",
+          desc: `BE €${rates.BE}${freeShippingEnabled ? ` (gratis ≥ €${threshold})` : ""} · NL/LU/DE €${rates.NL} · FR €${rates.FR} · EU €${euMin}–€${euMax} (≤20 kg). >20 kg & andere landen op aanvraag.`,
           href: "/contact" as const,
           linkLabel: "Offerte & contact",
         },
@@ -142,9 +142,9 @@ export default function AboutPage() {
         {
           icon: Truck,
           title: freeShippingEnabled
-            ? `DPD 23 EU Countries · Free ≥ €${threshold}`
-            : "DPD Europe · 23 EU Countries",
-          desc: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR}${freeShippingEnabled ? ` (free ≥ €${threshold})` : ""} · EU €${euMin}–€${euMax} (≤20 kg). UK/CH/NO/FI/SE/islands on quote.`,
+            ? `DPD 22 EU Countries · Free ≥ €${threshold} (BE)`
+            : "DPD Europe · 22 EU Countries",
+          desc: `BE €${rates.BE}${freeShippingEnabled ? ` (free ≥ €${threshold})` : ""} · NL/LU/DE €${rates.NL} · FR €${rates.FR} · EU €${euMin}–€${euMax} (≤20 kg). >20 kg & other destinations on request.`,
           href: "/contact" as const,
           linkLabel: "Quote & contact",
         },
@@ -182,9 +182,9 @@ export default function AboutPage() {
         {
           icon: Truck,
           title: freeShippingEnabled
-            ? `DPD 23 EU-Länder · Gratis ab €${threshold}`
-            : "DPD Europa · 23 EU-Länder",
-          desc: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR}${freeShippingEnabled ? ` (gratis ≥ €${threshold})` : ""} · EU €${euMin}–€${euMax} (≤20 kg). UK/CH/NO/FI/SE/Inseln auf Anfrage.`,
+            ? `DPD 22 EU-Länder · Gratis ab €${threshold} (BE)`
+            : "DPD Europa · 22 EU-Länder",
+          desc: `BE €${rates.BE}${freeShippingEnabled ? ` (gratis ≥ €${threshold})` : ""} · NL/LU/DE €${rates.NL} · FR €${rates.FR} · EU €${euMin}–€${euMax} (≤20 kg). >20 kg & weitere Länder auf Anfrage.`,
           href: "/contact" as const,
           linkLabel: "Angebot & Kontakt",
         },

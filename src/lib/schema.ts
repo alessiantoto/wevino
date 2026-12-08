@@ -34,10 +34,10 @@ export const COUNTRY_SHIPPING_INFO: Record<
 
 export function generateWineStoreSchema(locale: string = "fr") {
   const descriptions: Record<string, string> = {
-    fr: "Caviste digital en Belgique depuis 2007 à Liedekerke. Bordeaux Classés, Meursault 1er Cru, Chablis, Barolo, Brunello et cuvées rares à prix directs HTVA/TVAC. Retrait gratuit à Liedekerke ou livraison DPD dans 23 pays de l'UE.",
-    nl: "Digitale wijnkelder in Liedekerke sinds 2007. Bordeaux Grands Crus, Meursault 1er Cru, Chablis, Barolo, Brunello en zeldzame cuvées aan directe prijzen (incl./excl. btw). Gratis afhaling in Liedekerke of DPD-levering in 23 EU-landen.",
-    en: "Digital wine cellar in Liedekerke, Belgium since 2007. Bordeaux Classés, Meursault 1er Cru, Chablis, Barolo, Brunello and rare vintages at direct prices (excl./incl. 21% VAT). Free pickup in Liedekerke or DPD delivery across 23 EU countries.",
-    de: "Digitaler Weinhändler in Liedekerke, Belgien seit 2007. Klassifizierte Bordeaux, Meursault 1er Cru, Chablis, Barolo, Brunello und seltene Cuvées zu Direktpreisen (Exkl./Inkl. 21% MwSt.). Kostenlose Abholung in Liedekerke oder DPD-Versand in 23 EU-Länder.",
+    fr: "Caviste digital en Belgique depuis 2007 à Liedekerke. Bordeaux Classés, Meursault 1er Cru, Chablis, Barolo, Brunello et cuvées rares à prix directs HTVA/TVAC. Retrait gratuit à Liedekerke ou livraison DPD dans 22 pays de l'UE.",
+    nl: "Digitale wijnkelder in Liedekerke sinds 2007. Bordeaux Grands Crus, Meursault 1er Cru, Chablis, Barolo, Brunello en zeldzame cuvées aan directe prijzen (incl./excl. btw). Gratis afhaling in Liedekerke of DPD-levering in 22 EU-landen.",
+    en: "Digital wine cellar in Liedekerke, Belgium since 2007. Bordeaux Classés, Meursault 1er Cru, Chablis, Barolo, Brunello and rare vintages at direct prices (excl./incl. 21% VAT). Free pickup in Liedekerke or DPD delivery across 22 EU countries.",
+    de: "Digitaler Weinhändler in Liedekerke, Belgien seit 2007. Klassifizierte Bordeaux, Meursault 1er Cru, Chablis, Barolo, Brunello und seltene Cuvées zu Direktpreisen (Exkl./Inkl. 21% MwSt.). Kostenlose Abholung in Liedekerke oder DPD-Versand in 22 EU-Länder.",
   };
 
   return {

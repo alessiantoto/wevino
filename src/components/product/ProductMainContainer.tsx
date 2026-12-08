@@ -1635,7 +1635,7 @@ export function ProductMainContainer({ product, allProducts = [] }: ProductMainC
               <Truck className="w-4 h-4 text-[#5E1724] shrink-0 mt-0.5 sm:mt-0" />
               <span>
                 {(() => {
-                  const euRates = COUNTRY_OPTIONS.filter((o) => !o.freeShippingEligible).map(
+                  const euRates = COUNTRY_OPTIONS.filter((o) => o.zone !== "core").map(
                     (o) => shippingConfig.shippingRatesEur[o.code] ?? o.rate
                   );
                   const euMin = Math.min(...euRates);
@@ -1651,12 +1651,12 @@ export function ProductMainContainer({ product, allProducts = [] }: ProductMainC
                         {shippingConfig.freeShippingEnabled &&
                         shippingConfig.freeShippingThresholdEur > 0
                           ? lang === "nl"
-                            ? `Gratis vanaf €${shippingConfig.freeShippingThresholdEur} (BE/NL/LU/DE/FR)`
+                            ? `Gratis vanaf €${shippingConfig.freeShippingThresholdEur} enkel in België`
                             : lang === "en"
-                              ? `Free ≥ €${shippingConfig.freeShippingThresholdEur} (BE/NL/LU/DE/FR)`
+                              ? `Free ≥ €${shippingConfig.freeShippingThresholdEur} Belgium only`
                               : lang === "de"
-                                ? `Gratis ab €${shippingConfig.freeShippingThresholdEur} (BE/NL/LU/DE/FR)`
-                                : `Gratuit dès €${shippingConfig.freeShippingThresholdEur} (BE/NL/LU/DE/FR)`
+                                ? `Gratis ab €${shippingConfig.freeShippingThresholdEur} nur Belgien`
+                                : `Gratuit dès ${shippingConfig.freeShippingThresholdEur} € en Belgique uniquement`
                           : lang === "nl"
                             ? "Breukvrije verpakking"
                             : lang === "en"
