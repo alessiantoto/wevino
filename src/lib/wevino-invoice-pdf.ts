@@ -1308,7 +1308,6 @@ const CUSTOMER_COPY: Record<
     sepaAmountLabel: string;
     sepaReferenceLabel: string;
     sepaTransferHint: string;
-    ordersCtaLabel: string;
     pdfAttachedHint: string;
   }
 > = {
@@ -1371,7 +1370,6 @@ const CUSTOMER_COPY: Record<
     sepaReferenceLabel: "Communication",
     sepaTransferHint:
       "Indiquez la communication ci-dessus pour un rapprochement automatique et une expédition plus rapide.",
-    ordersCtaLabel: "Suivre ma commande & Copier en 1 clic →",
     pdfAttachedHint:
       "Votre confirmation de commande est jointe en PDF (pour les clients B2B, la facture fiscale officielle est émise séparément via Kyte / Peppol).",
   },
@@ -1434,7 +1432,6 @@ const CUSTOMER_COPY: Record<
     sepaReferenceLabel: "Mededeling",
     sepaTransferHint:
       "Vermeld bovenstaande mededeling voor een snelle en automatische verwerking.",
-    ordersCtaLabel: "Bestelling volgen & kopiëren in 1 klik →",
     pdfAttachedHint:
       "Uw bestelbon vindt u als PDF in bijlage (voor B2B-klanten wordt de officiële factuur apart via Kyte / Peppol bezorgd).",
   },
@@ -1497,7 +1494,6 @@ const CUSTOMER_COPY: Record<
     sepaReferenceLabel: "Reference",
     sepaTransferHint:
       "Please include the reference above so we can match and dispatch your order promptly.",
-    ordersCtaLabel: "Track order & 1-click copy →",
     pdfAttachedHint:
       "Your order confirmation is attached as a PDF (for B2B orders, the official fiscal invoice is issued separately via Kyte / Peppol).",
   },
@@ -1560,7 +1556,6 @@ const CUSTOMER_COPY: Record<
     sepaReferenceLabel: "Verwendungszweck",
     sepaTransferHint:
       "Bitte geben Sie den oben genannten Verwendungszweck für eine schnelle Zuordnung an.",
-    ordersCtaLabel: "Bestellung verfolgen & 1-Klick-Kopie →",
     pdfAttachedHint:
       "Ihre Bestellbestätigung liegt als PDF bei (für B2B-Kunden erfolgt die offizielle Rechnung separat über Kyte / Peppol).",
   },
@@ -1660,7 +1655,6 @@ export function buildWeVinoCustomerOrderEmail(input: SharedOrderEmailInput): {
   const orderRef = escapeHtml(input.orderRef);
   const vatRate = Number.isFinite(input.biz.vatRatePercent) ? input.biz.vatRatePercent : 21;
   const siteUrl = (input.biz.siteUrl || "https://www.wevino.be").replace(/\/+$/, "");
-  const ordersUrl = `${siteUrl}/${lang}/orders`;
 
   const parcelWord = input.parcelCount > 1 ? c.parcelPlural : c.parcelSingular;
   const billingAddressLine = [street, `${postalCode} ${city}`.trim(), localizedCountry]
@@ -1763,12 +1757,6 @@ export function buildWeVinoCustomerOrderEmail(input: SharedOrderEmailInput): {
         <p style="margin:0;font-size:14.5px;color:#4B3E41;">${isPaid ? c.paidIntro : c.pendingIntro}</p>
 
         ${paymentOrStatusHtml}
-
-        <div style="text-align:center;margin:18px 0 22px;">
-          <a href="${escapeHtml(ordersUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background-color:#FAF8F5;border:1.5px solid #541320;border-radius:12px;padding:12px 22px;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#541320;text-decoration:none;">
-            ${c.ordersCtaLabel}
-          </a>
-        </div>
 
         <h3 style="margin:20px 0 10px;font-family:Georgia,'Times New Roman',serif;font-size:17px;font-weight:600;color:#190D10;">${c.itemsTitle}</h3>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;font-size:14px;">

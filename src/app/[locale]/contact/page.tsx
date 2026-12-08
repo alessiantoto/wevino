@@ -19,7 +19,7 @@ import { LocationLauncher } from "@/components/ui/LocationLauncher";
 import { WeVinoSelect } from "@/components/ui/WeVinoSelect";
 import { COUNTRY_OPTIONS } from "@/utils/shipping";
 
-type ContactSubject = "general" | "shipping_quote" | "pickup" | "advice";
+type ContactSubject = "general" | "shipping_quote" | "pickup" | "advice" | "other";
 
 export default function ContactPage() {
   const { shippingConfig, businessConfig } = useWeVinoStore();
@@ -29,7 +29,7 @@ export default function ContactPage() {
   const threshold = shippingConfig.freeShippingThresholdEur;
   const freeShippingEnabled = shippingConfig.freeShippingEnabled && threshold > 0;
   const rates = shippingConfig.shippingRatesEur;
-  const nonCoreRates = COUNTRY_OPTIONS.filter((o) => !o.freeShippingEligible).map(
+  const nonCoreRates = COUNTRY_OPTIONS.filter((o) => o.zone !== "core").map(
     (o) => rates[o.code] ?? o.rate
   );
   const euMin = Math.min(...nonCoreRates);
@@ -72,6 +72,7 @@ export default function ContactPage() {
         { id: "shipping_quote" as const, label: "Devis livraison internationale / > 20 kg" },
         { id: "pickup" as const, label: "Rendez-vous retrait à Liedekerke" },
         { id: "advice" as const, label: "Conseil vin / Millésime" },
+        { id: "other" as const, label: "Autre demande" },
       ],
       nameLabel: "Nom *",
       namePh: "Votre nom",
@@ -119,6 +120,7 @@ export default function ContactPage() {
         { id: "shipping_quote" as const, label: "Offerte internationale verzending / > 20 kg" },
         { id: "pickup" as const, label: "Afspraak afhaling in Liedekerke" },
         { id: "advice" as const, label: "Wijnadvies / Jaargang" },
+        { id: "other" as const, label: "Andere vraag" },
       ],
       nameLabel: "Naam *",
       namePh: "Uw naam",
@@ -166,6 +168,7 @@ export default function ContactPage() {
         { id: "shipping_quote" as const, label: "International shipping / > 20 kg quote" },
         { id: "pickup" as const, label: "Liedekerke pickup appointment" },
         { id: "advice" as const, label: "Sommelier / Vintage advice" },
+        { id: "other" as const, label: "Other" },
       ],
       nameLabel: "Name *",
       namePh: "Your name",
@@ -213,6 +216,7 @@ export default function ContactPage() {
         { id: "shipping_quote" as const, label: "Internationaler Versand / Angebot > 20 kg" },
         { id: "pickup" as const, label: "Abholtermin in Liedekerke" },
         { id: "advice" as const, label: "Sommelier- / Jahrgangsberatung" },
+        { id: "other" as const, label: "Sonstiges" },
       ],
       nameLabel: "Name *",
       namePh: "Ihr Name",
@@ -247,7 +251,8 @@ export default function ContactPage() {
       param === "general" ||
       param === "shipping_quote" ||
       param === "pickup" ||
-      param === "advice"
+      param === "advice" ||
+      param === "other"
     ) {
       setSubject(param);
     }
