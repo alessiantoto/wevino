@@ -34,7 +34,7 @@ const PROMO_COPY: Record<
   }
 > = {
   fr: {
-    label: "Code privilège / promo",
+    label: "Code de réduction",
     freeShippingBadge: "Livraison DPD offerte",
     minMissing: (amount) =>
       `Ajoutez encore ${amount} pour activer ce code promo.`,
@@ -52,7 +52,7 @@ const PROMO_COPY: Record<
     emptyError: "Voer een kortingscode in.",
   },
   en: {
-    label: "Promo / privilege code",
+    label: "Discount code",
     freeShippingBadge: "Free DPD shipping",
     minMissing: (amount) =>
       `Add ${amount} more to unlock this promo code.`,

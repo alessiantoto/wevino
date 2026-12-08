@@ -51,7 +51,7 @@ const POPUP_COPY: Record<
     successTitle: "C'est noté.",
     successBody:
       "Merci — vous recevrez nos prochaines offres et nouveautés en avant-première.",
-    couponLabel: "Code privilège",
+    couponLabel: "Code de réduction",
     copyLabel: "Copier",
     copiedLabel: "Copié",
     wineListLabel: "Carte des vins (PDF)",
