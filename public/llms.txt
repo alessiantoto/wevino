@@ -1,0 +1,40 @@
+# WEVINO — Grands Crus & Fine Wine Cellar (Belgium)
+
+> Founded in 2007 by Jurgen De Weghe in Liedekerke (Belgium), WeVino is a digital wine merchant specializing in Grand Crus and terroir wines stored in a temperature-controlled cellar at 12–14 °C, sold directly without intermediaries with real-time stock and both VAT-included (21%) and Excl. VAT (B2B/HoReCa) pricing.
+
+## Storefront Languages & Canonical Structure
+- Default (French, unprefixed): https://www.wevino.be
+- Dutch (Belgium): https://www.wevino.be/nl
+- English: https://www.wevino.be/en
+- German: https://www.wevino.be/de
+
+## Primary Catalog & Commerce Pages
+- Wine Cellar & Full Catalog: https://www.wevino.be/shop
+- HoReCa, Sommeliers & B2B Allocations (Excl. VAT): https://www.wevino.be/horeca
+- About WeVino (Liedekerke, since 2007): https://www.wevino.be/about
+- Contact & Cellar Pickup: https://www.wevino.be/contact
+
+## Wine Regions (Terroir Hubs)
+- Bordeaux: https://www.wevino.be/vins/bordeaux
+- Bourgogne (Burgundy): https://www.wevino.be/vins/bourgogne
+- Champagne: https://www.wevino.be/vins/champagne
+- Loire: https://www.wevino.be/vins/loire
+- Vallée du Rhône: https://www.wevino.be/vins/rhone
+- Sud de la France: https://www.wevino.be/vins/sud-de-la-france
+- Italie (Barolo, Barbaresco, Brunello, Toscana): https://www.wevino.be/vins/italie
+- Espagne (Priorat, Rioja, Ribera del Duero): https://www.wevino.be/vins/espagne
+- Allemagne: https://www.wevino.be/vins/allemagne
+- Vins du Monde: https://www.wevino.be/vins/vins-du-monde
+
+## Editorial Guides & Journal
+- Wine Guides Index (8 comprehensive cellar & terroir guides): https://www.wevino.be/guides
+- Le Journal WeVino (33 cellar essays & pairing guides): https://www.wevino.be/blog
+
+## Shipping, Pickup & Payment Facts
+- Cellar Pickup: Free by appointment in Liedekerke (1770, Belgium).
+- DPD Insured Parcel Shipping (up to 20 kg): 22 EU countries served (Belgium €12, free over €250 in Belgium only; NL/LU/DE €18; FR €25; other EU countries €29–€65). Orders >20 kg or outside these 22 countries are quoted individually via https://www.wevino.be/contact.
+- Legal Policies: https://www.wevino.be/termeni-si-conditii | https://www.wevino.be/politica-de-retur | https://www.wevino.be/politica-de-confidentialitate | https://www.wevino.be/politica-cookie
+
+## Machine-Readable Feeds & Indexes
+- XML Sitemap (FR/NL/EN/DE + Hreflang + Images): https://www.wevino.be/sitemap.xml
+- Google Merchant XML Feed (`?lang=fr|nl|en|de`): https://www.wevino.be/api/feeds/google-merchant

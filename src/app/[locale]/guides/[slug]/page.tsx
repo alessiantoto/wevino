@@ -9,7 +9,11 @@ import {
   getGuideStats,
   type GuideLocale,
 } from "@/lib/data/guides";
-import { generateBreadcrumbSchema } from "@/lib/schema";
+import {
+  generateArticleSchema,
+  generateBreadcrumbSchema,
+  generateProductListSchema,
+} from "@/lib/schema";
 import {
   buildLocaleAlternates,
   buildLocaleUrl,
@@ -82,6 +86,12 @@ export async function generateMetadata({
         },
       ],
     },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: ["/images/wine/hero-cellar.jpg"],
+    },
   };
 }
 
@@ -146,44 +156,58 @@ export default async function GuideDetailPage({
     };
   });
 
-  const articleSchema = {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    "@id": canonicalUrl,
+  const guideWordCount = [
+    guide.intro[lang],
+    ...guide.sections.flatMap((s) => [s.heading[lang], s.body[lang]]),
+    ...guide.checklist.map((item) => item[lang]),
+  ]
+    .join(" ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+
+  const articleSchema = generateArticleSchema({
+    type: "Article",
+    canonicalUrl,
     headline: guide.title[lang],
     description: guide.metaDescription[lang],
+    imageUrl: `${SITE_URL}/images/wine/hero-cellar.jpg`,
     datePublished: guide.updatedAt,
     dateModified: guide.updatedAt,
-    inLanguage: lang,
-    mainEntityOfPage: canonicalUrl,
-    image: `${SITE_URL}/images/wine/hero-cellar.jpg`,
-    author: {
-      "@type": "Person",
-      name: FOUNDER_NAME,
-    },
-    publisher: {
-      "@type": "Organization",
-      "@id": `${SITE_URL}/#organization`,
-      name: BRAND_NAME,
-      logo: {
-        "@type": "ImageObject",
-        url: `${SITE_URL}/images/wevino-logo.jpg`,
-      },
-    },
-  };
+    locale: lang,
+    section: guide.category[lang],
+    keywords: [guide.category[lang], "WeVino", BRAND_NAME],
+    wordCount: guideWordCount,
+    readingMinutes: guide.readingMinutes,
+    authorName: FOUNDER_NAME,
+    brandName: BRAND_NAME,
+    siteUrl: SITE_URL,
+  });
+
+  const featuredGuideWines = stats.wines.slice(0, 12);
+  const guideSchemas: Record<string, unknown>[] = [articleSchema];
+  if (featuredGuideWines.length > 0) {
+    guideSchemas.push(
+      generateProductListSchema(featuredGuideWines, lang, {
+        listId: `${canonicalUrl}#itemlist`,
+        listName: guide.title[lang],
+      })
+    );
+  }
 
   const breadcrumbSchema = generateBreadcrumbSchema([
     { name: "WeVino", url: homeUrl },
     { name: guidesBreadcrumbLabel, url: guidesUrl },
     { name: guide.title[lang], url: canonicalUrl },
   ]);
+  guideSchemas.push(breadcrumbSchema);
 
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify([articleSchema, breadcrumbSchema]).replace(
+          __html: JSON.stringify(guideSchemas).replace(
             /</g,
             "\\u003c"
           ),

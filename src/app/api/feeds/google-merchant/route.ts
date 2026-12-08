@@ -43,8 +43,13 @@ export async function GET(request: NextRequest) {
 
       const localePrefix = lang === "fr" ? "" : `/${lang}`;
       const productUrl = `${biz.siteUrl}${localePrefix}/product/${wine.slug}`;
-      const imagePath = wine.image || "/images/wine/red-wine-cutout.png";
-      const imageUrl = `${biz.siteUrl}${imagePath}`;
+      const rawImagePath = wine.image || "/images/wine/red-wine-cutout.png";
+      const normalizedImageUrl = rawImagePath.startsWith("http")
+        ? rawImagePath
+        : `${biz.siteUrl}${rawImagePath.startsWith("/") ? "" : "/"}${rawImagePath}`;
+      const imageUrl = normalizedImageUrl.includes(" ")
+        ? encodeURI(normalizedImageUrl)
+        : normalizedImageUrl;
       const formattedPrice = `${wine.priceInclVat.toFixed(2)} EUR`;
       const sku = `WEVINO-${wine.slug.toUpperCase()}`;
       const brand = wine.producer || biz.brandName;

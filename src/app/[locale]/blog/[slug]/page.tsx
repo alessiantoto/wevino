@@ -23,7 +23,11 @@ import {
 import { getWeVinoPublicConfig } from "@/lib/wevino-settings";
 import { WINE_GUIDES } from "@/lib/data/guides";
 import { calcReadTime, extractFaqs } from "@/lib/blog-utils";
-import { generateBreadcrumbSchema, generateFAQSchema } from "@/lib/schema";
+import {
+  generateArticleSchema,
+  generateBreadcrumbSchema,
+  generateFAQSchema,
+} from "@/lib/schema";
 import {
   buildLocaleAlternates,
   buildLocaleUrl,
@@ -108,6 +112,12 @@ export async function generateMetadata({
           alt: `${post.title[lang]} | WeVino`,
         },
       ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [coverImage],
     },
   };
 }
@@ -259,34 +269,31 @@ export default async function BlogDetailPage({
   const homeUrl = buildLocaleUrl("/", lang) || biz.siteUrl || SITE_URL;
 
   const coverImage = getWeVinoJournalCoverImage(post);
+  const plainWords = contentHtml
+    .replace(/<[^>]+>/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+  const readingMinutesNum = parseInt(readTime, 10) || undefined;
+  const siteBase = biz.siteUrl || SITE_URL;
 
-  const articleSchema = {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    "@id": canonicalUrl,
+  const articleSchema = generateArticleSchema({
+    type: "BlogPosting",
+    canonicalUrl,
     headline: post.title[lang],
     description: post.excerpt[lang],
+    imageUrl: `${siteBase}${coverImage}`,
     datePublished: post.rawDate,
     dateModified: post.rawDate,
-    inLanguage: lang,
-    articleSection: categoryMeta.label[lang],
-    keywords: [post.regionTag, categoryMeta.label[lang], biz.brandName],
-    mainEntityOfPage: canonicalUrl,
-    image: `${biz.siteUrl}${coverImage}`,
-    author: {
-      "@type": "Person",
-      name: biz.founderName || FOUNDER_NAME,
-    },
-    publisher: {
-      "@type": "Organization",
-      "@id": `${biz.siteUrl}/#organization`,
-      name: biz.brandName || BRAND_NAME,
-      logo: {
-        "@type": "ImageObject",
-        url: `${biz.siteUrl}/images/wevino-logo.jpg`,
-      },
-    },
-  };
+    locale: lang,
+    section: categoryMeta.label[lang],
+    keywords: [post.regionTag, categoryMeta.label[lang], biz.brandName || BRAND_NAME],
+    wordCount: plainWords,
+    readingMinutes: readingMinutesNum,
+    authorName: biz.founderName || FOUNDER_NAME,
+    brandName: biz.brandName || BRAND_NAME,
+    siteUrl: siteBase,
+  });
 
   const breadcrumbSchema = generateBreadcrumbSchema([
     { name: copy.home, url: homeUrl },

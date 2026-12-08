@@ -1,6 +1,6 @@
 import { setRequestLocale } from "next-intl/server";
 import { getWeVinoWinesServer } from "@/lib/wevino-catalog";
-import { generateBreadcrumbSchema } from "@/lib/schema";
+import { generateBreadcrumbSchema, generateProductListSchema } from "@/lib/schema";
 import { SITE_URL } from "@/lib/site-config";
 import { ShopClientPage } from "./ShopClientPage";
 
@@ -26,6 +26,7 @@ export default async function ShopPage({
       ? "Weinkarte & Keller"
       : "Carte des Vins & Cave";
 
+  const itemListId = `${canonicalUrl}#itemlist`;
   const collectionSchema = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -34,7 +35,15 @@ export default async function ShopPage({
     url: canonicalUrl,
     inLanguage: locale,
     numberOfItems: wines.length,
+    mainEntity: {
+      "@id": itemListId,
+    },
   };
+
+  const productListSchema = generateProductListSchema(wines, locale, {
+    listId: itemListId,
+    listName: `${shopLabel} | WEVINO`,
+  });
 
   const breadcrumbSchema = generateBreadcrumbSchema([
     { name: "WeVino", url: locale === "fr" ? SITE_URL : `${SITE_URL}${prefix}` },
@@ -46,7 +55,7 @@ export default async function ShopPage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify([collectionSchema, breadcrumbSchema]).replace(/</g, "\\u003c"),
+          __html: JSON.stringify([collectionSchema, productListSchema, breadcrumbSchema]).replace(/</g, "\\u003c"),
         }}
       />
       <ShopClientPage wines={wines} />

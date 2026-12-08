@@ -16,6 +16,7 @@ import { routing } from "@/i18n/routing";
 import { getShippingConfig } from "@/app/actions/shipping";
 import { COUNTRY_OPTIONS, DEFAULT_DPD_RATES_EUR } from "@/utils/shipping";
 import { REGION_SLUG_MAP } from "@/lib/data/regions";
+import { isSupabaseAdminConfigured, supabaseAdmin } from "@/lib/supabase-admin";
 import type { WineRegion } from "@/lib/data/wines";
 
 const BASE_URL = "https://www.wevino.be";
@@ -216,6 +217,36 @@ export default async function ProductPage({
 
   if (!product) notFound();
 
+  let approvedReviews: Array<{
+    customer_name: string;
+    rating: number;
+    comment: string;
+    created_at: string;
+  }> = [];
+
+  if (isSupabaseAdminConfigured && product.id) {
+    try {
+      const { data: reviewRows } = await supabaseAdmin
+        .from("reviews")
+        .select("customer_name, rating, comment, created_at")
+        .eq("product_id", product.id)
+        .eq("status", "approved")
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (Array.isArray(reviewRows)) {
+        approvedReviews = reviewRows.filter(
+          (r) =>
+            r &&
+            typeof r.rating === "number" &&
+            r.rating >= 1 &&
+            r.rating <= 5
+        );
+      }
+    } catch {
+      approvedReviews = [];
+    }
+  }
+
   const meta = product.metadata || {};
   const name =
     typeof product.name === "object" && product.name !== null
@@ -293,19 +324,28 @@ export default async function ProductPage({
     ...(shippingCfg?.shipping_rates_eur || {}),
   };
 
-  const shippingDestinationsByRate = new Map<number, string[]>();
+  const shippingGroups = new Map<
+    string,
+    { rate: number; minDays: number; maxDays: number; codes: string[] }
+  >();
   for (const opt of COUNTRY_OPTIONS) {
     const rate = Number(rates[opt.code] ?? opt.rate);
-    const existing = shippingDestinationsByRate.get(rate);
+    const key = `${rate.toFixed(2)}|${opt.minDays}|${opt.maxDays}`;
+    const existing = shippingGroups.get(key);
     if (existing) {
-      existing.push(opt.code);
+      existing.codes.push(opt.code);
     } else {
-      shippingDestinationsByRate.set(rate, [opt.code]);
+      shippingGroups.set(key, {
+        rate,
+        minDays: opt.minDays,
+        maxDays: opt.maxDays,
+        codes: [opt.code],
+      });
     }
   }
 
-  const dpdShippingDetails = Array.from(shippingDestinationsByRate.entries()).map(
-    ([rate, codes]) => ({
+  const dpdShippingDetails = Array.from(shippingGroups.values()).map(
+    ({ rate, minDays, maxDays, codes }) => ({
       "@type": "OfferShippingDetails",
       shippingRate: {
         "@type": "MonetaryAmount",
@@ -316,6 +356,21 @@ export default async function ProductPage({
         "@type": "DefinedRegion",
         addressCountry: codes.length === 1 ? codes[0] : codes,
       },
+      deliveryTime: {
+        "@type": "ShippingDeliveryTime",
+        handlingTime: {
+          "@type": "QuantitativeValue",
+          minValue: 0,
+          maxValue: 2,
+          unitCode: "DAY",
+        },
+        transitTime: {
+          "@type": "QuantitativeValue",
+          minValue: minDays,
+          maxValue: maxDays,
+          unitCode: "DAY",
+        },
+      },
     })
   );
 
@@ -324,16 +379,27 @@ export default async function ProductPage({
     ? `${BASE_URL}${prefix}/vins/${regionSlug}`
     : `${BASE_URL}${prefix}/shop?region=${encodeURIComponent(region)}`;
 
-  const productJsonLd = {
+  const rawEan = typeof meta.e_label?.ean === "string" ? meta.e_label.ean.trim() : "";
+  const validGtin = /^\d{8,14}$/.test(rawEan) ? rawEan : undefined;
+  const priceValidUntil = `${new Date().getFullYear() + 1}-12-31`;
+
+  const productJsonLd: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Product",
+    "@id": `${canonicalUrl}#product`,
+    mainEntityOfPage: canonicalUrl,
     name,
     description: tastingNotes,
     image: [productImageUrl],
     sku: product.slug,
+    ...(validGtin ? { gtin: validGtin, ...(validGtin.length === 13 ? { gtin13: validGtin } : {}) } : {}),
     category: region,
     brand: {
       "@type": "Brand",
+      name: producer,
+    },
+    manufacturer: {
+      "@type": "Organization",
       name: producer,
     },
     additionalProperty: [
@@ -355,6 +421,7 @@ export default async function ProductPage({
       url: canonicalUrl,
       priceCurrency: "EUR",
       price: priceInclVat.toFixed(2),
+      priceValidUntil,
       availability:
         product.stock_quantity > 0
           ? "https://schema.org/InStock"
@@ -362,6 +429,7 @@ export default async function ProductPage({
       itemCondition: "https://schema.org/NewCondition",
       seller: {
         "@type": "Organization",
+        "@id": `${BASE_URL}/#organization`,
         name: "WeVino",
         url: BASE_URL,
       },
@@ -390,6 +458,33 @@ export default async function ProductPage({
       ],
     },
   };
+
+  if (approvedReviews.length > 0) {
+    const avg =
+      approvedReviews.reduce((sum, r) => sum + r.rating, 0) / approvedReviews.length;
+    productJsonLd.aggregateRating = {
+      "@type": "AggregateRating",
+      ratingValue: avg.toFixed(1),
+      reviewCount: String(approvedReviews.length),
+      bestRating: "5",
+      worstRating: "1",
+    };
+    productJsonLd.review = approvedReviews.slice(0, 5).map((r) => ({
+      "@type": "Review",
+      author: {
+        "@type": "Person",
+        name: r.customer_name || "Client WeVino",
+      },
+      datePublished: r.created_at?.slice(0, 10),
+      reviewBody: r.comment,
+      reviewRating: {
+        "@type": "Rating",
+        ratingValue: String(r.rating),
+        bestRating: "5",
+        worstRating: "1",
+      },
+    }));
+  }
 
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",

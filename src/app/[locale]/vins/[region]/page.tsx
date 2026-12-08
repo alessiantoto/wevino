@@ -11,6 +11,7 @@ import {
   type RegionSlug,
 } from "@/lib/data/regions";
 import { generateBreadcrumbSchema } from "@/lib/schema";
+import { isRealWineImage } from "@/lib/data/wine-media";
 import { SITE_URL } from "@/lib/site-config";
 import type { WeVinoLang } from "@/store/useWeVinoStore";
 import {
@@ -130,6 +131,12 @@ export async function generateMetadata({
         },
       ],
     },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [ogImage],
+    },
   };
 }
 
@@ -176,6 +183,14 @@ export default async function RegionPage({
     itemListElement: stats.wines.map((wine, index) => {
       const vintageLabel = wine.vintage === "NV" ? "NV" : String(wine.vintage);
       const productUrl = `${SITE_URL}${localePathPrefix}/product/${wine.slug}`;
+      const rawWineImg =
+        wine.image && isRealWineImage(wine.image)
+          ? wine.image
+          : "/images/wine/hero-cellar.jpg";
+      const wineImgUrl = rawWineImg.startsWith("http")
+        ? rawWineImg
+        : `${SITE_URL}${rawWineImg.startsWith("/") ? "" : "/"}${rawWineImg}`;
+      const safeWineImgUrl = wineImgUrl.includes(" ") ? encodeURI(wineImgUrl) : wineImgUrl;
       return {
         "@type": "ListItem",
         position: index + 1,
@@ -184,6 +199,7 @@ export default async function RegionPage({
         item: {
           "@type": "Product",
           name: `${wine.name} ${vintageLabel}`,
+          image: [safeWineImgUrl],
           url: productUrl,
           category: wine.region,
           brand: {

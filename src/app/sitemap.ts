@@ -1,10 +1,22 @@
 import type { MetadataRoute } from "next";
 import { routing } from "@/i18n/routing";
 import { getProductsServer } from "@/app/actions/products";
-import { WINE_REGION_SLUGS } from "@/lib/data/regions";
+import { getRegionBySlug, WINE_REGION_SLUGS } from "@/lib/data/regions";
 import { WINE_GUIDES } from "@/lib/data/guides";
+import { getWeVinoJournalCoverImage } from "@/lib/data/wevino-blog-meta";
+import { isRealWineImage } from "@/lib/data/wine-media";
 import { getWeVinoBlogPostsServer } from "@/lib/wevino-catalog";
 import { SITE_URL } from "@/lib/site-config";
+
+function toAbsoluteSitemapImage(src?: string | null): string | null {
+  if (!src || typeof src !== "string") return null;
+  const trimmed = src.trim();
+  if (!trimmed) return null;
+  const abs = trimmed.startsWith("http")
+    ? trimmed
+    : `${SITE_URL}${trimmed.startsWith("/") ? "" : "/"}${trimmed}`;
+  return abs.includes(" ") ? encodeURI(abs) : abs;
+}
 
 const STATIC_PATHS = [
   { path: "", changeFrequency: "daily" as const, priority: 1.0 },
@@ -45,6 +57,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   for (const route of STATIC_PATHS) {
     const languages = buildLocaleUrls(route.path);
+    const routeImages =
+      route.path === "" || route.path === "/shop"
+        ? [`${SITE_URL}/images/wine/hero-cellar.jpg`]
+        : route.path === "/about"
+        ? [`${SITE_URL}/images/wine/cellar-crates.jpg`]
+        : route.path === "/horeca"
+        ? [`${SITE_URL}/images/wine/vineyard-tasting.jpg`]
+        : undefined;
     for (const locale of routing.locales) {
       entries.push({
         url: getEntryUrl(locale, route.path),
@@ -52,6 +72,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         changeFrequency: route.changeFrequency,
         priority: route.priority,
         alternates: { languages },
+        ...(routeImages ? { images: routeImages } : {}),
       });
     }
   }
@@ -59,6 +80,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const regionSlug of WINE_REGION_SLUGS) {
     const regionPath = `/vins/${regionSlug}`;
     const languages = buildLocaleUrls(regionPath);
+    const regionMeta = getRegionBySlug(regionSlug);
+    const regionImg = toAbsoluteSitemapImage(regionMeta?.image);
     for (const locale of routing.locales) {
       entries.push({
         url: getEntryUrl(locale, regionPath),
@@ -66,6 +89,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         changeFrequency: "weekly",
         priority: 0.85,
         alternates: { languages },
+        ...(regionImg ? { images: [regionImg] } : {}),
       });
     }
   }
@@ -73,13 +97,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const guide of WINE_GUIDES) {
     const guidePath = `/guides/${guide.slug}`;
     const languages = buildLocaleUrls(guidePath);
+    const updated = guide.updatedAt ? new Date(guide.updatedAt) : now;
     for (const locale of routing.locales) {
       entries.push({
         url: getEntryUrl(locale, guidePath),
-        lastModified: new Date("2026-04-01"),
+        lastModified: Number.isNaN(updated.getTime()) ? new Date("2026-04-01") : updated,
         changeFrequency: "monthly",
         priority: 0.75,
         alternates: { languages },
+        images: [`${SITE_URL}/images/wine/hero-cellar.jpg`],
       });
     }
   }
@@ -94,8 +120,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (!product?.slug || product.is_active === false) continue;
       const productPath = `/product/${product.slug}`;
       const languages = buildLocaleUrls(productPath);
-      const updated = (product as any).updated_at || (product as any).created_at;
-      const lastMod = updated ? new Date(updated) : now;
+      const record = product as unknown as Record<string, unknown>;
+      const updated = record.updated_at || record.created_at;
+      const lastMod = typeof updated === "string" ? new Date(updated) : now;
+      const rawImgs = [
+        record.main_image,
+        record.image,
+        ...(Array.isArray(record.images) ? record.images : []),
+      ];
+      const productImages = Array.from(
+        new Set(
+          rawImgs
+            .filter((img): img is string => typeof img === "string" && isRealWineImage(img))
+            .map((img) => toAbsoluteSitemapImage(img))
+            .filter((img): img is string => Boolean(img))
+        )
+      );
       for (const locale of routing.locales) {
         entries.push({
           url: getEntryUrl(locale, productPath),
@@ -103,6 +143,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           changeFrequency: "weekly",
           priority: 0.8,
           alternates: { languages },
+          ...(productImages.length > 0 ? { images: productImages } : {}),
         });
       }
     }
@@ -112,6 +153,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const postPath = `/blog/${post.slug}`;
       const languages = buildLocaleUrls(postPath);
       const lastMod = post.rawDate ? new Date(post.rawDate) : now;
+      const coverUrl = toAbsoluteSitemapImage(getWeVinoJournalCoverImage(post));
       for (const locale of routing.locales) {
         entries.push({
           url: getEntryUrl(locale, postPath),
@@ -119,6 +161,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           changeFrequency: "monthly",
           priority: 0.7,
           alternates: { languages },
+          ...(coverUrl ? { images: [coverUrl] } : {}),
         });
       }
     }

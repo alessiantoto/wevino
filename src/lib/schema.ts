@@ -62,6 +62,19 @@ export function generateWineStoreSchema(locale: string = "fr") {
     email: CONTACT_EMAIL,
     currenciesAccepted: "EUR",
     priceRange: "€€–€€€",
+    paymentAccepted: [
+      "Bancontact",
+      "Visa",
+      "Mastercard",
+      "Apple Pay",
+      "Google Pay",
+      "SEPA Bank Transfer",
+    ],
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name: `${BRAND_NAME} Catalogue`,
+      url: `${SITE_URL}/shop`,
+    },
     address: {
       "@type": "PostalAddress",
       ...(SITE_ADDRESS.street ? { streetAddress: SITE_ADDRESS.street } : {}),
@@ -323,12 +336,20 @@ export function generateProductSchema(
   return schema;
 }
 
-export function generateProductListSchema(products: any[], locale: string = "fr") {
+export function generateProductListSchema(
+  products: any[],
+  locale: string = "fr",
+  options?: { listId?: string; listName?: string }
+) {
+  const prefix = locale && locale !== "fr" ? `/${locale}` : "";
+  const shopUrl = `${SITE_URL}${prefix}/shop`;
+
   return {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    name: "WEVINO Catalogue",
-    url: `${SITE_URL}/shop`,
+    ...(options?.listId ? { "@id": options.listId } : {}),
+    name: options?.listName || "WEVINO Catalogue",
+    url: shopUrl,
     numberOfItems: products.length,
     itemListElement: products.map((product, index) => {
       const name =
@@ -338,9 +359,83 @@ export function generateProductListSchema(products: any[], locale: string = "fr"
       return {
         "@type": "ListItem",
         position: index + 1,
-        url: `${SITE_URL}/product/${product.slug}`,
+        url: `${SITE_URL}${prefix}/product/${product.slug}`,
         name,
       };
     }),
+  };
+}
+
+export interface ArticleSchemaInput {
+  type?: "Article" | "BlogPosting";
+  canonicalUrl: string;
+  headline: string;
+  description: string;
+  imageUrl: string;
+  datePublished: string;
+  dateModified?: string;
+  locale: string;
+  section?: string;
+  keywords?: string[];
+  wordCount?: number;
+  readingMinutes?: number;
+  authorName?: string;
+  authorUrl?: string;
+  brandName?: string;
+  siteUrl?: string;
+}
+
+export function generateArticleSchema({
+  type = "Article",
+  canonicalUrl,
+  headline,
+  description,
+  imageUrl,
+  datePublished,
+  dateModified,
+  locale,
+  section,
+  keywords,
+  wordCount,
+  readingMinutes,
+  authorName = FOUNDER_NAME,
+  authorUrl,
+  brandName = BRAND_NAME,
+  siteUrl = SITE_URL,
+}: ArticleSchemaInput) {
+  const prefix = locale && locale !== "fr" ? `/${locale}` : "";
+  const resolvedAuthorUrl = authorUrl || `${siteUrl}${prefix}/about`;
+
+  return {
+    "@context": "https://schema.org",
+    "@type": type,
+    "@id": canonicalUrl,
+    headline,
+    description,
+    datePublished,
+    dateModified: dateModified || datePublished,
+    inLanguage: locale,
+    ...(section ? { articleSection: section } : {}),
+    ...(keywords && keywords.length > 0 ? { keywords } : {}),
+    ...(wordCount && wordCount > 0 ? { wordCount } : {}),
+    ...(readingMinutes && readingMinutes > 0
+      ? { timeRequired: `PT${Math.max(1, Math.round(readingMinutes))}M` }
+      : {}),
+    mainEntityOfPage: canonicalUrl,
+    image: imageUrl,
+    author: {
+      "@type": "Person",
+      name: authorName,
+      url: resolvedAuthorUrl,
+    },
+    publisher: {
+      "@type": "Organization",
+      "@id": `${siteUrl}/#organization`,
+      name: brandName,
+      logo: {
+        "@type": "ImageObject",
+        url: `${siteUrl}/images/wevino-logo.jpg`,
+      },
+    },
   };
 }

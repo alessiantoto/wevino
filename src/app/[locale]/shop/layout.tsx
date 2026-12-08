@@ -60,6 +60,12 @@ export async function generateMetadata({
         },
       ],
     },
+    twitter: {
+      card: "summary_large_image",
+      title: copy.title,
+      description: copy.description,
+      images: ["/images/wine/hero-cellar.jpg"],
+    },
   };
 }
 
