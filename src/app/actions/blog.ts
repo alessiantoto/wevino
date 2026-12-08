@@ -6,6 +6,7 @@ import { isAdminAuthorized } from './admin-auth';
 import { slugify, extractExcerpt, calcReadTime } from '@/lib/blog-utils';
 import { revalidatePath, unstable_cache, updateTag } from 'next/cache';
 import { uploadBufferToR2 } from '@/lib/r2';
+import { extractMediaUrlsFromText, safeDeleteMediaUrls } from '@/lib/media-cleanup';
 
 const SETTINGS_KEY = 'blog_articles';
 
@@ -154,6 +155,21 @@ export async function saveBlogArticleServer(article: Partial<BlogPost> & { title
       views: article.views || Math.floor(Math.random() * 800) + 1600
     };
 
+    // Snapshot previous media URLs before upsert so replaced cover/inline images can be cleaned up
+    const currentArticles = await fetchBlogArticlesFromDb();
+    const existingSettingsMatch = currentArticles.find(a => a.id === articleId || a.slug === slug);
+    const { data: existingArticleMedia } = await supabaseAdmin
+      .from('articles')
+      .select('image, content, translations')
+      .eq('slug', slug)
+      .maybeSingle();
+
+    const oldMediaUrls = new Set<string>();
+    if (existingSettingsMatch?.image) oldMediaUrls.add(existingSettingsMatch.image);
+    extractMediaUrlsFromText(existingSettingsMatch?.content).forEach(u => oldMediaUrls.add(u));
+    if (existingArticleMedia?.image) oldMediaUrls.add(existingArticleMedia.image);
+    extractMediaUrlsFromText(existingArticleMedia?.content).forEach(u => oldMediaUrls.add(u));
+
     // 1. Attempt upsert into dedicated 'articles' table
     try {
       const dbPayload: any = {
@@ -205,8 +221,7 @@ export async function saveBlogArticleServer(article: Partial<BlogPost> & { title
     }
 
     // 2. Also save to store_settings as backup & compatibility
-    const currentArticles = await fetchBlogArticlesFromDb();
-    const isExisting = currentArticles.some(a => a.id === articleId || a.slug === slug);
+    const isExisting = Boolean(existingSettingsMatch);
     let updatedArticles: BlogPost[];
     if (isExisting) {
       updatedArticles = currentArticles.map(a => (a.id === articleId || a.slug === slug) ? completeArticle : a);
@@ -222,6 +237,15 @@ export async function saveBlogArticleServer(article: Partial<BlogPost> & { title
         description: 'WeVino blog articles managed from admin panel',
         updated_at: new Date().toISOString()
       }, { onConflict: 'key' });
+
+    const activeNewUrls = new Set<string>([
+      completeArticle.image,
+      ...extractMediaUrlsFromText(completeArticle.content),
+    ]);
+    const removedUrls = Array.from(oldMediaUrls).filter(u => !activeNewUrls.has(u));
+    if (removedUrls.length > 0) {
+      await safeDeleteMediaUrls(removedUrls);
+    }
 
     updateTag('blog'); // Server Action: immediate invalidation (read-your-own-writes)
     revalidatePath('/fr');
@@ -253,13 +277,26 @@ export async function deleteBlogArticleServer(articleId: string): Promise<{ succ
   if (!isAuthorized) throw new Error('Unauthorized');
 
   try {
+    const mediaToDelete = new Set<string>();
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(articleId);
+    const safeSlug = String(articleId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+
+    const currentArticles = await fetchBlogArticlesFromDb();
+    const targetFromSettings = currentArticles.find(a => a.id === articleId || a.slug === articleId);
+    if (targetFromSettings?.image) mediaToDelete.add(targetFromSettings.image);
+    extractMediaUrlsFromText(targetFromSettings?.content).forEach(u => mediaToDelete.add(u));
+
     // 1. Safe delete from 'articles' table without PostgREST filter injection
     try {
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(articleId);
-      const safeSlug = String(articleId || '').replace(/[^a-zA-Z0-9_-]/g, '');
       if (isUuid) {
+        const { data: row } = await supabaseAdmin.from('articles').select('image, content, translations').eq('id', articleId).maybeSingle();
+        if (row?.image) mediaToDelete.add(row.image);
+        extractMediaUrlsFromText(row?.content).forEach(u => mediaToDelete.add(u));
         await supabaseAdmin.from('articles').delete().eq('id', articleId);
       } else if (safeSlug) {
+        const { data: row } = await supabaseAdmin.from('articles').select('image, content, translations').eq('slug', safeSlug).maybeSingle();
+        if (row?.image) mediaToDelete.add(row.image);
+        extractMediaUrlsFromText(row?.content).forEach(u => mediaToDelete.add(u));
         await supabaseAdmin.from('articles').delete().eq('slug', safeSlug);
       }
     } catch (e) {
@@ -267,7 +304,6 @@ export async function deleteBlogArticleServer(articleId: string): Promise<{ succ
     }
 
     // 2. Also delete from store_settings
-    const currentArticles = await fetchBlogArticlesFromDb();
     const filtered = currentArticles.filter(a => a.id !== articleId && a.slug !== articleId);
 
     await supabaseAdmin
@@ -278,6 +314,10 @@ export async function deleteBlogArticleServer(articleId: string): Promise<{ succ
         description: 'WeVino blog articles managed from admin panel',
         updated_at: new Date().toISOString()
       }, { onConflict: 'key' });
+
+    if (mediaToDelete.size > 0) {
+      await safeDeleteMediaUrls(Array.from(mediaToDelete));
+    }
 
     updateTag('blog'); // Server Action: immediate invalidation (read-your-own-writes)
     revalidatePath('/fr');

@@ -204,6 +204,9 @@ export async function updateReviewStatus(id: string, status: 'pending' | 'approv
   return data;
 }
 
+import { isR2Configured, uploadBufferToR2 } from '@/lib/r2';
+import { safeDeleteMediaUrls } from '@/lib/media-cleanup';
+
 export async function deleteReview(id: string) {
   const isAuthorized = await isAdminAuthorized();
   if (!isAuthorized) throw new Error('Unauthorized');
@@ -211,7 +214,7 @@ export async function deleteReview(id: string) {
   // 1. Fetch review to identify attached images
   const { data: review } = await supabaseAdmin
     .from('reviews')
-    .select('images')
+    .select('image_url, images')
     .eq('id', id)
     .single();
 
@@ -223,21 +226,16 @@ export async function deleteReview(id: string) {
 
   if (error) throw error;
 
-  // 3. Delete images from Supabase Storage (review-images bucket)
-  if (review?.images && Array.isArray(review.images) && review.images.length > 0) {
+  // 3. Delete attached images from Cloudflare R2 or Supabase Storage
+  const toDelete: string[] = [];
+  if (review?.image_url) toDelete.push(review.image_url);
+  if (review?.images && Array.isArray(review.images)) {
     for (const img of review.images) {
-      if (typeof img === 'string') {
-        try {
-          const urlParts = img.split('/review-images/');
-          if (urlParts.length > 1) {
-            const filePath = urlParts[1];
-            await supabaseAdmin.storage.from('review-images').remove([filePath]);
-          }
-        } catch (e) {
-          console.error("Failed to parse/delete image from storage", img);
-        }
-      }
+      if (typeof img === 'string') toDelete.push(img);
     }
+  }
+  if (toDelete.length > 0) {
+    await safeDeleteMediaUrls(toDelete);
   }
 
   // Revalidate frontend caches
@@ -249,6 +247,18 @@ export async function deleteReview(id: string) {
 export async function updateAdminReview(id: string, data: any) {
   const isAuthorized = await isAdminAuthorized();
   if (!isAuthorized) throw new Error('Unauthorized');
+
+  let oldImageUrl: string | null = null;
+  if (data.image_url !== undefined) {
+    const { data: oldRow } = await supabaseAdmin
+      .from('reviews')
+      .select('image_url')
+      .eq('id', id)
+      .maybeSingle();
+    if (oldRow?.image_url && oldRow.image_url !== data.image_url) {
+      oldImageUrl = oldRow.image_url;
+    }
+  }
 
   const { error } = await supabaseAdmin
     .from('reviews')
@@ -264,6 +274,10 @@ export async function updateAdminReview(id: string, data: any) {
   if (error) {
     console.error('Error updating admin review:', error);
     throw error;
+  }
+
+  if (oldImageUrl) {
+    await safeDeleteMediaUrls([oldImageUrl]);
   }
 
   revalidateTag('reviews', 'max');
@@ -315,6 +329,11 @@ export async function uploadAdminReviewImage(formData: FormData): Promise<string
   const filePath = `reviews/${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${ext}`;
 
   const buffer = Buffer.from(await file.arrayBuffer());
+  if (isR2Configured) {
+    const { publicUrl } = await uploadBufferToR2(filePath, buffer, contentType);
+    return publicUrl;
+  }
+
   const { error: uploadError } = await supabaseAdmin.storage
     .from('products')
     .upload(filePath, buffer, {

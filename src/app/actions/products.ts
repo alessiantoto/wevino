@@ -1,6 +1,7 @@
 'use server';
 
-import { uploadBufferToR2, deleteFromR2 } from '@/lib/r2';
+import { uploadBufferToR2 } from '@/lib/r2';
+import { safeDeleteMediaUrls } from '@/lib/media-cleanup';
 
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabase-admin';
 import type { Product, ProductVideo } from '@/lib/api';
@@ -245,15 +246,7 @@ export async function getPublicInfluencers(): Promise<ProductVideo[]> {
 async function deleteImageFromAnyStorage(urlOrKey: string) {
   if (!urlOrKey) return;
   try {
-    if (urlOrKey.includes('media.wevino.be/')) {
-      const key = urlOrKey.split('media.wevino.be/')[1]?.split('#')[0].split('?')[0];
-      if (key) await deleteFromR2(key);
-    } else if (urlOrKey.includes('/public/products/')) {
-      const path = urlOrKey.split('/public/products/')[1]?.split('#')[0].split('?')[0];
-      if (path) await supabaseAdmin.storage.from('products').remove([path]);
-    } else if (urlOrKey.startsWith('products/')) {
-      await deleteFromR2(urlOrKey);
-    }
+    await safeDeleteMediaUrls([urlOrKey]);
   } catch (e) {
     console.error('Failed to delete image:', urlOrKey, e);
   }
@@ -343,12 +336,14 @@ export async function saveProductServer(formData: FormData): Promise<{ success: 
     if (mainImageFile) {
       const { ext, contentType } = validateImageUpload(mainImageFile);
       if (oldProduct && oldProduct.main_image) {
-        await deleteImageFromAnyStorage(oldProduct.main_image);
+        filesToDelete.push(oldProduct.main_image);
       }
       const r2Key = `products/main/${Date.now()}_main.${ext}`;
       const buffer = Buffer.from(await mainImageFile.arrayBuffer());
       const { publicUrl } = await uploadBufferToR2(r2Key, buffer, contentType);
       mainImageUrl = publicUrl;
+    } else if (oldProduct?.main_image && oldProduct.main_image !== mainImageUrl) {
+      filesToDelete.push(oldProduct.main_image);
     }
 
     // 2. Upload Variant Images & Map Variants
@@ -362,7 +357,7 @@ export async function saveProductServer(formData: FormData): Promise<{ success: 
           const oldVariants = parseJSONB(oldProduct.variants);
           const oldVar = oldVariants?.options?.find((opt:any) => opt.id === v.id);
           if (oldVar && oldVar.image) {
-            await deleteImageFromAnyStorage(oldVar.image);
+            filesToDelete.push(oldVar.image);
           }
         }
         const safeVarId = String(v.id || 'v').replace(/[^a-zA-Z0-9_-]/g, '');
@@ -381,18 +376,16 @@ export async function saveProductServer(formData: FormData): Promise<{ success: 
       });
     }
 
-    // Check for deleted variants that had images
+    // Check for deleted or cleared variants that had images (supports R2 & Supabase URLs)
     if (oldProduct) {
       const oldVariants = parseJSONB(oldProduct.variants);
       if (oldVariants && oldVariants.options) {
+        const activeVariantImages = new Set(
+          finalVariants.map((fv) => fv.image).filter((u): u is string => Boolean(u))
+        );
         for (const oldVar of oldVariants.options) {
-          const stillExists = finalVariants.some(v => v.id === oldVar.id);
-          if (!stillExists && oldVar.image) {
-            try {
-              const url = new URL(oldVar.image);
-              const pathParts = url.pathname.split('/public/products/');
-              if (pathParts.length > 1) filesToDelete.push(pathParts[1]);
-            } catch(e) {}
+          if (oldVar?.image && !activeVariantImages.has(oldVar.image)) {
+            filesToDelete.push(oldVar.image);
           }
         }
       }
@@ -450,9 +443,7 @@ export async function saveProductServer(formData: FormData): Promise<{ success: 
     }
 
     if (filesToDelete.length > 0) {
-      for (const f of filesToDelete) {
-        await deleteImageFromAnyStorage(f);
-      }
+      await safeDeleteMediaUrls(filesToDelete);
     }
 
     updateTag('products');

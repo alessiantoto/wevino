@@ -71,5 +71,15 @@ export async function GET(request: Request) {
     results.stripeReconcile = { error: err?.message || 'failed' };
   }
 
+  // 5. R2 Orphan Media Cleanup (remove unreferenced uploaded files older than 24h)
+  try {
+    console.log('[CRON DAILY] Starting R2 orphan media cleanup...');
+    const { auditAndCleanR2Orphans } = await import('@/lib/media-cleanup');
+    results.mediaCleanup = await auditAndCleanR2Orphans({ dryRun: false, minAgeHours: 24 });
+  } catch (err: any) {
+    console.error('[CRON DAILY] R2 media cleanup error:', err);
+    results.mediaCleanup = { error: err?.message || 'failed' };
+  }
+
   return NextResponse.json({ success: true, results });
 }

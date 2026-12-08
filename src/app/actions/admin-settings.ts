@@ -6,6 +6,8 @@ import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache';
 import { cookies, headers } from 'next/headers';
 import { rateLimiters, getClientIpFromHeaders, checkRateLimit } from '@/lib/ratelimit';
 import { signScopedToken, timingSafeEqualStrings } from '@/lib/security';
+import { isR2Configured, uploadBufferToR2 } from '@/lib/r2';
+import { auditAndCleanR2Orphans, safeDeleteMediaUrls, type OrphanAuditResult } from '@/lib/media-cleanup';
 
 const getCachedGlobalSettings = unstable_cache(
   async (): Promise<{ maintenance_mode: boolean; maintenance_end_date: string | null; exchange_rates: Record<string, number> | null }> => {
@@ -263,6 +265,13 @@ export async function updatePopupSettings(config: PopupSettingsConfig) {
   const isAuthorized = await isAdminAuthorized();
   if (!isAuthorized) throw new Error('Unauthorized');
 
+  const { data: prev } = await supabaseAdmin
+    .from('store_settings')
+    .select('value')
+    .eq('key', 'popup_config')
+    .maybeSingle();
+  const prevPdfUrl = prev?.value?.pdf_url;
+
   const { error } = await supabaseAdmin
     .from('store_settings')
     .upsert({
@@ -274,6 +283,10 @@ export async function updatePopupSettings(config: PopupSettingsConfig) {
   if (error) {
     console.error('Error saving popup settings:', error);
     throw new Error(error.message);
+  }
+
+  if (prevPdfUrl && prevPdfUrl !== config.pdf_url && !prevPdfUrl.startsWith('/api/')) {
+    await safeDeleteMediaUrls([prevPdfUrl]);
   }
 
   revalidateTag('popup_config', 'max');
@@ -301,6 +314,11 @@ export async function uploadGuidePdfFile(formData: FormData) {
 
   const fileName = `guide-${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
   const filePath = `guides/${fileName}`;
+
+  if (isR2Configured) {
+    const { publicUrl } = await uploadBufferToR2(filePath, buf, 'application/pdf');
+    return { success: true, url: publicUrl, fileName: file.name };
+  }
 
   try {
     const { error: errUpload } = await supabaseAdmin.storage
@@ -418,6 +436,15 @@ export async function updateCheckoutControls(config: CheckoutControlsConfig) {
   revalidatePath('/de/checkout', 'page');
   revalidatePath('/checkout', 'page');
   return { success: true };
+}
+
+export async function runAdminMediaAudit(options?: {
+  dryRun?: boolean;
+  minAgeHours?: number;
+}): Promise<OrphanAuditResult> {
+  const isAuthorized = await isAdminAuthorized();
+  if (!isAuthorized) throw new Error('Unauthorized');
+  return auditAndCleanR2Orphans(options);
 }
 
 

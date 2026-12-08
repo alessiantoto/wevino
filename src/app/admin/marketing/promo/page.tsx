@@ -180,10 +180,7 @@ export default function PromoSettingsPage() {
     if (!settings.image) return;
     
     try {
-      const urlParts = settings.image.split('/public/marketing/');
-      if (urlParts.length === 2) {
-        await deletePromoImage(urlParts[1]);
-      }
+      await deletePromoImage(settings.image);
       setSettings({ ...settings, image: '' });
       toast.success('Promotion image deleted.');
     } catch (e) {
@@ -200,12 +197,7 @@ export default function PromoSettingsPage() {
       const blob = await getCroppedImg(imgRef.current, completedCrop);
       if (!blob) throw new Error("Failed to create crop blob");
       
-      if (settings.image) {
-        const oldUrlParts = settings.image.split('/public/marketing/');
-        if (oldUrlParts.length === 2) {
-          await deletePromoImage(oldUrlParts[1]);
-        }
-      }
+      const previousImage = settings.image;
 
       const file = new File([blob], `promo-${Date.now()}.webp`, { type: 'image/webp' });
       const formData = new FormData();
@@ -216,6 +208,10 @@ export default function PromoSettingsPage() {
 
       setSettings({ ...settings, image: res.url });
       setImgSrc('');
+
+      if (previousImage && previousImage !== res.url) {
+        await deletePromoImage(previousImage);
+      }
     } catch (error: any) {
       console.error('Error uploading image:', error);
       toast.error('Error uploading image: ' + error.message);

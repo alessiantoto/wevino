@@ -3,6 +3,8 @@
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { isAdminAuthorized } from "./admin-auth";
 import { sendBroadcastBatch } from "@/lib/resend-service";
+import { isR2Configured, uploadBufferToR2 } from "@/lib/r2";
+import { safeDeleteMediaUrls } from "@/lib/media-cleanup";
 
 interface CampaignFormData {
   subject: string;
@@ -132,6 +134,12 @@ export async function uploadCampaignImage(formData: FormData) {
   const fileName = `${crypto.randomBytes(6).toString('hex')}_${Date.now()}.${ext}`;
   const filePath = `campaigns/${fileName}`;
 
+  if (isR2Configured) {
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const { publicUrl } = await uploadBufferToR2(filePath, buffer, contentType);
+    return { success: true, url: publicUrl };
+  }
+
   const { error } = await supabaseAdmin.storage
     .from('marketing')
     .upload(filePath, file, {
@@ -159,6 +167,12 @@ export async function deleteMarketingCampaign(id: string, imageUrl?: string) {
   const isAuthorized = await isAdminAuthorized();
   if (!isAuthorized) throw new Error('Unauthorized');
 
+  const { data: row } = await supabaseAdmin
+    .from('email_broadcasts')
+    .select('image_url')
+    .eq('id', id)
+    .maybeSingle();
+
   // 1. Delete from DB
   const { error: dbError } = await supabaseAdmin
     .from('email_broadcasts')
@@ -170,24 +184,10 @@ export async function deleteMarketingCampaign(id: string, imageUrl?: string) {
     throw new Error(dbError.message);
   }
 
-  // 2. Delete from storage if exists
-  if (imageUrl) {
-    try {
-      const urlParts = imageUrl.split('/public/marketing/');
-      if (urlParts.length > 1) {
-        const filePath = urlParts[1];
-        
-        const { error: storageError } = await supabaseAdmin.storage
-          .from('marketing')
-          .remove([filePath]);
-          
-        if (storageError) {
-          console.error('Failed to delete campaign image from storage:', storageError);
-        }
-      }
-    } catch (e) {
-      console.error('Failed to parse image URL for deletion', e);
-    }
+  // 2. Delete from storage if exists (R2 or Supabase)
+  const candidates = [imageUrl, row?.image_url].filter((u): u is string => Boolean(u));
+  if (candidates.length > 0) {
+    await safeDeleteMediaUrls(candidates);
   }
 
   return { success: true };

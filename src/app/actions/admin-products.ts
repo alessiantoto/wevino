@@ -5,7 +5,8 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { revalidatePath, revalidateTag, updateTag } from 'next/cache';
 import { Product } from '@/lib/api';
 import { isAdminAuthorized } from './admin-auth';
-import { uploadBufferToR2, deleteFromR2 } from '@/lib/r2';
+import { uploadBufferToR2 } from '@/lib/r2';
+import { safeDeleteMediaUrls } from '@/lib/media-cleanup';
 
 export async function updateProductAdmin(product: Partial<Product> & { id: string }) {
   const isAuthorized = await isAdminAuthorized();
@@ -55,7 +56,7 @@ export async function updateProductAdmin(product: Partial<Product> & { id: strin
   // Check for deleted images to prevent ghost files (including variants)
   const { data: oldProduct } = await supabaseAdmin
     .from('products')
-    .select('images, variants')
+    .select('main_image, images, variants')
     .eq('id', product.id)
     .single();
 
@@ -71,35 +72,39 @@ export async function updateProductAdmin(product: Partial<Product> & { id: strin
     throw new Error(error.message);
   }
 
-  // Delete ghost files from storage (gallery & variants)
+  // Delete ghost files from storage (main, gallery & variants)
   if (oldProduct) {
-    const deletedImages: string[] = [];
-
-    // 1. Gallery images
-    if (oldProduct.images && updateData.images) {
-      const removedGallery = oldProduct.images.filter((oldImg: string) => !updateData.images.includes(oldImg));
-      deletedImages.push(...removedGallery);
+    const oldUrls = new Set<string>();
+    if (oldProduct.main_image) oldUrls.add(oldProduct.main_image);
+    if (Array.isArray(oldProduct.images)) {
+      oldProduct.images.forEach((img: string) => img && oldUrls.add(img));
     }
-
-    // 2. Variant images
     const oldVars = typeof oldProduct.variants === 'string' ? JSON.parse(oldProduct.variants || '{}') : (oldProduct.variants || {});
-    const newVars = typeof updateData.variants === 'string' ? JSON.parse(updateData.variants || '{}') : (updateData.variants || {});
-    if (oldVars?.options && newVars?.options) {
-      const activeImages = new Set<string>();
-      if (Array.isArray(updateData.images)) {
-        updateData.images.forEach((img: string) => activeImages.add(img));
-      }
-      newVars.options.forEach((opt: any) => {
-        if (opt.image) activeImages.add(opt.image);
-      });
-
-      oldVars.options.forEach((oldOpt: any) => {
-        if (oldOpt.image && !activeImages.has(oldOpt.image)) {
-          deletedImages.push(oldOpt.image);
-        }
+    if (Array.isArray(oldVars?.options)) {
+      oldVars.options.forEach((opt: any) => {
+        if (opt?.image) oldUrls.add(opt.image);
       });
     }
 
+    const activeImages = new Set<string>();
+    const finalMainImage = updateData.main_image !== undefined ? updateData.main_image : oldProduct.main_image;
+    const finalGallery = updateData.images !== undefined ? updateData.images : oldProduct.images;
+    const finalVariants =
+      updateData.variants !== undefined
+        ? (typeof updateData.variants === 'string' ? JSON.parse(updateData.variants || '{}') : (updateData.variants || {}))
+        : oldVars;
+
+    if (finalMainImage) activeImages.add(finalMainImage);
+    if (Array.isArray(finalGallery)) {
+      finalGallery.forEach((img: string) => img && activeImages.add(img));
+    }
+    if (Array.isArray(finalVariants?.options)) {
+      finalVariants.options.forEach((opt: any) => {
+        if (opt?.image) activeImages.add(opt.image);
+      });
+    }
+
+    const deletedImages = Array.from(oldUrls).filter((u) => !activeImages.has(u));
     if (deletedImages.length > 0) {
       await deleteFilesFromStorage(deletedImages);
     }
@@ -161,18 +166,9 @@ export async function deleteFilesFromStorage(urls: string[]) {
   try {
     const isAuthorized = await isAdminAuthorized();
     if (!isAuthorized) throw new Error('Unauthorized');
-
-    for (const url of urls) {
-      if (url.includes('media.wevino.be/')) {
-        const key = url.split('media.wevino.be/')[1]?.split('#')[0].split('?')[0];
-        if (key) await deleteFromR2(key);
-      } else if (url.includes('/public/products/')) {
-        let path = url.split('/public/products/')[1]?.split('#')[0].split('?')[0];
-        if (path) await supabaseAdmin.storage.from('products').remove([path]);
-      }
-    }
+    await safeDeleteMediaUrls(urls);
   } catch (e) {
-    console.error('Failed to parse URLs for deletion', e);
+    console.error('Failed to clean up media URLs', e);
   }
 }
 

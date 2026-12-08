@@ -70,8 +70,10 @@ import {
   PopupSettingsConfig,
   getCheckoutControls,
   updateCheckoutControls,
-  CheckoutControlsConfig
+  CheckoutControlsConfig,
+  runAdminMediaAudit
 } from '@/app/actions/admin-settings';
+import type { OrphanAuditResult } from '@/lib/media-cleanup';
 import { getCoupons, CouponData } from '@/app/actions/coupons';
 import { updateAdminPassword } from '@/app/actions/admin-auth';
 import { getSiteSetting, updateSiteSetting } from '@/app/actions/settings';
@@ -407,6 +409,40 @@ export default function AdminSettingsPage() {
   const [editingCountry, setEditingCountry] = useState<string | null>(null);
   const [editCountryRates, setEditCountryRates] = useState<any[]>([]);
   const [savingRates, setSavingRates] = useState(false);
+
+  // R2 Media Audit State
+  const [mediaAuditLoading, setMediaAuditLoading] = useState(false);
+  const [mediaAuditResult, setMediaAuditResult] = useState<OrphanAuditResult | null>(null);
+
+  const handleRunMediaAudit = async (purge: boolean) => {
+    try {
+      setMediaAuditLoading(true);
+      const res = await runAdminMediaAudit({
+        dryRun: !purge,
+        minAgeHours: purge ? 1 : 0,
+      });
+      setMediaAuditResult(res);
+      if (!res.configured) {
+        toast.error('Cloudflare R2 credentials are not configured yet.');
+      } else if (purge) {
+        toast.success(
+          res.deletedKeys.length > 0
+            ? `Cleaned ${res.deletedKeys.length} orphan file(s).`
+            : 'No dead media files to purge.'
+        );
+      } else {
+        toast.success(
+          res.orphanKeys.length > 0
+            ? `Found ${res.orphanKeys.length} orphan file(s).`
+            : 'All R2 media files are actively referenced.'
+        );
+      }
+    } catch (err: any) {
+      toast.error(err?.message || 'Media audit failed.');
+    } finally {
+      setMediaAuditLoading(false);
+    }
+  };
 
   const fetchDbRates = useCallback(async () => {
     try {
@@ -1762,6 +1798,61 @@ export default function AdminSettingsPage() {
               <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
                 Determines whether first-time visitors are prompted with the cookie preference dialog on arrival.
               </p>
+            </div>
+
+            {/* R2 Media & Orphan Cleanup */}
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h3 className="text-base sm:text-lg font-black text-slate-900">
+                    Cloudflare R2 Media Audit (Orphan Cleanup)
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                    Verifies uploaded files in R2 against live products, blog articles, videos, promo banners, and reviews. Dead files (&gt;24h) are also purged automatically daily.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleRunMediaAudit(false)}
+                    disabled={mediaAuditLoading}
+                    className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                  >
+                    {mediaAuditLoading ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
+                    Scan Dead Files
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRunMediaAudit(true)}
+                    disabled={mediaAuditLoading}
+                    className="px-3.5 py-2 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-700 transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                  >
+                    <Trash2 size={14} />
+                    Purge Orphans
+                  </button>
+                </div>
+              </div>
+
+              {mediaAuditResult && (
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs space-y-2">
+                  <div className="flex flex-wrap gap-4 font-bold text-slate-700">
+                    <span>Dynamic objects in R2: {mediaAuditResult.scannedDynamicObjects}</span>
+                    <span>Referenced in DB: {mediaAuditResult.referencedCount}</span>
+                    <span>Orphans found: {mediaAuditResult.orphanKeys.length}</span>
+                    {!mediaAuditResult.dryRun && (
+                      <span className="text-emerald-700">Deleted: {mediaAuditResult.deletedKeys.length}</span>
+                    )}
+                    <span>Size: {(mediaAuditResult.freedBytes / 1024).toFixed(1)} KB</span>
+                  </div>
+                  {mediaAuditResult.orphanKeys.length > 0 && (
+                    <div className="max-h-32 overflow-y-auto font-mono text-[11px] text-slate-600 space-y-0.5 pt-1 border-t border-slate-200">
+                      {mediaAuditResult.orphanKeys.map((k) => (
+                        <div key={k}>{k}</div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
           </div>

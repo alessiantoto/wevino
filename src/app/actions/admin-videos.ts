@@ -4,45 +4,17 @@ import { supabaseAdmin, isSupabaseAdminConfigured } from "@/lib/supabase-admin";
 import { isAdminAuthorized } from "./admin-auth";
 import { revalidatePath, revalidateTag } from 'next/cache';
 import type { ProductVideo } from "@/lib/api";
+import { safeDeleteMediaUrls } from "@/lib/media-cleanup";
 
 /**
- * Clean up physical video file from Supabase Storage (prevents orphan files)
- * Supports both 'videos' and legacy 'influencers' buckets
+ * Clean up physical video file from Cloudflare R2 or Supabase Storage (prevents orphan files)
  */
 export async function deleteVideoFromStorage(videoUrl: string) {
   try {
     const isAuth = await isAdminAuthorized();
     if (!isAuth) throw new Error("Unauthorized");
-
     if (!videoUrl) return;
-
-    let bucketName = '';
-    let filePath = '';
-
-    if (videoUrl.includes('/public/videos/')) {
-      bucketName = 'videos';
-      filePath = videoUrl.split('/public/videos/')[1];
-    } else if (videoUrl.includes('/public/influencers/')) {
-      bucketName = 'influencers';
-      filePath = videoUrl.split('/public/influencers/')[1];
-    } else {
-      // Not stored in Supabase Storage (e.g. static local video /videos/...)
-      return;
-    }
-
-    if (bucketName && filePath) {
-      filePath = decodeURIComponent(filePath.split('#')[0].split('?')[0]);
-      
-      const { error: storageError } = await supabaseAdmin.storage
-        .from(bucketName)
-        .remove([filePath]);
-
-      if (storageError) {
-        console.error(`❌ [STORAGE] Error deleting video from ${bucketName}:`, storageError);
-      } else {
-        console.log(`🗑️ [STORAGE] Successfully deleted video file from ${bucketName}:`, filePath);
-      }
-    }
+    await safeDeleteMediaUrls([videoUrl]);
   } catch (e) {
     console.error('Failed to parse video URL for storage deletion', e);
   }
@@ -203,16 +175,15 @@ export async function updateAdminVideo(id: number, data: Partial<ProductVideo>) 
   const isAuth = await isAdminAuthorized();
   if (!isAuth) throw new Error("Unauthorized");
 
-  // If video_url changed, delete the old file from storage
+  let oldVideoUrl: string | null = null;
   if (data.video_url) {
     const { data: oldVideo } = await supabaseAdmin
       .from('product_videos')
       .select('video_url')
       .eq('id', id)
       .maybeSingle();
-
     if (oldVideo?.video_url && oldVideo.video_url !== data.video_url) {
-      await deleteVideoFromStorage(oldVideo.video_url);
+      oldVideoUrl = oldVideo.video_url;
     }
   }
 
@@ -224,6 +195,10 @@ export async function updateAdminVideo(id: number, data: Partial<ProductVideo>) 
   if (error) {
     console.error('Error updating video:', error);
     throw new Error(error.message);
+  }
+
+  if (oldVideoUrl) {
+    await deleteVideoFromStorage(oldVideoUrl);
   }
 
   revalidateTag('videos', 'max');
@@ -256,10 +231,6 @@ export async function deleteAdminVideo(id: number, videoUrl?: string) {
     }
   }
 
-  if (urlToDelete) {
-    await deleteVideoFromStorage(urlToDelete);
-  }
-
   const { error } = await supabaseAdmin
     .from('product_videos')
     .delete()
@@ -268,6 +239,10 @@ export async function deleteAdminVideo(id: number, videoUrl?: string) {
   if (error) {
     console.error('Error deleting video from DB:', error);
     throw new Error(error.message);
+  }
+
+  if (urlToDelete) {
+    await deleteVideoFromStorage(urlToDelete);
   }
 
   revalidateTag('videos', 'max');
