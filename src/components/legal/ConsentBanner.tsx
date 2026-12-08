@@ -130,76 +130,79 @@ export function ConsentBanner() {
   return (
     <AnimatePresence>
       {isVisible && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+        <div className="fixed bottom-3 inset-x-3 sm:left-5 sm:right-auto sm:bottom-5 sm:w-[400px] z-[90] pointer-events-none">
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            className="absolute inset-0 bg-[#140609]/65 backdrop-blur-sm"
-          />
-
-          <motion.div
-            initial={{ scale: 0.95, opacity: 0, y: 10 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.95, opacity: 0, y: 10 }}
-            transition={{ duration: 0.25, ease: "easeOut" }}
-            className="relative w-full max-w-md bg-[#FAF6F0] text-[#190D10] rounded-[2rem] shadow-2xl overflow-hidden border border-[#5E1724]/15 z-10"
+            initial={{ opacity: 0, y: 16, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.98 }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
+            className="pointer-events-auto relative w-full bg-[#FAF6F0]/98 text-[#190D10] rounded-2xl shadow-[0_18px_48px_rgba(20,6,9,0.24)] border border-[#5E1724]/15 overflow-hidden"
           >
-            <div className="p-7 sm:p-9">
+            <div className="p-4 sm:p-5">
               <button
                 type="button"
                 onClick={handleDeclineAll}
                 aria-label={copy.closeLabel}
-                className="absolute top-5 right-5 p-2 text-[#5E1724]/60 hover:text-[#5E1724] transition-colors cursor-pointer"
+                className="absolute top-3.5 right-3.5 p-1.5 rounded-full text-[#5E1724]/55 hover:text-[#5E1724] hover:bg-[#5E1724]/5 transition-colors cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
 
-              <div className="flex justify-center items-center gap-2.5 mb-5">
-                <div className="w-8 h-8 rounded-full border border-[#5E1724]/20 bg-[#5E1724]/10 flex items-center justify-center">
-                  <ShieldCheck className="w-4 h-4 text-[#5E1724]" />
+              <div className="flex items-center gap-2 mb-2 pr-6">
+                <div className="w-6 h-6 rounded-full border border-[#5E1724]/20 bg-[#5E1724]/10 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#5E1724]" />
                 </div>
-                <span className="text-[10px] sm:text-xs font-black uppercase tracking-[0.18em] text-[#5E1724]">
+                <span className="text-[10px] font-black uppercase tracking-[0.16em] text-[#5E1724]">
                   {copy.badge}
                 </span>
               </div>
 
               {!showDetails ? (
                 <>
-                  <div className="text-center mb-7">
-                    <h3 className="font-editorial text-[#190D10] font-bold text-2xl sm:text-3xl leading-tight mb-3">
+                  <div className="mb-3.5">
+                    <h3 className="font-editorial text-[#190D10] font-bold text-lg sm:text-xl leading-snug mb-1">
                       {copy.title}
                     </h3>
-                    <p className="text-[#3D3134] text-sm leading-relaxed font-medium">
+                    <p className="text-[#3D3134] text-xs leading-relaxed font-medium">
                       {copy.body}
                     </p>
                   </div>
 
-                  <div className="flex flex-col gap-3">
-                    <button
-                      type="button"
-                      onClick={handleAcceptAll}
-                      className="w-full flex items-center justify-center gap-2 bg-[#5E1724] hover:bg-[#4B121D] text-[#FAF6F0] font-extrabold uppercase tracking-wider text-xs py-4 rounded-2xl transition-all active:scale-[0.98] cursor-pointer shadow-md"
-                    >
-                      {copy.acceptAll} <ArrowUpRight className="w-4 h-4 text-[#E5C67D]" />
-                    </button>
+                  <div className="flex flex-col gap-2">
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={handleAcceptAll}
+                        className="flex-1 flex items-center justify-center gap-1.5 bg-[#5E1724] hover:bg-[#4B121D] text-[#FAF6F0] font-extrabold uppercase tracking-wider text-[11px] py-2.5 px-3 rounded-xl transition-all active:scale-[0.98] cursor-pointer shadow-sm"
+                      >
+                        {copy.acceptAll} <ArrowUpRight className="w-3.5 h-3.5 text-[#E5C67D]" />
+                      </button>
 
-                    <div className="flex gap-3">
                       <button
                         type="button"
                         onClick={handleDeclineAll}
-                        className="flex-1 bg-white hover:bg-[#F4EDE2] text-[#190D10] font-bold uppercase tracking-wider text-[11px] py-3.5 rounded-2xl border border-[#5E1724]/15 transition-all cursor-pointer"
+                        className="flex-1 bg-white hover:bg-[#F4EDE2] text-[#190D10] font-bold uppercase tracking-wider text-[11px] py-2.5 px-3 rounded-xl border border-[#5E1724]/15 transition-all cursor-pointer"
                       >
                         {copy.decline}
                       </button>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1">
                       <button
                         type="button"
                         onClick={() => setShowDetails(true)}
-                        className="flex-1 bg-white hover:bg-[#F4EDE2] text-[#190D10] font-bold uppercase tracking-wider text-[11px] py-3.5 rounded-2xl border border-[#5E1724]/15 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                        className="text-[#5E1724]/80 hover:text-[#5E1724] font-bold uppercase tracking-[0.12em] text-[10px] flex items-center gap-1.5 py-1 cursor-pointer transition-colors"
                       >
-                        <Settings className="w-3.5 h-3.5 text-[#5E1724]" /> {copy.customize}
+                        <Settings className="w-3 h-3" /> {copy.customize}
                       </button>
+
+                      <Link
+                        href="/politica-cookie"
+                        className="group flex items-center gap-1.5 text-[#5E1724]/75 hover:text-[#5E1724] text-[10px] font-bold uppercase tracking-[0.12em] transition-all py-1"
+                      >
+                        <span>{copy.policyLink}</span>
+                        <MoveRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
+                      </Link>
                     </div>
                   </div>
                 </>
@@ -207,51 +210,51 @@ export function ConsentBanner() {
                 <motion.div
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: "auto", opacity: 1 }}
-                  className="space-y-4"
+                  className="space-y-3"
                 >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between p-4 rounded-2xl bg-[#F4EDE2] border border-[#5E1724]/10">
-                      <div className="pr-3">
-                        <p className="text-[#190D10] text-xs font-black uppercase tracking-wider">
+                  <div className="space-y-2 max-h-[55vh] overflow-y-auto pr-0.5">
+                    <div className="flex items-center justify-between p-3 rounded-xl bg-[#F4EDE2] border border-[#5E1724]/10">
+                      <div className="pr-2">
+                        <p className="text-[#190D10] text-[11px] font-black uppercase tracking-wider">
                           {copy.essentialTitle}
                         </p>
-                        <p className="text-[#3D3134] text-xs leading-snug mt-1">
+                        <p className="text-[#3D3134] text-[11px] leading-snug mt-0.5">
                           {copy.essentialDesc}
                         </p>
                       </div>
-                      <div className="w-10 h-5 bg-[#5E1724]/30 rounded-full flex items-center px-1 shrink-0">
-                        <div className="w-3 h-3 bg-[#5E1724] rounded-full translate-x-5" />
+                      <div className="w-9 h-5 bg-[#5E1724]/30 rounded-full flex items-center px-1 shrink-0">
+                        <div className="w-3 h-3 bg-[#5E1724] rounded-full translate-x-4" />
                       </div>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => setTempSettings((s) => ({ ...s, analytics: !s.analytics }))}
-                      className={`w-full flex items-center justify-between p-4 rounded-2xl border transition-all cursor-pointer ${
+                      className={`w-full flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer ${
                         tempSettings.analytics
                           ? "bg-[#5E1724]/8 border-[#5E1724]/30"
                           : "bg-white border-[#5E1724]/12 hover:border-[#5E1724]/25"
                       }`}
                     >
-                      <div className="text-left pr-3">
+                      <div className="text-left pr-2">
                         <p
-                          className={`text-xs font-black uppercase tracking-wider ${
+                          className={`text-[11px] font-black uppercase tracking-wider ${
                             tempSettings.analytics ? "text-[#5E1724]" : "text-[#190D10]"
                           }`}
                         >
                           {copy.analyticsTitle}
                         </p>
-                        <p className="text-[#3D3134] text-xs leading-snug mt-1">
+                        <p className="text-[#3D3134] text-[11px] leading-snug mt-0.5">
                           {copy.analyticsDesc}
                         </p>
                       </div>
                       <div
-                        className={`w-10 h-5 rounded-full flex items-center px-1 transition-colors shrink-0 ${
+                        className={`w-9 h-5 rounded-full flex items-center px-1 transition-colors shrink-0 ${
                           tempSettings.analytics ? "bg-[#5E1724]" : "bg-[#190D10]/20"
                         }`}
                       >
                         <motion.div
-                          animate={{ x: tempSettings.analytics ? 20 : 0 }}
+                          animate={{ x: tempSettings.analytics ? 16 : 0 }}
                           className="w-3 h-3 bg-white rounded-full shadow-sm"
                         />
                       </div>
@@ -260,65 +263,55 @@ export function ConsentBanner() {
                     <button
                       type="button"
                       onClick={() => setTempSettings((s) => ({ ...s, marketing: !s.marketing }))}
-                      className={`w-full flex items-center justify-between p-4 rounded-2xl border transition-all cursor-pointer ${
+                      className={`w-full flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer ${
                         tempSettings.marketing
                           ? "bg-[#5E1724]/8 border-[#5E1724]/30"
                           : "bg-white border-[#5E1724]/12 hover:border-[#5E1724]/25"
                       }`}
                     >
-                      <div className="text-left pr-3">
+                      <div className="text-left pr-2">
                         <p
-                          className={`text-xs font-black uppercase tracking-wider ${
+                          className={`text-[11px] font-black uppercase tracking-wider ${
                             tempSettings.marketing ? "text-[#5E1724]" : "text-[#190D10]"
                           }`}
                         >
                           {copy.marketingTitle}
                         </p>
-                        <p className="text-[#3D3134] text-xs leading-snug mt-1">
+                        <p className="text-[#3D3134] text-[11px] leading-snug mt-0.5">
                           {copy.marketingDesc}
                         </p>
                       </div>
                       <div
-                        className={`w-10 h-5 rounded-full flex items-center px-1 transition-colors shrink-0 ${
+                        className={`w-9 h-5 rounded-full flex items-center px-1 transition-colors shrink-0 ${
                           tempSettings.marketing ? "bg-[#5E1724]" : "bg-[#190D10]/20"
                         }`}
                       >
                         <motion.div
-                          animate={{ x: tempSettings.marketing ? 20 : 0 }}
+                          animate={{ x: tempSettings.marketing ? 16 : 0 }}
                           className="w-3 h-3 bg-white rounded-full shadow-sm"
                         />
                       </div>
                     </button>
                   </div>
 
-                  <div className="flex gap-3 pt-2">
+                  <div className="flex gap-2 pt-1">
                     <button
                       type="button"
                       onClick={handleSaveCustom}
-                      className="flex-1 bg-[#5E1724] hover:bg-[#4B121D] text-[#FAF6F0] font-black uppercase tracking-wider text-[11px] py-3.5 rounded-2xl transition-all active:scale-[0.98] flex justify-center items-center gap-2 cursor-pointer"
+                      className="flex-1 bg-[#5E1724] hover:bg-[#4B121D] text-[#FAF6F0] font-black uppercase tracking-wider text-[11px] py-2.5 rounded-xl transition-all active:scale-[0.98] flex justify-center items-center gap-1.5 cursor-pointer"
                     >
-                      {copy.save} <Check className="w-4 h-4 text-[#E5C67D]" />
+                      {copy.save} <Check className="w-3.5 h-3.5 text-[#E5C67D]" />
                     </button>
                     <button
                       type="button"
                       onClick={() => setShowDetails(false)}
-                      className="px-5 bg-white hover:bg-[#F4EDE2] text-[#190D10] font-bold uppercase tracking-wider text-[11px] py-3.5 rounded-2xl transition-all border border-[#5E1724]/15 cursor-pointer"
+                      className="px-4 bg-white hover:bg-[#F4EDE2] text-[#190D10] font-bold uppercase tracking-wider text-[11px] py-2.5 rounded-xl transition-all border border-[#5E1724]/15 cursor-pointer"
                     >
                       {copy.back}
                     </button>
                   </div>
                 </motion.div>
               )}
-
-              <div className="mt-6 flex justify-center">
-                <Link
-                  href="/politica-cookie"
-                  className="group flex items-center gap-2 text-[#5E1724]/75 hover:text-[#5E1724] text-[10px] font-black uppercase tracking-[0.15em] transition-all"
-                >
-                  <span>{copy.policyLink}</span>
-                  <MoveRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
-                </Link>
-              </div>
             </div>
           </motion.div>
         </div>
