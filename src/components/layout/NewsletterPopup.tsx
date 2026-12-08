@@ -319,7 +319,7 @@ export function NewsletterPopup({
             {/* Clean Untouched Christmas Bottles Photo */}
             <div className="relative aspect-[4/3] md:aspect-auto md:min-h-[440px] bg-[#140609] overflow-hidden">
               <Image
-                src="/images/ui/christmas-popup.jpg"
+                src="/images/ui/christmas-popup.webp"
                 alt="Champagne Lallier, Château Branaire-Ducru et Brunello Banfi"
                 fill
                 sizes="(max-width: 768px) 390px, 330px"

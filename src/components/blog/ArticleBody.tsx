@@ -169,11 +169,11 @@ function GuideCard({
 function resolveRealJournalWineImage(wine: WineEntry): string {
   if (wine.image && isRealWineImage(wine.image)) return wine.image;
   const reg = (wine.region || "").toLowerCase();
-  if (reg.includes("bourgogne")) return "/images/blog/journal-bourgogne-blanc.jpg";
-  if (reg.includes("bordeaux")) return "/images/blog/journal-bordeaux-owc.jpg";
+  if (reg.includes("bourgogne")) return "/images/blog/journal-bourgogne-blanc.webp";
+  if (reg.includes("bordeaux")) return "/images/blog/journal-bordeaux-owc.webp";
   if (reg.includes("champagne") || reg.includes("italie"))
-    return "/images/blog/journal-festive-brunello.jpg";
-  return "/images/blog/journal-bordeaux-trio.jpg";
+    return "/images/blog/journal-festive-brunello.webp";
+  return "/images/blog/journal-bordeaux-trio.webp";
 }
 
 function WineInlineCard({

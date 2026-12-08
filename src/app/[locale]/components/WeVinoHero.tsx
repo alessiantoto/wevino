@@ -22,7 +22,7 @@ export function WeVinoHero() {
     },
     {
       id: 2,
-      image: "/images/wine/hero-burgundy.jpg",
+      image: "/images/wine/hero-burgundy.webp",
       eyebrow: t.eyebrow2,
       title: t.title2,
       subline: t.sub2,

@@ -13,7 +13,7 @@ export interface CustomerPhoto {
 export const CUSTOMER_PHOTOS: CustomerPhoto[] = [
   {
     id: "cp-wevino-1",
-    image: "/images/wine/hero-burgundy.jpg",
+    image: "/images/wine/hero-burgundy.webp",
     dishName: "Rémi Jobard · Meursault Les Chevalières 2023",
     customerName: "Laurent M.",
     rating: 5,
@@ -80,6 +80,6 @@ export function resolveBottleImage(productSlug: string): string {
   const s = (productSlug || "").toLowerCase();
   if (s.includes("champagne")) return "/images/wine/vineyard-tasting.jpg";
   if (s.includes("gruaud") || s.includes("gaffeliere")) return "/images/wine/cellar-crates.jpg";
-  if (s.includes("meursault") || s.includes("bourgogne")) return "/images/wine/hero-burgundy.jpg";
+  if (s.includes("meursault") || s.includes("bourgogne")) return "/images/wine/hero-burgundy.webp";
   return "/images/wine/red-wine-cutout.png";
 }

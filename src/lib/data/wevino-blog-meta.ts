@@ -78,39 +78,39 @@ export const WEVINO_BLOG_CATEGORY_LIST: BlogCategoryMeta[] = [
 ];
 
 const JOURNAL_COVER_BY_SLUG: Record<string, string> = {
-  "bordeaux-rive-gauche-vs-rive-droite": "/images/blog/journal-bordeaux-owc.jpg",
-  "meursault-chablis-bourgogne-blanc": "/images/blog/journal-bourgogne-blanc.jpg",
-  "carafage-et-temperature-service-vin": "/images/blog/journal-bordeaux-trio.jpg",
-  "barolo-vs-brunello-di-montalcino": "/images/blog/journal-festive-brunello.jpg",
-  "pourquoi-choisir-un-magnum": "/images/blog/journal-cellar-crates.jpg",
-  "accords-vins-et-cuisine-belge": "/images/blog/journal-accords-fromages.jpg",
-  "champagne-service-et-gastronomie": "/images/blog/journal-champagne-glass.jpg",
-  "sancerre-pouilly-fume-val-de-loire": "/images/blog/journal-sauternes-loire.jpg",
-  "chateauneuf-du-pape-vallee-du-rhone": "/images/blog/journal-bordeaux-trio.jpg",
-  "espagne-rioja-priorat-toro": "/images/blog/journal-bordeaux-owc.jpg",
-  "cadeaux-affaires-vin-belgique": "/images/blog/journal-cellar-crates.jpg",
-  "composer-une-cave-de-12-bouteilles": "/images/blog/journal-festive-brunello.jpg",
-  "bourgogne-rouge-cote-de-nuits-cote-chalonnaise": "/images/blog/journal-bordeaux-trio.jpg",
-  "millesimes-bordeaux-2018-2019-2020-2021-comparatif": "/images/blog/journal-bordeaux-owc.jpg",
-  "chianti-classico-gran-selezione-et-supertoscans": "/images/blog/journal-festive-brunello.jpg",
-  "vins-du-monde-napa-marlborough-mclaren-vale": "/images/blog/journal-bourgogne-blanc.jpg",
-  "terroirs-de-caractere-saumur-languedoc-pfalz": "/images/blog/journal-accords-fromages.jpg",
-  "sauternes-accords-mets-vins-foie-gras-roquefort": "/images/blog/journal-sauternes-loire.jpg",
-  "vins-et-gibier-accords-automne-hiver": "/images/blog/journal-bordeaux-trio.jpg",
-  "accords-vins-et-fromages-affines": "/images/blog/journal-accords-fromages.jpg",
-  "menu-fetes-accords-aperitif-au-dessert": "/images/blog/journal-festive-brunello.jpg",
-  "conserver-le-vin-sans-cave-appartement": "/images/blog/journal-cellar-crates.jpg",
-  "vins-bio-et-biodynamiques-comprendre-labels": "/images/blog/journal-sauternes-loire.jpg",
-  "lire-etiquette-vin-classements-et-vieux-millesimes": "/images/blog/journal-bordeaux-owc.jpg",
-  "carte-des-vins-restaurant-brasserie-belgique": "/images/blog/journal-champagne-glass.jpg",
-  "vin-mariage-evenement-entreprise-quantites": "/images/blog/journal-bourgogne-blanc.jpg",
+  "bordeaux-rive-gauche-vs-rive-droite": "/images/blog/journal-bordeaux-owc.webp",
+  "meursault-chablis-bourgogne-blanc": "/images/blog/journal-bourgogne-blanc.webp",
+  "carafage-et-temperature-service-vin": "/images/blog/journal-bordeaux-trio.webp",
+  "barolo-vs-brunello-di-montalcino": "/images/blog/journal-festive-brunello.webp",
+  "pourquoi-choisir-un-magnum": "/images/blog/journal-cellar-crates.webp",
+  "accords-vins-et-cuisine-belge": "/images/blog/journal-accords-fromages.webp",
+  "champagne-service-et-gastronomie": "/images/blog/journal-champagne-glass.webp",
+  "sancerre-pouilly-fume-val-de-loire": "/images/blog/journal-sauternes-loire.webp",
+  "chateauneuf-du-pape-vallee-du-rhone": "/images/blog/journal-bordeaux-trio.webp",
+  "espagne-rioja-priorat-toro": "/images/blog/journal-bordeaux-owc.webp",
+  "cadeaux-affaires-vin-belgique": "/images/blog/journal-cellar-crates.webp",
+  "composer-une-cave-de-12-bouteilles": "/images/blog/journal-festive-brunello.webp",
+  "bourgogne-rouge-cote-de-nuits-cote-chalonnaise": "/images/blog/journal-bordeaux-trio.webp",
+  "millesimes-bordeaux-2018-2019-2020-2021-comparatif": "/images/blog/journal-bordeaux-owc.webp",
+  "chianti-classico-gran-selezione-et-supertoscans": "/images/blog/journal-festive-brunello.webp",
+  "vins-du-monde-napa-marlborough-mclaren-vale": "/images/blog/journal-bourgogne-blanc.webp",
+  "terroirs-de-caractere-saumur-languedoc-pfalz": "/images/blog/journal-accords-fromages.webp",
+  "sauternes-accords-mets-vins-foie-gras-roquefort": "/images/blog/journal-sauternes-loire.webp",
+  "vins-et-gibier-accords-automne-hiver": "/images/blog/journal-bordeaux-trio.webp",
+  "accords-vins-et-fromages-affines": "/images/blog/journal-accords-fromages.webp",
+  "menu-fetes-accords-aperitif-au-dessert": "/images/blog/journal-festive-brunello.webp",
+  "conserver-le-vin-sans-cave-appartement": "/images/blog/journal-cellar-crates.webp",
+  "vins-bio-et-biodynamiques-comprendre-labels": "/images/blog/journal-sauternes-loire.webp",
+  "lire-etiquette-vin-classements-et-vieux-millesimes": "/images/blog/journal-bordeaux-owc.webp",
+  "carte-des-vins-restaurant-brasserie-belgique": "/images/blog/journal-champagne-glass.webp",
+  "vin-mariage-evenement-entreprise-quantites": "/images/blog/journal-bourgogne-blanc.webp",
 };
 
 const JOURNAL_COVER_BY_CATEGORY: Record<BlogCategoryKey, string> = {
-  terroirs: "/images/blog/journal-bordeaux-owc.jpg",
-  accords: "/images/blog/journal-sauternes-loire.jpg",
-  service: "/images/blog/journal-bordeaux-trio.jpg",
-  horeca: "/images/blog/journal-cellar-crates.jpg",
+  terroirs: "/images/blog/journal-bordeaux-owc.webp",
+  accords: "/images/blog/journal-sauternes-loire.webp",
+  service: "/images/blog/journal-bordeaux-trio.webp",
+  horeca: "/images/blog/journal-cellar-crates.webp",
 };
 
 export function getWeVinoJournalCoverImage(post: {
@@ -120,6 +120,6 @@ export function getWeVinoJournalCoverImage(post: {
   return (
     JOURNAL_COVER_BY_SLUG[post.slug] ??
     JOURNAL_COVER_BY_CATEGORY[post.category] ??
-    "/images/blog/journal-bordeaux-trio.jpg"
+    "/images/blog/journal-bordeaux-trio.webp"
   );
 }
