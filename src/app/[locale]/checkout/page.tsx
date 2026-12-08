@@ -900,7 +900,7 @@ export default function CheckoutPage() {
       emailPh: "nom@exemple.be",
       b2bToggle: "Commande entreprise / N° de TVA",
       b2bHint: "Optionnel — nom de société et/ou N° TVA pour votre facture",
-      companyLabel: "Nom de société / Établissement (optionnel)",
+      companyLabel: "Nom de société (optionnel)",
       companyPh: "Brasserie du Centre SRL",
       vatNumberLabel: "N° TVA / BTW (optionnel)",
       vatNumberPh: "BE 0xxx.xxx.xxx",
@@ -1029,7 +1029,7 @@ export default function CheckoutPage() {
       emailPh: "naam@voorbeeld.be",
       b2bToggle: "Zakelijke bestelling / Btw-nummer",
       b2bHint: "Optioneel — bedrijfsnaam en/of btw-nummer voor uw factuur",
-      companyLabel: "Bedrijfsnaam / Zaak (optioneel)",
+      companyLabel: "Bedrijfsnaam (optioneel)",
       companyPh: "Bistro Het Centrum BV",
       vatNumberLabel: "Btw-nummer (optioneel)",
       vatNumberPh: "BE 0xxx.xxx.xxx",
@@ -1157,7 +1157,7 @@ export default function CheckoutPage() {
       emailPh: "name@example.com",
       b2bToggle: "Company order / VAT number",
       b2bHint: "Optional — enter company name and/or VAT number for invoicing",
-      companyLabel: "Company / Establishment (optional)",
+      companyLabel: "Company name (optional)",
       companyPh: "Example Bistro Ltd",
       vatNumberLabel: "VAT number (optional)",
       vatNumberPh: "BE 0xxx.xxx.xxx",
@@ -2517,8 +2517,8 @@ export default function CheckoutPage() {
                 </h2>
 
                 <div className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                    <div className="flex flex-col justify-between gap-1.5 h-full">
                       <label
                         htmlFor="checkout-first-name"
                         className="block text-xs font-bold uppercase tracking-wider text-[#2D2225]"
@@ -2536,7 +2536,7 @@ export default function CheckoutPage() {
                         className="w-full h-12 px-4 rounded-lg bg-[#FAF6F0] border border-[#5E1724]/20 text-base sm:text-sm text-[#190D10] placeholder:text-[#66585B] focus:outline-none focus:border-[#5E1724]"
                       />
                     </div>
-                    <div className="space-y-1.5">
+                    <div className="flex flex-col justify-between gap-1.5 h-full">
                       <label
                         htmlFor="checkout-last-name"
                         className="block text-xs font-bold uppercase tracking-wider text-[#2D2225]"
@@ -2556,8 +2556,8 @@ export default function CheckoutPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                    <div className="flex flex-col justify-between gap-1.5 h-full">
                       <label
                         htmlFor="checkout-email"
                         className="block text-xs font-bold uppercase tracking-wider text-[#2D2225]"
@@ -2575,7 +2575,7 @@ export default function CheckoutPage() {
                         className="w-full h-12 px-4 rounded-lg bg-[#FAF6F0] border border-[#5E1724]/20 text-base sm:text-sm text-[#190D10] placeholder:text-[#66585B] focus:outline-none focus:border-[#5E1724]"
                       />
                     </div>
-                    <div className="space-y-1.5">
+                    <div className="flex flex-col justify-between gap-1.5 h-full">
                       <label
                         htmlFor="checkout-phone"
                         className="block text-xs font-bold uppercase tracking-wider text-[#2D2225]"
@@ -2710,8 +2710,8 @@ export default function CheckoutPage() {
                       />
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="space-y-1.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                      <div className="flex flex-col justify-between gap-1.5 h-full">
                         <label
                           htmlFor="checkout-postal-code"
                           className="block text-xs font-bold uppercase tracking-wider text-[#2D2225]"
@@ -2729,7 +2729,7 @@ export default function CheckoutPage() {
                           className="w-full h-12 px-4 rounded-lg bg-[#FAF6F0] border border-[#5E1724]/20 text-base sm:text-sm text-[#190D10] placeholder:text-[#66585B] focus:outline-none focus:border-[#5E1724]"
                         />
                       </div>
-                      <div className="space-y-1.5">
+                      <div className="flex flex-col justify-between gap-1.5 h-full">
                         <label
                           htmlFor="checkout-city"
                           className="block text-xs font-bold uppercase tracking-wider text-[#2D2225]"
@@ -2776,8 +2776,8 @@ export default function CheckoutPage() {
                     </button>
 
                     {showB2B && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                        <div className="flex flex-col justify-between gap-1.5 h-full">
                           <label
                             htmlFor="checkout-company"
                             className="block text-xs font-bold uppercase tracking-wider text-[#2D2225]"
@@ -2794,7 +2794,7 @@ export default function CheckoutPage() {
                             className="w-full h-12 px-4 rounded-lg bg-[#FAF6F0] border border-[#5E1724]/20 text-base sm:text-sm text-[#190D10] placeholder:text-[#66585B] focus:outline-none focus:border-[#5E1724]"
                           />
                         </div>
-                        <div className="space-y-1.5">
+                        <div className="flex flex-col justify-between gap-1.5 h-full">
                           <label
                             htmlFor="checkout-vat-number"
                             className="block text-xs font-bold uppercase tracking-wider text-[#2D2225]"
