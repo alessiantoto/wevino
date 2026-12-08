@@ -3374,9 +3374,9 @@ export default function CheckoutPage() {
                     )}
                   </div>
 
-                  {/* Stable active payment details panel below selector (no button jumping) */}
-                  {stripeAvailable && totalIncl > 0 && (paymentMethod === "online" || Boolean(stripeClientSecret)) && (
-                    <div className={paymentMethod === "online" ? "block pt-1" : "hidden"}>
+                  {/* Stable active payment details panel below selector (never mounted hidden so Stripe iframe measures full height) */}
+                  {stripeAvailable && totalIncl > 0 && paymentMethod === "online" && (
+                    <div className="block pt-1">
                       <WeVinoStripePaymentBox
                         ref={stripeBoxRef}
                         clientSecret={stripeClientSecret}

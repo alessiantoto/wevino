@@ -213,10 +213,10 @@ const StripeElementsInner = forwardRef<WeVinoStripeBoxHandle, InnerProps>(
 
     return (
       <div className="space-y-3">
-        <div className="relative rounded-xl border border-[#5E1724]/15 bg-[#FAF6F0] p-3.5 sm:p-4 min-h-[160px]">
+        <div className="relative rounded-xl border border-[#5E1724]/15 bg-[#FAF6F0] p-3.5 sm:p-4 min-h-[220px]">
           {(!ready || !stripe || !elements) && (
             <div
-              className="space-y-2.5 animate-pulse py-2"
+              className="absolute inset-0 z-10 rounded-xl bg-[#FAF6F0] p-3.5 sm:p-4 space-y-2.5 animate-pulse"
               aria-label={c.loading}
             >
               <div className="h-10 rounded-lg bg-[#EFE6D8]" />
@@ -231,7 +231,7 @@ const StripeElementsInner = forwardRef<WeVinoStripeBoxHandle, InnerProps>(
             </div>
           )}
 
-          <div className={ready ? "block space-y-3" : "opacity-0 pointer-events-none h-0 overflow-hidden"}>
+          <div className={ready ? "space-y-3" : "opacity-0 pointer-events-none space-y-3"}>
             <ExpressCheckoutElement
               options={{
                 buttonHeight: 46,
@@ -274,9 +274,13 @@ const StripeElementsInner = forwardRef<WeVinoStripeBoxHandle, InnerProps>(
               }}
               options={{
                 layout: {
-                  type: "tabs",
-                  defaultCollapsed: false,
+                  type: "accordion",
+                  defaultCollapsed: true,
+                  radios: true,
+                  spacedAccordionItems: false,
+                  visibleAccordionItemsCount: 10,
                 },
+                paymentMethodOrder: ["bancontact", "card", "ideal", "revolut_pay"],
                 defaultValues: {
                   billingDetails: {
                     name: billingDetails.name || undefined,
