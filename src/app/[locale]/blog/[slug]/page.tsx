@@ -355,10 +355,10 @@ export default async function BlogDetailPage({
           />
         </div>
 
-        {/* Featured Bottles Strip (Horizontal snap rail on mobile, 4-col grid on desktop) */}
+        {/* Featured Bottles Strip (Clean 1-col mobile, 2-col desktop grid — zero clipping) */}
         {featuredWines.length > 0 && (
           <div className="mb-6 sm:mb-8 rounded-2xl bg-white border border-[#5E1724]/12 p-4 sm:p-5">
-            <div className="flex items-center justify-between gap-3 mb-3">
+            <div className="flex items-center justify-between gap-3 mb-3.5">
               <span className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#785719] flex items-center gap-1.5">
                 <Wine className="w-3.5 h-3.5 text-[#5E1724]" />
                 <span>{post.regionTag}</span>
@@ -371,12 +371,12 @@ export default async function BlogDetailPage({
                 <ArrowRight className="w-3 h-3" />
               </Link>
             </div>
-            <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5 overflow-x-auto pb-1 sm:pb-0 -mx-1 px-1 sm:mx-0 sm:px-0 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {featuredWines.map((wine) => (
                 <Link
                   key={wine.slug}
                   href={`/product/${wine.slug}`}
-                  className="group min-w-[235px] sm:min-w-0 snap-start flex items-center gap-2.5 rounded-xl bg-[#FAF6F0] hover:bg-[#EFE6D8] border border-[#5E1724]/10 hover:border-[#C8A253] p-2.5 transition-colors no-underline"
+                  className="group flex items-center gap-3 rounded-xl bg-[#FAF6F0] hover:bg-[#EFE6D8] border border-[#5E1724]/10 hover:border-[#C8A253] p-2.5 sm:p-3 transition-colors no-underline"
                 >
                   <div className="relative h-14 w-11 rounded-lg overflow-hidden border border-[#5E1724]/12 bg-[#ECE6DD] shrink-0">
                     <Image
@@ -388,13 +388,14 @@ export default async function BlogDetailPage({
                     />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="font-editorial text-[13px] sm:text-xs font-bold text-[#190D10] group-hover:text-[#5E1724] line-clamp-2 sm:line-clamp-1 leading-snug">
+                    <p className="font-editorial text-[14px] font-bold text-[#190D10] group-hover:text-[#5E1724] line-clamp-1 leading-snug">
                       {wine.name}
                     </p>
-                    <p className="text-[10.5px] font-semibold text-[#785719] truncate mt-0.5">
+                    <p className="text-[11px] font-semibold text-[#785719] truncate mt-0.5">
                       {wine.appellation} · {String(wine.vintage)}
                     </p>
                   </div>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#5E1724]/60 group-hover:text-[#5E1724] group-hover:translate-x-0.5 transition-all shrink-0" />
                 </Link>
               ))}
             </div>
