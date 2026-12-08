@@ -143,9 +143,12 @@ export async function generateMetadata({
     product.image ||
     (product as any).main_image ||
     "/images/wine/hero-cellar.jpg";
-  const productImageUrl = productImageRaw.startsWith("http")
+  const rawProductUrl = productImageRaw.startsWith("http")
     ? productImageRaw
     : `${BASE_URL}${productImageRaw.startsWith("/") ? "" : "/"}${productImageRaw}`;
+  const productImageUrl = rawProductUrl.includes(" ")
+    ? encodeURI(rawProductUrl)
+    : rawProductUrl;
 
   return {
     title,
@@ -170,11 +173,15 @@ export async function generateMetadata({
       images: [
         {
           url: productImageUrl,
-          width: 1200,
-          height: 630,
           alt: `${name}${appellation ? ` · ${appellation}` : ""}`,
         },
       ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [productImageUrl],
     },
   };
 }

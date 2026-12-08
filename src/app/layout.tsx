@@ -19,7 +19,13 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
+      { url: "/favicon.ico", sizes: "any" },
       { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    shortcut: ["/favicon.ico"],
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
     ],
   },
   openGraph: {
@@ -38,6 +44,13 @@ export const metadata: Metadata = {
         alt: "WeVino - Grands Crus & Cave Sommelier en Belgique",
       },
     ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "WEVINO | Grands Crus & Vins Exclusifs | Liedekerke",
+    description:
+      "Plus de 95 vins d'exception en stock réel : Pomerol, Meursault 1er Cru, Barolo, Priorat. Prix HTVA & TVAC 21%.",
+    images: ["/images/wine/hero-cellar.jpg"],
   },
 };
 

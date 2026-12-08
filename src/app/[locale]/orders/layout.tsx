@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { buildLocaleAlternates, buildLocaleUrl, getOgLocale } from "@/lib/seo-alternates";
+import { buildLocaleAlternates, buildLocaleUrl, DEFAULT_WEVINO_OG_IMAGE, getOgLocale } from "@/lib/seo-alternates";
 
 const ORDERS_META: Record<string, { title: string; description: string }> = {
   fr: {
@@ -46,6 +46,13 @@ export async function generateMetadata({
       siteName: "WEVINO",
       title: copy.title,
       description: copy.description,
+      images: [DEFAULT_WEVINO_OG_IMAGE],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: copy.title,
+      description: copy.description,
+      images: [DEFAULT_WEVINO_OG_IMAGE.url],
     },
   };
 }

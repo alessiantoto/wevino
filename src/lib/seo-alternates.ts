@@ -41,6 +41,13 @@ export function buildLocaleAlternates(path: string, locale: string) {
   };
 }
 
+export const DEFAULT_WEVINO_OG_IMAGE = {
+  url: "/images/wine/hero-cellar.jpg",
+  width: 1200,
+  height: 630,
+  alt: "WEVINO — Grands Crus & Cave Sommelier en Belgique",
+};
+
 /**
  * Returns the OpenGraph locale identifier for a route locale.
  */
