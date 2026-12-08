@@ -6,9 +6,11 @@ import { WeVinoMarquee } from "./components/WeVinoMarquee";
 import { WeVinoCollections } from "./components/WeVinoCollections";
 import { WineTerroirGrid } from "./components/WineTerroirGrid";
 import { WeVinoBentoStory } from "./components/WeVinoBentoStory";
+import { HomeReviewsSection } from "./components/HomeReviewsSection";
 import { HomeHorecaBanner } from "./components/HomeHorecaBanner";
 import { HomeJournalPreview } from "./components/HomeJournalPreview";
 import { WeVinoFaq } from "./components/WeVinoFaq";
+import { getPublicReviews } from "@/app/actions/admin-reviews";
 import {
   generateFAQSchema,
   generateWebSiteSchema,
@@ -330,10 +332,11 @@ export default async function Home({
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const [wines, posts, shippingCfg] = await Promise.all([
+  const [wines, posts, shippingCfg, publicReviews] = await Promise.all([
     getWeVinoWinesServer(),
     getWeVinoBlogPostsServer(),
     getShippingConfig(),
+    getPublicReviews().catch(() => []),
   ]);
 
   const rates: Record<string, number> = {
@@ -392,6 +395,7 @@ export default async function Home({
       <WeVinoCollections wines={showcaseWines} totalCount={wines.length} />
       <WineTerroirGrid regionStats={regionStats} />
       <WeVinoBentoStory wineCount={wines.length} />
+      <HomeReviewsSection reviews={publicReviews} />
       <HomeHorecaBanner />
       <HomeJournalPreview posts={postPreviews} />
       <WeVinoFaq />

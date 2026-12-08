@@ -443,7 +443,6 @@ export function ProductMainContainer({ product, allProducts = [] }: ProductMainC
   const freeShippingPct = freeShippingActive
     ? Math.min(100, Math.round((projectedTotalInclEur / shippingConfig.freeShippingThresholdEur) * 100))
     : 0;
-  const quickPickQuantities = [1, 3, 6, 12].filter((q) => q <= remainingStock);
   const conciergeCity = businessConfig.city || "Liedekerke";
   const displayQty = remainingStock > 0 ? effectiveQty : 1;
   const safeRealImgIndex = realImages[activeImageIdx] ? activeImageIdx : 0;
@@ -983,25 +982,6 @@ export function ProductMainContainer({ product, allProducts = [] }: ProductMainC
                         </div>
                       )}
                     </div>
-
-                    {quickPickQuantities.length >= 2 && (
-                      <div className="flex items-center gap-1.5">
-                        {quickPickQuantities.map((preset) => (
-                          <button
-                            key={preset}
-                            type="button"
-                            onClick={() => setQty(preset)}
-                            className={`h-9 px-2.5 rounded-lg border font-mono text-xs font-bold transition-colors cursor-pointer ${
-                              effectiveQty === preset
-                                ? "bg-[#5E1724] text-white border-[#5E1724]"
-                                : "bg-[#FAF6F0] text-[#3D3134] border-[#5E1724]/15 hover:border-[#5E1724]/40"
-                            }`}
-                          >
-                            {preset === 6 && !isMagnum ? "6 · OWC" : preset}
-                          </button>
-                        ))}
-                      </div>
-                    )}
                   </div>
 
                   {effectiveQty >= 6 && (

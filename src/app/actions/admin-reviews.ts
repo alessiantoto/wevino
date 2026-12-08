@@ -4,47 +4,64 @@ import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabase-admin';
 import { isAdminAuthorized } from './admin-auth';
 import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache';
 
-import { CUSTOMER_PHOTOS } from '@/lib/data/customer-photos';
+export interface PublicReviewItem {
+  id: string;
+  product_id: string | null;
+  customer_name: string;
+  rating: number;
+  title: string | null;
+  comment: string;
+  images: string[];
+  is_verified_buyer: boolean;
+  locale: string | null;
+  created_at: string;
+  product: {
+    name: string | Record<string, string>;
+    slug: string;
+    image: string;
+  } | null;
+}
+
+function revalidatePublicReviewPages() {
+  revalidateTag('reviews', 'max');
+  revalidatePath('/fr', 'page');
+  revalidatePath('/nl', 'page');
+  revalidatePath('/en', 'page');
+  revalidatePath('/de', 'page');
+  revalidatePath('/admin/reviews');
+}
 
 const getCachedReviewsStats = unstable_cache(
   async (): Promise<{ count: number; average: number }> => {
     if (!isSupabaseAdminConfigured) {
-      return { count: 48, average: 4.9 };
+      return { count: 0, average: 0 };
     }
     try {
-      const { count, error } = await supabaseAdmin
-        .from('reviews')
-        .select('*', { count: 'exact', head: true })
-        .eq('status', 'approved');
-
-      const { data: ratings, error: rError } = await supabaseAdmin
+      const { data: ratings, error } = await supabaseAdmin
         .from('reviews')
         .select('rating')
         .eq('status', 'approved');
 
-      if (error || rError) throw error || rError;
+      if (error) throw error;
 
-      const dbRatings = ratings?.map((r: any) => r.rating || 5) || [];
-      const photoRatings = CUSTOMER_PHOTOS.map(cp => cp.rating);
-      const allRatings = [...dbRatings, ...photoRatings];
+      const list = Array.isArray(ratings) ? ratings : [];
+      if (list.length === 0) {
+        return { count: 0, average: 0 };
+      }
 
-      const total = allRatings.reduce((acc: number, r: number) => acc + r, 0);
-      const avg = allRatings.length ? (total / allRatings.length).toFixed(1) : "5.0";
-
+      const sum = list.reduce((acc: number, r: { rating?: number }) => acc + (Number(r.rating) || 5), 0);
       return {
-        count: (count || 0) + CUSTOMER_PHOTOS.length,
-        average: parseFloat(avg)
+        count: list.length,
+        average: Number((sum / list.length).toFixed(1)),
       };
-    } catch (error: any) {
-      return { count: CUSTOMER_PHOTOS.length || 24, average: 5.0 };
+    } catch {
+      return { count: 0, average: 0 };
     }
   },
-  ['public-reviews-stats'],
+  ['public-reviews-stats-v2'],
   {
-    // 24h: invalidated instantly via revalidateTag('reviews') on admin edits.
-    // A short TTL (30 min) would force ISR regeneration of all product/shop pages every 30 min.
     revalidate: 86400,
-    tags: ['reviews']
+    tags: ['reviews'],
   }
 );
 
@@ -52,66 +69,84 @@ export async function getPublicReviewsStats() {
   return getCachedReviewsStats();
 }
 
-// Cached public reviews for frontend (homepage, reviews page)
+// Cached public reviews for frontend (homepage, product pages) — strictly real approved Supabase reviews
 const getCachedPublicReviews = unstable_cache(
-  async () => {
-    const photoReviews = CUSTOMER_PHOTOS.map((cp, idx) => ({
-      id: cp.id,
-      customer_name: cp.customerName,
-      comment: cp.comment,
-      rating: cp.rating,
-      status: 'approved',
-      image_url: cp.image,
-      created_at: new Date(Date.now() - (idx + 1) * 86400000 * 2).toISOString(),
-      dish_name: cp.dishName,
-      tag: cp.tag,
-      product: {
-        name: cp.productName,
-        slug: cp.productSlug,
-        image: cp.image
-      }
-    }));
-
+  async (): Promise<PublicReviewItem[]> => {
     if (!isSupabaseAdminConfigured) {
-      return photoReviews;
+      return [];
     }
 
-    const { data, error } = await supabaseAdmin
-      .from('reviews')
-      .select('id, product_id, author_name, rating, title, comment, photos, verified_purchase, status, locale, created_at, product:products(name, slug, main_image)')
-      .eq('status', 'approved')
-      .order('created_at', { ascending: false });
+    try {
+      const { data, error } = await supabaseAdmin
+        .from('reviews')
+        .select('id, product_id, customer_name, rating, title, comment, image_url, images, is_verified_buyer, status, locale, created_at, product:products(name, slug, main_image)')
+        .eq('status', 'approved')
+        .order('created_at', { ascending: false })
+        .limit(36);
 
-    if (error) {
-      console.error('Error fetching public reviews:', error);
-      return photoReviews;
-    }
-
-    const dbReviews = (data as any[]).map(r => ({
-      id: r.id,
-      product_id: r.product_id,
-      author_name: r.author_name,
-      rating: r.rating,
-      title: r.title,
-      comment: r.comment,
-      photos: r.photos,
-      verified_purchase: r.verified_purchase,
-      status: r.status,
-      locale: r.locale,
-      created_at: r.created_at,
-      product: {
-        name: r.product?.name || 'WeVino Wine',
-        slug: r.product?.slug || '#',
-        image: r.product?.main_image || ''
+      if (error) {
+        console.error('Error fetching public reviews:', error);
+        return [];
       }
-    }));
 
-    return [...photoReviews, ...dbReviews];
+      return ((data || []) as Array<{
+        id: string;
+        product_id?: string | null;
+        customer_name?: string | null;
+        rating?: number | null;
+        title?: string | null;
+        comment?: string | null;
+        image_url?: string | null;
+        images?: unknown;
+        is_verified_buyer?: boolean | null;
+        locale?: string | null;
+        created_at: string;
+        product?:
+          | { name?: string | Record<string, string>; slug?: string; main_image?: string | null }
+          | Array<{ name?: string | Record<string, string>; slug?: string; main_image?: string | null }>
+          | null;
+      }>).map((r) => {
+        const imgs: string[] = [];
+        if (typeof r.image_url === 'string' && r.image_url.trim()) {
+          imgs.push(r.image_url.trim());
+        }
+        if (Array.isArray(r.images)) {
+          for (const img of r.images) {
+            if (typeof img === 'string' && img.trim() && !imgs.includes(img.trim())) {
+              imgs.push(img.trim());
+            }
+          }
+        }
+
+        const rawProd = Array.isArray(r.product) ? r.product[0] : r.product;
+        return {
+          id: String(r.id),
+          product_id: r.product_id || null,
+          customer_name: String(r.customer_name || 'Client WeVino'),
+          rating: Math.min(5, Math.max(1, Number(r.rating) || 5)),
+          title: r.title ? String(r.title) : null,
+          comment: String(r.comment || ''),
+          images: imgs,
+          is_verified_buyer: Boolean(r.is_verified_buyer),
+          locale: r.locale ? String(r.locale) : null,
+          created_at: String(r.created_at),
+          product: rawProd?.slug
+            ? {
+                name: rawProd.name || 'WeVino',
+                slug: String(rawProd.slug),
+                image: String(rawProd.main_image || ''),
+              }
+            : null,
+        };
+      });
+    } catch {
+      return [];
+    }
   },
-  ['public-reviews-list'],
+  ['public-reviews-list-v2'],
   {
-    revalidate: 86400, // 24h, invalidated via revalidateTag('reviews') from admin
-    tags: ['reviews']
+    revalidate: 86400,
+    tags: ['reviews'],
   }
 );
 
@@ -189,18 +224,8 @@ export async function updateReviewStatus(id: string, status: 'pending' | 'approv
     .single();
 
   if (error) throw error;
-  
-  // Revalidate frontend caches so reviews appear immediately
-  revalidateTag('reviews', 'max');
-  revalidatePath('/fr', 'page');
-  revalidatePath('/nl', 'page');
-  revalidatePath('/en', 'page');
-  revalidatePath('/de', 'page');
-  revalidatePath('/fr/reviews', 'page');
-  revalidatePath('/nl/reviews', 'page');
-  revalidatePath('/en/reviews', 'page');
-  revalidatePath('/de/reviews', 'page');
-  
+
+  revalidatePublicReviewPages();
   return data;
 }
 
@@ -238,9 +263,7 @@ export async function deleteReview(id: string) {
     await safeDeleteMediaUrls(toDelete);
   }
 
-  // Revalidate frontend caches
-  revalidateTag('reviews', 'max');
-  revalidatePath('/admin/reviews');
+  revalidatePublicReviewPages();
   return { success: true };
 }
 
@@ -280,8 +303,7 @@ export async function updateAdminReview(id: string, data: any) {
     await safeDeleteMediaUrls([oldImageUrl]);
   }
 
-  revalidateTag('reviews', 'max');
-  revalidatePath('/admin/reviews');
+  revalidatePublicReviewPages();
   return { success: true };
 }
 
@@ -302,18 +324,8 @@ export async function addReview(reviewData: any) {
     .single();
 
   if (error) throw error;
-  
-  // Revalidate frontend caches
-  revalidateTag('reviews', 'max');
-  revalidatePath('/fr', 'page');
-  revalidatePath('/nl', 'page');
-  revalidatePath('/en', 'page');
-  revalidatePath('/de', 'page');
-  revalidatePath('/fr/reviews', 'page');
-  revalidatePath('/nl/reviews', 'page');
-  revalidatePath('/en/reviews', 'page');
-  revalidatePath('/de/reviews', 'page');
-  
+
+  revalidatePublicReviewPages();
   return data;
 }
 
