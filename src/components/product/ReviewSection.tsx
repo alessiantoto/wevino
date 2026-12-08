@@ -745,15 +745,17 @@ export function ReviewSection({ productId, productData }: ReviewSectionProps) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
+              transition={{ duration: 0.16 }}
               onClick={() => setSelectedReview(null)}
-              className="absolute inset-0 bg-black/80 backdrop-blur-md pointer-events-auto cursor-crosshair"
+              className="absolute inset-0 bg-black/82 pointer-events-auto cursor-crosshair"
             />
 
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              transition={{ duration: 0.18, ease: "easeOut" }}
+              initial={{ opacity: 0, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.97 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              style={{ willChange: "transform, opacity" }}
               className="relative w-full max-w-2xl bg-white rounded-[2.5rem] overflow-hidden flex flex-col pointer-events-auto max-h-[90vh] shadow-2xl"
             >
               <button

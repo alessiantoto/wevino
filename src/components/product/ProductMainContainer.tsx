@@ -1680,7 +1680,7 @@ export function ProductMainContainer({ product, allProducts = [] }: ProductMainC
           role="dialog"
           aria-modal="true"
           onClick={() => setLightboxOpen(false)}
-          className="fixed inset-0 z-[200] bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center p-4"
+          className="fixed inset-0 z-[200] bg-[#140609]/92 flex flex-col items-center justify-center p-4"
         >
           <button
             type="button"
@@ -1699,9 +1699,15 @@ export function ProductMainContainer({ product, allProducts = [] }: ProductMainC
               src={activeRealImage}
               alt={String(name)}
               fill
+              priority
+              loading="eager"
+              decoding="sync"
               sizes="(max-width: 768px) 100vw, 672px"
               className="object-contain"
             />
+            {realImages.slice(1).map((preImg) => (
+              <link key={preImg} rel="preload" as="image" href={preImg} />
+            ))}
           </div>
 
           {realImages.length > 1 && (

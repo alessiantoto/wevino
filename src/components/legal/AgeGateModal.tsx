@@ -45,7 +45,7 @@ export function AgeGateModal() {
       : "Retour à l'accueil";
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-[#140609]/68">
       <div
         role="dialog"
         aria-modal="true"

@@ -59,6 +59,18 @@ export function WeVinoHero() {
     return () => clearInterval(timer);
   }, [isAutoPlaying, next]);
 
+  // Preload slides 2 & 3 silently after initial LCP paint so transitions never flash dark
+  useEffect(() => {
+    const preloadTimer = window.setTimeout(() => {
+      slides.slice(1).forEach((s) => {
+        const img = new window.Image();
+        img.src = s.image;
+      });
+    }, 1500);
+    return () => window.clearTimeout(preloadTimer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const slide = slides[current];
 
   return (
@@ -77,8 +89,8 @@ export function WeVinoHero() {
               src={s.image}
               alt={s.title.replace("\n", " ")}
               fill
-              loading={idx === 0 ? "eager" : "lazy"}
-              fetchPriority={idx === 0 ? "high" : "low"}
+              loading="eager"
+              fetchPriority={idx === 0 ? "high" : "auto"}
               sizes="100vw"
               className="object-cover object-[72%_center] sm:object-right contrast-[1.03] saturate-[1.04]"
             />

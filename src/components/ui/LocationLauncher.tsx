@@ -183,15 +183,17 @@ export function LocationLauncher({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
+              transition={{ duration: 0.16 }}
               onClick={() => setOpen(false)}
-              className="absolute inset-0 bg-[#19080C]/60 backdrop-blur-xs"
+              className="absolute inset-0 bg-[#19080C]/65"
             />
 
             <motion.div
-              initial={{ y: 40, opacity: 0 }}
+              initial={{ y: 16, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 40, opacity: 0 }}
-              transition={{ duration: 0.22, ease: "easeOut" }}
+              exit={{ y: 14, opacity: 0 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              style={{ willChange: "transform, opacity" }}
               className="relative z-10 w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl bg-[#FAF6F0] border border-[#5E1724]/15 shadow-[0_24px_60px_rgba(20,6,9,0.45)] p-5 sm:p-6 text-[#190D10]"
             >
               <div className="w-10 h-1 rounded-full bg-[#5E1724]/20 mx-auto mb-4 sm:hidden" />

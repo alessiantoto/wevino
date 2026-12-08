@@ -254,14 +254,15 @@ export function SubmitReviewModal({ isOpen, onClose, productId }: SubmitReviewMo
   return (
     <AnimatePresence>
       <div
-        className="fixed inset-0 z-[1000] flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md"
+        className="fixed inset-0 z-[1000] flex items-center justify-center p-3 sm:p-6 bg-black/82"
         onClick={handleResetAndClose}
       >
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 15 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 15 }}
-          transition={{ duration: 0.2 }}
+          initial={{ opacity: 0, scale: 0.97 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.97 }}
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          style={{ willChange: "transform, opacity" }}
           onClick={(e) => e.stopPropagation()}
           className="relative max-w-lg w-full bg-[#FAF8F3] rounded-3xl overflow-hidden shadow-2xl border border-[#C9A875]/30 max-h-[92vh] flex flex-col"
         >

@@ -516,15 +516,17 @@ export function WeVinoAssistant({ products: _products = [] }: { products?: Produ
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
               onClick={() => setIsOpen(false)}
-              className="fixed inset-0 bg-[#19080C]/60 backdrop-blur-xs z-[130]"
+              className="fixed inset-0 bg-[#19080C]/65 z-[130]"
             />
 
             <motion.aside
-              initial={{ y: 40, opacity: 0 }}
+              initial={{ y: 18, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 40, opacity: 0 }}
-              transition={{ duration: 0.24, ease: "easeOut" }}
+              exit={{ y: 16, opacity: 0 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              style={{ willChange: "transform, opacity" }}
               className="fixed bottom-0 inset-x-0 sm:inset-x-auto sm:bottom-6 sm:right-6 z-[140] w-full sm:w-[540px] max-h-[86vh] sm:max-h-[85vh] rounded-t-3xl sm:rounded-3xl flex flex-col bg-[#FAF6F0] shadow-[0_24px_60px_rgba(20,6,9,0.45)] border border-[#5E1724]/15 overflow-hidden"
             >
               {/* Header + Live Inventory Analyzer Bar */}
