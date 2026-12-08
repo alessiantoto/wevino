@@ -78,6 +78,36 @@ const nextConfig: NextConfig = {
   // iar /nl/*, /en/* și /de/* rezolvă direct către [locale]. Rewrites/redirects din config sunt rezolvate
   // direct la nivel de routing Vercel (CDN), fără nicio funcție Node.js în proxy.ts (admin-only).
   redirects: async () => [
+    // Legacy Webnode (old www.wevino.be sitemap) -> New App Routes (single-hop permanent redirects)
+    { source: '/wijnlijst', destination: '/nl/shop', permanent: true },
+    { source: '/nl/wijnlijst', destination: '/nl/shop', permanent: true },
+    { source: '/liste-des-vins', destination: '/shop', permanent: true },
+    { source: '/fr/liste-des-vins', destination: '/shop', permanent: true },
+    { source: '/winelist', destination: '/en/shop', permanent: true },
+    { source: '/wine-list', destination: '/en/shop', permanent: true },
+    { source: '/en/winelist', destination: '/en/shop', permanent: true },
+    { source: '/en/wine-list', destination: '/en/shop', permanent: true },
+    { source: '/weinkarte', destination: '/de/shop', permanent: true },
+    { source: '/de/weinkarte', destination: '/de/shop', permanent: true },
+
+    { source: '/over-ons', destination: '/nl/about', permanent: true },
+    { source: '/nl/over-ons', destination: '/nl/about', permanent: true },
+    { source: '/fr/over-ons', destination: '/about', permanent: true },
+    { source: '/fr/a-propos', destination: '/about', permanent: true },
+    { source: '/a-propos', destination: '/about', permanent: true },
+    { source: '/en/over-ons', destination: '/en/about', permanent: true },
+    { source: '/en/about-us', destination: '/en/about', permanent: true },
+
+    { source: '/verkoopsvoorwaarden', destination: '/nl/termeni-si-conditii', permanent: true },
+    { source: '/nl/verkoopsvoorwaarden', destination: '/nl/termeni-si-conditii', permanent: true },
+    { source: '/conditions-de-vente', destination: '/termeni-si-conditii', permanent: true },
+    { source: '/fr/conditions-de-vente', destination: '/termeni-si-conditii', permanent: true },
+    { source: '/en/verkoopsvoorwaarden', destination: '/en/termeni-si-conditii', permanent: true },
+    { source: '/en/terms', destination: '/en/termeni-si-conditii', permanent: true },
+    { source: '/terms', destination: '/en/termeni-si-conditii', permanent: true },
+    { source: '/conditions-generales', destination: '/termeni-si-conditii', permanent: true },
+
+    // Legacy /ro and prefixed /fr default-locale cleanup
     { source: '/ro/admin/:path*', destination: '/admin/:path*', permanent: true },
     { source: '/ro', destination: '/', permanent: true },
     { source: '/ro/:path*', destination: '/:path*', permanent: true },
