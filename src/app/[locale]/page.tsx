@@ -263,25 +263,25 @@ const HOME_META: Record<
   fr: {
     title: "WEVINO | Grands Crus & Vins Exclusifs | Liedekerke, Belgique",
     description:
-      "Caviste digital depuis 2007 à Liedekerke (Belgique). 94+ vins d'exception en stock réel (Bordeaux, Bourgogne, Barolo, Priorat), prix HTVA & TVAC 21%. Livraison DPD dans 22 pays de l'UE ≤20 kg (BE €12, offert ≥ €250 Belgique uniquement ; NL/LU/DE €18, FR €25 ; Europe €29–€65) ou retrait gratuit.",
+      "Caviste digital depuis 2007 à Liedekerke (Belgique). 94+ vins d'exception en stock réel (Bordeaux, Bourgogne, Barolo, Priorat), prix HTVA & TVAC 21%. Livraison DPD dans 22 pays de l'UE (offert ≥ €250 en Belgique) ou retrait gratuit.",
     imageAlt: "WEVINO | Grands Crus & Cave Sommelier à Liedekerke, Belgique",
   },
   nl: {
     title: "WEVINO | Grands Crus & Exclusieve Wijnen | Liedekerke, België",
     description:
-      "Digitale wijnkelder sinds 2007 in Liedekerke (België). 94+ topwijnen op reële voorraad (Bordeaux, Bourgogne, Barolo, Priorat), prijzen excl. & incl. 21% btw. DPD-levering in 22 EU-landen ≤20 kg (BE €12, gratis ≥ €250 enkel België; NL/LU/DE €18, FR €25; EU €29–€65) of gratis afhaling.",
+      "Digitale wijnkelder sinds 2007 in Liedekerke (België). 94+ topwijnen op reële voorraad (Bordeaux, Bourgogne, Barolo, Priorat), prijzen excl. & incl. 21% btw. DPD-levering in 22 EU-landen (gratis ≥ €250 enkel België) of gratis afhaling.",
     imageAlt: "WEVINO | Grands Crus & Wijnkelder in Liedekerke, België",
   },
   en: {
     title: "WEVINO | Grand Crus & Fine Wines | Liedekerke, Belgium",
     description:
-      "Digital wine cellar since 2007 in Liedekerke (Belgium). 94+ fine wines in real stock (Bordeaux, Burgundy, Barolo, Priorat), Excl. & Incl. 21% VAT pricing. DPD delivery across 22 EU countries ≤20 kg (BE €12, free ≥ €250 Belgium only; NL/LU/DE €18, FR €25; EU €29–€65) or free pickup.",
+      "Digital wine cellar since 2007 in Liedekerke (Belgium). 94+ fine wines in real stock (Bordeaux, Burgundy, Barolo, Priorat), Excl. & Incl. 21% VAT pricing. DPD delivery across 22 EU countries (free ≥ €250 Belgium only) or free pickup.",
     imageAlt: "WEVINO | Grand Crus & Wine Cellar in Liedekerke, Belgium",
   },
   de: {
     title: "WEVINO | Grands Crus & Spitzenweine | Liedekerke, Belgien",
     description:
-      "Digitaler Weinkeller seit 2007 in Liedekerke (Belgien). 94+ Spitzenweine im Echtbestand (Bordeaux, Burgund, Barolo, Priorat), Preise Exkl. & Inkl. 21% MwSt. DPD-Versand in 22 EU-Länder ≤20 kg (BE €12, gratis ≥ €250 nur Belgien; NL/LU/DE €18, FR €25; EU €29–€65) oder kostenlose Abholung.",
+      "Digitaler Weinkeller seit 2007 in Liedekerke (Belgien). 94+ Spitzenweine im Echtbestand (Bordeaux, Burgund, Barolo, Priorat), Preise Exkl. & Inkl. 21% MwSt. DPD-Versand in 22 EU-Länder (gratis ≥ €250 nur Belgien) oder kostenlose Abholung.",
     imageAlt: "WEVINO | Grands Crus & Weinkeller in Liedekerke, Belgien",
   },
 };

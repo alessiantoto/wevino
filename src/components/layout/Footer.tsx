@@ -20,7 +20,6 @@ import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
 import { WEVINO_COPY } from "@/lib/i18n-wevino";
 import { LocationLauncher } from "@/components/ui/LocationLauncher";
 import { WeVinoPaymentBadges } from "@/components/ui/WeVinoPaymentBadges";
-import { COUNTRY_OPTIONS } from "@/utils/shipping";
 
 const DEFAULT_WINE_COUNT = 94;
 
@@ -219,14 +218,14 @@ export function Footer({ wineCount }: { wineCount?: number }) {
               : lang === "de"
                 ? "DPD-Versand · 22 EU-Länder"
                 : "Livraison DPD · 22 pays UE",
-      desc: (() => {
-        const euRates = COUNTRY_OPTIONS.filter((o) => o.zone !== "core").map(
-          (o) => shippingConfig.shippingRatesEur[o.code] ?? o.rate
-        );
-        const euMin = Math.min(...euRates);
-        const euMax = Math.max(...euRates);
-        return `BE €${shippingConfig.shippingRatesEur.BE} · NL/LU/DE €${shippingConfig.shippingRatesEur.NL} · FR €${shippingConfig.shippingRatesEur.FR} · EU €${euMin}–€${euMax} (≤20 kg)`;
-      })(),
+      desc:
+        lang === "nl"
+          ? "Verzekerd pakket (≤20 kg) · Tarief in winkelmand"
+          : lang === "en"
+            ? "Insured parcel (≤20 kg) · Calculated at checkout"
+            : lang === "de"
+              ? "Versichertes Paket (≤20 kg) · Im Warenkorb"
+              : "Colis assuré (≤20 kg) · Calculé au panier",
     },
     {
       icon: ShieldCheck,

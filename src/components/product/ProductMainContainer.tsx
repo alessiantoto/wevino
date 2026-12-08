@@ -39,7 +39,6 @@ import { RestockAlertBox } from "@/components/product/RestockAlertBox";
 import { getSiblingVintages, type WineColor, type WineRegion } from "@/lib/data/wines";
 import { isRealWineImage, type WineELabelData } from "@/lib/data/wine-media";
 import { REGION_SLUG_MAP } from "@/lib/data/regions";
-import { COUNTRY_OPTIONS } from "@/utils/shipping";
 
 interface ProductMainContainerProps {
   product: Product;
@@ -642,7 +641,7 @@ export function ProductMainContainer({ product, allProducts = [] }: ProductMainC
                     : (prev - 1 + realImages.length) % realImages.length
                 );
               }}
-              className="relative aspect-[4/5] max-h-[410px] sm:max-h-[480px] lg:max-h-[540px] w-full rounded-2xl overflow-hidden border border-[#5E1724]/12 bg-[#ECE6DD]"
+              className="relative aspect-[4/5] max-h-[410px] sm:max-h-[480px] lg:max-h-[540px] w-full rounded-2xl overflow-hidden border border-[#5E1724]/12 bg-[#F5EFE6]"
             >
               {activeRealImage ? (
                 <>
@@ -652,7 +651,7 @@ export function ProductMainContainer({ product, allProducts = [] }: ProductMainC
                     fill
                     sizes="(max-width: 1024px) 100vw, 42vw"
                     priority
-                    className="object-cover object-center"
+                    className="object-contain object-center p-2 sm:p-3"
                   />
                   <button
                     type="button"
@@ -1092,16 +1091,7 @@ export function ProductMainContainer({ product, allProducts = [] }: ProductMainC
                 <WeVinoPaymentBadges className="pt-1" />
               </div>
 
-              <div className="pt-2 border-t border-[#5E1724]/10 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5B4D50]">
-                <span>
-                  {lang === "nl"
-                    ? `Gratis afhaling te ${conciergeCity} · Btw-factuur PDF`
-                    : lang === "en"
-                      ? `Free pickup in ${conciergeCity} · Instant VAT PDF`
-                      : lang === "de"
-                        ? `Gratis Abholung in ${conciergeCity} · MwSt.-PDF`
-                        : `Retrait gratuit ${conciergeCity} · Facture TVA PDF`}
-                </span>
+              <div className="pt-2 border-t border-[#5E1724]/10 flex items-center justify-end text-xs text-[#5B4D50]">
                 <Link
                   href="/contact"
                   className="inline-flex items-center gap-1.5 font-bold text-[#5E1724] hover:underline"
@@ -1614,40 +1604,16 @@ export function ProductMainContainer({ product, allProducts = [] }: ProductMainC
             <div className="flex items-start sm:items-center gap-2.5">
               <Truck className="w-4 h-4 text-[#5E1724] shrink-0 mt-0.5 sm:mt-0" />
               <span>
-                {(() => {
-                  const euRates = COUNTRY_OPTIONS.filter((o) => o.zone !== "core").map(
-                    (o) => shippingConfig.shippingRatesEur[o.code] ?? o.rate
-                  );
-                  const euMin = Math.min(...euRates);
-                  const euMax = Math.max(...euRates);
-                  return (
-                    <>
-                      <strong className="text-[#190D10]">
-                        {lang === "fr" ? "DPD Europe :" : "DPD Europe:"}
-                      </strong>{" "}
-                      BE €{shippingConfig.shippingRatesEur.BE} · NL/LU/DE €{shippingConfig.shippingRatesEur.NL} · FR €{shippingConfig.shippingRatesEur.FR} · EU €{euMin}–€{euMax}{" "}
-                      <span className="text-[#66585B]">
-                        ·{" "}
-                        {shippingConfig.freeShippingEnabled &&
-                        shippingConfig.freeShippingThresholdEur > 0
-                          ? lang === "nl"
-                            ? `Gratis vanaf €${shippingConfig.freeShippingThresholdEur} enkel in België`
-                            : lang === "en"
-                              ? `Free ≥ €${shippingConfig.freeShippingThresholdEur} Belgium only`
-                              : lang === "de"
-                                ? `Gratis ab €${shippingConfig.freeShippingThresholdEur} nur Belgien`
-                                : `Gratuit dès ${shippingConfig.freeShippingThresholdEur} € en Belgique uniquement`
-                          : lang === "nl"
-                            ? "Breukvrije verpakking"
-                            : lang === "en"
-                              ? "Break-proof packaging"
-                              : lang === "de"
-                                ? "Bruchsichere Verpackung"
-                                : "Emballage anti-casse"}
-                      </span>
-                    </>
-                  );
-                })()}
+                <strong className="text-[#190D10]">
+                  {lang === "fr" ? "DPD Europe :" : "DPD Europe:"}
+                </strong>{" "}
+                {lang === "nl"
+                  ? "22 EU-landen (≤20 kg) · Tarief berekend in winkelmand"
+                  : lang === "en"
+                    ? "22 EU countries (≤20 kg) · Calculated at checkout"
+                    : lang === "de"
+                      ? "22 EU-Länder (≤20 kg) · Berechnung im Warenkorb"
+                      : "22 pays UE (≤20 kg) · Calculé au panier"}
               </span>
             </div>
           </div>

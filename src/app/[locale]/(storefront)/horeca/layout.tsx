@@ -8,25 +8,25 @@ const HORECA_META: Record<
   fr: {
     title: "HoReCa, Restaurants & Allocations B2B | WEVINO",
     description:
-      "Tarifs professionnels HTVA en un clic pour restaurants, sommeliers et cadeaux d'affaires. 94+ cuvées en stock à Liedekerke, livraison DPD dans 22 pays de l'UE ≤20 kg (offerte dès €250 en Belgique uniquement) ou retrait gratuit.",
+      "Tarifs professionnels HTVA en un clic pour restaurants, sommeliers et cadeaux d'affaires. 94+ cuvées en stock à Liedekerke, livraison DPD dans 22 pays de l'UE ou retrait gratuit.",
     imageAlt: "WeVino — Carte des Vins & Allocations HoReCa / B2B",
   },
   nl: {
     title: "Horeca, Restaurants & B2B Allocaties | WEVINO",
     description:
-      "Professionele prijzen excl. btw in één klik voor restaurants, sommeliers en relatiegeschenken. 94+ wijnen op stock in Liedekerke, DPD-levering in 22 EU-landen ≤20 kg (gratis vanaf €250 enkel in België) of gratis afhaling.",
+      "Professionele prijzen excl. btw in één klik voor restaurants, sommeliers en relatiegeschenken. 94+ wijnen op stock in Liedekerke, DPD-levering in 22 EU-landen of gratis afhaling.",
     imageAlt: "WeVino — Wijnkaart & Horeca / B2B Allocaties",
   },
   en: {
     title: "HoReCa, Restaurants & B2B Allocations | WEVINO",
     description:
-      "One-click Excl. VAT trade pricing for restaurants, sommeliers and corporate gifts. 94+ cuvées in stock in Liedekerke, DPD shipping across 22 EU countries ≤20 kg (free over €250 Belgium only) or free pickup.",
+      "One-click Excl. VAT trade pricing for restaurants, sommeliers and corporate gifts. 94+ cuvées in stock in Liedekerke, DPD shipping across 22 EU countries or free pickup.",
     imageAlt: "WeVino — Wine List & HoReCa / B2B Allocations",
   },
   de: {
     title: "HoReCa, Gastronomie & B2B-Allokationen | WEVINO",
     description:
-      "Nettopreise Exkl. MwSt. mit einem Klick für Restaurants, Sommeliers und Firmengeschenke. 94+ Weine auf Lager in Liedekerke, DPD-Versand in 22 EU-Länder ≤20 kg (gratis ab €250 nur Belgien) oder kostenlose Abholung.",
+      "Nettopreise Exkl. MwSt. mit einem Klick für Restaurants, Sommeliers und Firmengeschenke. 94+ Weine auf Lager in Liedekerke, DPD-Versand in 22 EU-Länder oder kostenlose Abholung.",
     imageAlt: "WeVino — Weinkarte & HoReCa / B2B-Allokationen",
   },
 };

@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
 import { LocationLauncher } from "@/components/ui/LocationLauncher";
-import { COUNTRY_OPTIONS } from "@/utils/shipping";
 
 const WINE_COUNT = 94;
 
@@ -22,12 +21,6 @@ export default function AboutPage() {
   const lang = useLocale() as WeVinoLang;
   const threshold = shippingConfig.freeShippingThresholdEur;
   const freeShippingEnabled = shippingConfig.freeShippingEnabled && threshold > 0;
-  const rates = shippingConfig.shippingRatesEur;
-  const nonCoreRates = COUNTRY_OPTIONS.filter((o) => o.zone !== "core").map(
-    (o) => rates[o.code] ?? o.rate
-  );
-  const euMin = Math.min(...nonCoreRates);
-  const euMax = Math.max(...nonCoreRates);
   const googleReviewsUrl = process.env.NEXT_PUBLIC_GOOGLE_REVIEWS_URL?.trim();
 
   const copy = {
@@ -64,7 +57,7 @@ export default function AboutPage() {
           title: freeShippingEnabled
             ? `DPD 22 pays UE · Offert dès ${threshold} € (BE)`
             : "DPD Europe · 22 pays UE",
-          desc: `BE €${rates.BE}${freeShippingEnabled ? ` (offert ≥ €${threshold})` : ""} · NL/LU/DE €${rates.NL} · FR €${rates.FR} · UE €${euMin}–€${euMax} (≤20 kg). >20 kg & autres pays sur demande.`,
+          desc: "Colis assuré jusqu'à 20 kg · Tarif calculé au panier. >20 kg & autres pays sur demande.",
           href: "/contact" as const,
           linkLabel: "Devis & contact",
         },
@@ -104,7 +97,7 @@ export default function AboutPage() {
           title: freeShippingEnabled
             ? `DPD 22 EU-landen · Gratis vanaf €${threshold} (BE)`
             : "DPD Europa · 22 EU-landen",
-          desc: `BE €${rates.BE}${freeShippingEnabled ? ` (gratis ≥ €${threshold})` : ""} · NL/LU/DE €${rates.NL} · FR €${rates.FR} · EU €${euMin}–€${euMax} (≤20 kg). >20 kg & andere landen op aanvraag.`,
+          desc: "Verzekerd pakket tot 20 kg · Tarief berekend in winkelmand. >20 kg & andere landen op aanvraag.",
           href: "/contact" as const,
           linkLabel: "Offerte & contact",
         },
@@ -144,7 +137,7 @@ export default function AboutPage() {
           title: freeShippingEnabled
             ? `DPD 22 EU Countries · Free ≥ €${threshold} (BE)`
             : "DPD Europe · 22 EU Countries",
-          desc: `BE €${rates.BE}${freeShippingEnabled ? ` (free ≥ €${threshold})` : ""} · NL/LU/DE €${rates.NL} · FR €${rates.FR} · EU €${euMin}–€${euMax} (≤20 kg). >20 kg & other destinations on request.`,
+          desc: "Insured parcel up to 20 kg · Rate calculated at checkout. >20 kg & other destinations on request.",
           href: "/contact" as const,
           linkLabel: "Quote & contact",
         },
@@ -184,7 +177,7 @@ export default function AboutPage() {
           title: freeShippingEnabled
             ? `DPD 22 EU-Länder · Gratis ab €${threshold} (BE)`
             : "DPD Europa · 22 EU-Länder",
-          desc: `BE €${rates.BE}${freeShippingEnabled ? ` (gratis ≥ €${threshold})` : ""} · NL/LU/DE €${rates.NL} · FR €${rates.FR} · EU €${euMin}–€${euMax} (≤20 kg). >20 kg & weitere Länder auf Anfrage.`,
+          desc: "Versichertes Paket bis 20 kg · Berechnung im Warenkorb. >20 kg & weitere Länder auf Anfrage.",
           href: "/contact" as const,
           linkLabel: "Angebot & Kontakt",
         },

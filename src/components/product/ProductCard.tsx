@@ -145,7 +145,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
       <Link
         prefetch={false}
         href={`/product/${product.slug}`}
-        className="relative aspect-[3/4] w-full overflow-hidden block bg-[#ECE6DD]"
+        className="relative aspect-[3/4] w-full overflow-hidden block bg-[#F5EFE6]"
       >
         {isRealWineImage(product.image) ? (
           <Image
@@ -155,7 +155,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
             loading={priority ? "eager" : undefined}
             fetchPriority={priority ? "high" : undefined}
             sizes="(max-width: 640px) 50vw, 25vw"
-            className="object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
+            className="object-contain object-center p-1.5 transition-transform duration-500 group-hover:scale-[1.03]"
           />
         ) : (
           <WineBottleVisual

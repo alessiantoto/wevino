@@ -17,7 +17,6 @@ import { useLocale } from "next-intl";
 import { useWeVinoStore, type WeVinoLang } from "@/store/useWeVinoStore";
 import { LocationLauncher } from "@/components/ui/LocationLauncher";
 import { WeVinoSelect } from "@/components/ui/WeVinoSelect";
-import { COUNTRY_OPTIONS } from "@/utils/shipping";
 
 type ContactSubject = "general" | "shipping_quote" | "pickup" | "advice" | "other";
 
@@ -28,12 +27,6 @@ export default function ContactPage() {
 
   const threshold = shippingConfig.freeShippingThresholdEur;
   const freeShippingEnabled = shippingConfig.freeShippingEnabled && threshold > 0;
-  const rates = shippingConfig.shippingRatesEur;
-  const nonCoreRates = COUNTRY_OPTIONS.filter((o) => o.zone !== "core").map(
-    (o) => rates[o.code] ?? o.rate
-  );
-  const euMin = Math.min(...nonCoreRates);
-  const euMax = Math.max(...nonCoreRates);
   const googleReviewsUrl = process.env.NEXT_PUBLIC_GOOGLE_REVIEWS_URL?.trim();
 
   const [subject, setSubject] = useState<ContactSubject>("general");
@@ -60,7 +53,7 @@ export default function ContactPage() {
       routeBtn: "Itinéraire",
       shippingTitle: "Livraison DPD (22 pays UE) & Retrait",
       shippingPickup: "Retrait Liedekerke : Gratuit (sur RDV)",
-      shippingDpd: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR} · UE €${euMin}–€${euMax} (≤20 kg)`,
+      shippingDpd: "Colis assuré jusqu'à 20 kg · Tarif calculé au panier",
       shippingFree: freeShippingEnabled ? `Gratuit dès ${threshold} € en Belgique uniquement · Autres pays sur demande` : "Assuré · 22 pays UE",
       otherQuote: "UK / CH / NO / FI / SE / îles ou > 20 kg",
       horecaLink: "Espace HoReCa & B2B",
@@ -108,7 +101,7 @@ export default function ContactPage() {
       routeBtn: "Route",
       shippingTitle: "DPD-levering (22 EU-landen) & Afhaling",
       shippingPickup: "Afhaling Liedekerke: Gratis (op afspraak)",
-      shippingDpd: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR} · EU €${euMin}–€${euMax} (≤20 kg)`,
+      shippingDpd: "Verzekerd pakket tot 20 kg · Tarief berekend in winkelmand",
       shippingFree: freeShippingEnabled ? `Gratis vanaf €${threshold} enkel in België · Andere landen op aanvraag` : "Verzekerd · 22 EU-landen",
       otherQuote: "VK / CH / NO / FI / SE / eilanden of > 20 kg",
       horecaLink: "Horeca & B2B",
@@ -156,7 +149,7 @@ export default function ContactPage() {
       routeBtn: "Directions",
       shippingTitle: "DPD Shipping (22 EU Countries) & Pickup",
       shippingPickup: "Liedekerke pickup: Free (by appointment)",
-      shippingDpd: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR} · EU €${euMin}–€${euMax} (≤20 kg)`,
+      shippingDpd: "Insured parcel up to 20 kg · Rate calculated at checkout",
       shippingFree: freeShippingEnabled ? `Free from €${threshold} in Belgium only · Other countries on request` : "Insured · 22 EU countries",
       otherQuote: "UK / CH / NO / FI / SE / islands or > 20 kg",
       horecaLink: "HoReCa & Trade",
@@ -204,7 +197,7 @@ export default function ContactPage() {
       routeBtn: "Anfahrt",
       shippingTitle: "DPD-Versand (22 EU-Länder) & Abholung",
       shippingPickup: "Abholung Liedekerke: Kostenlos (nach Termin)",
-      shippingDpd: `BE €${rates.BE} · NL/LU/DE €${rates.NL} · FR €${rates.FR} · EU €${euMin}–€${euMax} (≤20 kg)`,
+      shippingDpd: "Versichertes Paket bis 20 kg · Berechnung im Warenkorb",
       shippingFree: freeShippingEnabled ? `Gratis ab €${threshold} nur in Belgien · Andere Länder auf Anfrage` : "Versichert · 22 EU-Länder",
       otherQuote: "UK / CH / NO / FI / SE / Inseln oder > 20 kg",
       horecaLink: "HoReCa & B2B",
