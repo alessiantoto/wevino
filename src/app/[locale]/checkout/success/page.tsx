@@ -45,7 +45,7 @@ function OrderSuccessContent() {
       successMessage:
         "Merci pour votre confiance. L'équipe WeVino confirmera la disponibilité de vos bouteilles par e-mail et vous transmettra les informations de virement SEPA ou le rendez-vous de retrait à Liedekerke.",
       paidMessage:
-        "Merci pour votre confiance. Votre règlement par Stripe est confirmé et votre facture légale acquittée vous a été envoyée par e-mail. L'équipe WeVino prépare vos bouteilles.",
+        "Merci pour votre confiance. Votre règlement par Stripe est confirmé et votre confirmation de commande vous a été envoyée par e-mail (pour les clients B2B, la facture fiscale est émise via Kyte / Peppol). L'équipe WeVino prépare vos bouteilles.",
       continueShopping: "Retour au catalogue",
       myOrders: "Mes commandes",
       goHome: "Accueil",
@@ -67,7 +67,7 @@ function OrderSuccessContent() {
       successMessage:
         "Bedankt voor uw vertrouwen. Het WeVino-team bevestigt de beschikbaarheid van uw wijnen per e-mail en bezorgt u de SEPA-overschrijvingsgegevens of het afhaalmoment in Liedekerke.",
       paidMessage:
-        "Bedankt voor uw vertrouwen. Uw Stripe-betaling is bevestigd en uw officiële btw-factuur werd per e-mail verzonden. Het WeVino-team maakt uw wijnen klaar.",
+        "Bedankt voor uw vertrouwen. Uw Stripe-betaling is bevestigd en uw bestelbon werd per e-mail verzonden (voor B2B-klanten wordt de officiële factuur bezorgd via Kyte / Peppol). Het WeVino-team maakt uw wijnen klaar.",
       continueShopping: "Terug naar wijnlijst",
       myOrders: "Mijn bestellingen",
       goHome: "Startpagina",
@@ -89,7 +89,7 @@ function OrderSuccessContent() {
       successMessage:
         "Thank you for your order. The WeVino team will confirm bottle availability by email and send SEPA bank transfer details or your pickup appointment in Liedekerke.",
       paidMessage:
-        "Thank you for your order. Your Stripe payment is confirmed and your official VAT invoice has been emailed to you. The WeVino team is preparing your bottles.",
+        "Thank you for your order. Your Stripe payment is confirmed and your order confirmation has been emailed to you (for B2B clients, the official VAT invoice is issued via Kyte / Peppol). The WeVino team is preparing your bottles.",
       continueShopping: "Back to cellar",
       myOrders: "My orders",
       goHome: "Home",
@@ -111,7 +111,7 @@ function OrderSuccessContent() {
       successMessage:
         "Vielen Dank für Ihr Vertrauen. Das WeVino-Team bestätigt die Verfügbarkeit Ihrer Weine per E-Mail und sendet Ihnen die SEPA-Bankdaten oder Ihren Abholtermin in Liedekerke.",
       paidMessage:
-        "Vielen Dank für Ihr Vertrauen. Ihre Stripe-Zahlung wurde bestätigt und Ihre rechtsgültige PDF-Rechnung per E-Mail versandt. Das WeVino-Team bereitet Ihre Weine vor.",
+        "Vielen Dank für Ihr Vertrauen. Ihre Stripe-Zahlung wurde bestätigt und Ihre Bestellbestätigung per E-Mail versandt (für B2B-Kunden erfolgt die offizielle Rechnung über Kyte / Peppol). Das WeVino-Team bereitet Ihre Weine vor.",
       continueShopping: "Zurück zum Katalog",
       myOrders: "Meine Bestellungen",
       goHome: "Startseite",

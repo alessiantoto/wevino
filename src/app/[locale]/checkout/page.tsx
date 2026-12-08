@@ -987,7 +987,7 @@ export default function CheckoutPage() {
       doneDescPickup:
         "Un e-mail récapitulatif vient de vous être envoyé. L'équipe WeVino confirmera la disponibilité des bouteilles et conviendra avec vous du rendez-vous de retrait à Liedekerke (paiement sur place).",
       printReceipt: "Imprimer le reçu",
-      downloadPdf: "Télécharger la facture PDF",
+      downloadPdf: "Télécharger la confirmation PDF",
       myOrdersLink: "Mes commandes",
       doneBtn: "Retour au catalogue",
       receiptCustomer: "Client",
@@ -1116,7 +1116,7 @@ export default function CheckoutPage() {
       doneDescPickup:
         "U ontving zojuist een bevestigingsmail. Het WeVino-team bevestigt de beschikbaarheid en spreekt een afhaalmoment in Liedekerke af (betaling ter plaatse).",
       printReceipt: "Bestelbon afdrukken",
-      downloadPdf: "Download PDF-factuur",
+      downloadPdf: "Download bestelbon (PDF)",
       myOrdersLink: "Mijn bestellingen",
       doneBtn: "Terug naar wijnlijst",
       receiptCustomer: "Klant",
@@ -1244,7 +1244,7 @@ export default function CheckoutPage() {
       doneDescPickup:
         "A confirmation email has been sent to you. The WeVino team will confirm availability and coordinate your pickup slot in Liedekerke (payment on-site).",
       printReceipt: "Print receipt",
-      downloadPdf: "Download PDF invoice",
+      downloadPdf: "Download order confirmation (PDF)",
       myOrdersLink: "My orders",
       doneBtn: "Back to cellar",
       receiptCustomer: "Customer",
@@ -1372,7 +1372,7 @@ export default function CheckoutPage() {
       doneDescPickup:
         "Eine Bestätigungs-E-Mail wurde an Sie gesendet. Das WeVino-Team bestätigt die Verfügbarkeit und vereinbart mit Ihnen den Abholtermin in Liedekerke (Zahlung vor Ort).",
       printReceipt: "Beleg drucken",
-      downloadPdf: "PDF-Rechnung herunterladen",
+      downloadPdf: "Bestellbestätigung (PDF)",
       myOrdersLink: "Meine Bestellungen",
       doneBtn: "Zurück zum Katalog",
       receiptCustomer: "Kunde",

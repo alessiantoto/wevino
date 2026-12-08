@@ -205,7 +205,7 @@ const PDF_COPY: Record<
   }
 > = {
   fr: {
-    docTitle: "PROFORMA / CONFIRMATION DE COMMANDE",
+    docTitle: "CONFIRMATION DE COMMANDE",
     subtitle: "Grands Crus & Vins Exclusifs",
     bceLabel: "N° BCE / KBO",
     refLabel: "Référence",
@@ -250,7 +250,7 @@ const PDF_COPY: Record<
       "WeVino - Jurgen De Weghe - Liedekerke, Belgium - jdeweghe@wevino.be - +32 475 39 87 55",
   },
   nl: {
-    docTitle: "PROFORMA / BESTELBEVESTIGING",
+    docTitle: "BESTELBEVESTIGING",
     subtitle: "Grands Crus & Exclusieve Wijnen",
     bceLabel: "KBO / Ondernemingsnr.",
     refLabel: "Referentie",
@@ -295,7 +295,7 @@ const PDF_COPY: Record<
       "WeVino - Jurgen De Weghe - Liedekerke, Belgium - jdeweghe@wevino.be - +32 475 39 87 55",
   },
   en: {
-    docTitle: "PROFORMA / ORDER CONFIRMATION",
+    docTitle: "ORDER CONFIRMATION",
     subtitle: "Grands Crus & Exclusive Wines",
     bceLabel: "BCE / KBO No.",
     refLabel: "Reference",
@@ -340,7 +340,7 @@ const PDF_COPY: Record<
       "WeVino - Jurgen De Weghe - Liedekerke, Belgium - jdeweghe@wevino.be - +32 475 39 87 55",
   },
   de: {
-    docTitle: "PROFORMA / BESTELLBESTÄTIGUNG",
+    docTitle: "BESTELLBESTÄTIGUNG",
     subtitle: "Grands Crus & Exklusive Weine",
     bceLabel: "ZDU / KBO-Nr.",
     refLabel: "Referenz",

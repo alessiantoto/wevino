@@ -298,19 +298,19 @@ interface PdfLangCopy {
 
 const PDF_COPY: Record<WeVinoOrderLang, PdfLangCopy> = {
   fr: {
-    invoiceTitle: "FACTURE",
-    proformaTitle: "FACTURE PROFORMA",
+    invoiceTitle: "CONFIRMATION DE COMMANDE",
+    proformaTitle: "CONFIRMATION DE COMMANDE",
     subtitle: "Grands Crus & Vins Exclusifs",
     sellerLabel: "VENDEUR",
     bceLabel: "BCE / TVA",
     bceOmittedNote: "A completer localement (sur demande)",
-    refLabel: "N° Document",
-    dateLabel: "Date d'emission",
+    refLabel: "N° Commande",
+    dateLabel: "Date",
     statusLabel: "Statut paiement",
     statusPaid: "PAYE (PAID)",
     statusPendingSepa: "EN ATTENTE SEPA (PENDING SEPA)",
     statusPayOnPickup: "PAIEMENT AU RETRAIT (PAY ON PICKUP)",
-    buyerTitle: "FACTURATION / CLIENT",
+    buyerTitle: "CLIENT / COORDONNEES",
     contactLabel: "Contact",
     vatLabel: "N° TVA / BTW",
     phoneLabel: "Tel",
@@ -324,7 +324,7 @@ const PDF_COPY: Record<WeVinoOrderLang, PdfLangCopy> = {
     sepaMethod: "Virement bancaire SEPA anticipe",
     pickupPayMethod: "Paiement sur place au retrait",
     onlineMethod: "Paiement en ligne (Stripe)",
-    giftNote: "Cadeau : prix masques sur bon de livraison / colis (facture comptable ci-presente).",
+    giftNote: "Cadeau : prix masques sur bon de livraison / colis.",
     giftMsgLabel: "Message cadeau",
     owcBadge: "OWC : Caisse bois d'origine demandee si disponible (6/12 fl.)",
     notesLabel: "Remarque",
@@ -351,24 +351,24 @@ const PDF_COPY: Record<WeVinoOrderLang, PdfLangCopy> = {
     pickupPayInstr:
       "Reglement sur place lors du retrait a Liedekerke (Bancontact / Payconiq / Especes) apres confirmation du rendez-vous.",
     paidOnlineInstr: (method, id) =>
-      `Facture acquittee integralement par paiement en ligne${method ? ` (${method})` : ""}${id ? ` - Ref. ${id}` : ""}.`,
+      `Confirmation de commande payee en ligne${method ? ` (${method})` : ""}${id ? ` - Ref. ${id}` : ""}.`,
     legalVatNote: (bceDisplay, vatRate) =>
-      `TVA belge ${vatRate}% applicable selon la legislation belge (art. 5 AR n° 1 CTVA). Vendeur : ${bceDisplay}.`,
+      `Confirmation de commande (TVA belge ${vatRate}%). Facture fiscale B2B (Peppol) emise separement. Vendeur : ${bceDisplay}.`,
   },
   nl: {
-    invoiceTitle: "FACTUUR",
-    proformaTitle: "PROFORMAFACTUUR",
+    invoiceTitle: "BESTELBEVESTIGING",
+    proformaTitle: "BESTELBEVESTIGING",
     subtitle: "Grands Crus & Exclusieve Wijnen",
     sellerLabel: "VERKOPER",
     bceLabel: "KBO / Btw-nr.",
     bceOmittedNote: "Lokaal aan te vullen (op aanvraag)",
-    refLabel: "Factuurnummer",
-    dateLabel: "Factuurdatum",
+    refLabel: "Bestelnummer",
+    dateLabel: "Datum",
     statusLabel: "Betaalstatus",
     statusPaid: "BETAALD (PAID)",
     statusPendingSepa: "IN AFWACHTING SEPA (PENDING SEPA)",
     statusPayOnPickup: "BETALING BIJ AFHALING (PAY ON PICKUP)",
-    buyerTitle: "FACTURATIE / KLANT",
+    buyerTitle: "KLANT / GEGEVENS",
     contactLabel: "Contact",
     vatLabel: "Btw-nummer",
     phoneLabel: "Tel",
@@ -382,7 +382,7 @@ const PDF_COPY: Record<WeVinoOrderLang, PdfLangCopy> = {
     sepaMethod: "Voorafgaande SEPA-overschrijving",
     pickupPayMethod: "Betaling ter plaatse bij afhaling",
     onlineMethod: "Online betaling (Stripe)",
-    giftNote: "Cadeau: prijzen verborgen op pakbon / pakket (boekhoudkundige factuur behouden).",
+    giftNote: "Cadeau: prijzen verborgen op pakbon / pakket.",
     giftMsgLabel: "Cadeauboodschap",
     owcBadge: "OWC: Originele houten kist gevraagd indien beschikbaar (6/12 fl.)",
     notesLabel: "Opmerking",
@@ -409,24 +409,24 @@ const PDF_COPY: Record<WeVinoOrderLang, PdfLangCopy> = {
     pickupPayInstr:
       "Betaling ter plaatse bij afhaling in Liedekerke (Bancontact / Payconiq / Contant) na afspraakbevestiging.",
     paidOnlineInstr: (method, id) =>
-      `Factuur volledig voldaan via online betaling${method ? ` (${method})` : ""}${id ? ` - Ref. ${id}` : ""}.`,
+      `Bestelbon volledig voldaan via online betaling${method ? ` (${method})` : ""}${id ? ` - Ref. ${id}` : ""}.`,
     legalVatNote: (bceDisplay, vatRate) =>
-      `Belgische btw ${vatRate}% van toepassing conform Belgische btw-wetgeving. Verkoper: ${bceDisplay}.`,
+      `Bestelbon (Belgische btw ${vatRate}%). Officiele B2B-factuur (Peppol) wordt apart bezorgd. Verkoper: ${bceDisplay}.`,
   },
   en: {
-    invoiceTitle: "INVOICE",
-    proformaTitle: "PROFORMA INVOICE",
+    invoiceTitle: "ORDER CONFIRMATION",
+    proformaTitle: "ORDER CONFIRMATION",
     subtitle: "Grands Crus & Exclusive Wines",
     sellerLabel: "SELLER",
     bceLabel: "BCE/KBO / VAT",
     bceOmittedNote: "To be completed locally (on request)",
-    refLabel: "Document No.",
-    dateLabel: "Issue Date",
+    refLabel: "Order No.",
+    dateLabel: "Date",
     statusLabel: "Payment Status",
     statusPaid: "PAID",
     statusPendingSepa: "PENDING SEPA",
     statusPayOnPickup: "PAY ON PICKUP",
-    buyerTitle: "BILL TO / CUSTOMER",
+    buyerTitle: "CUSTOMER / DETAILS",
     contactLabel: "Contact",
     vatLabel: "VAT No.",
     phoneLabel: "Phone",
@@ -440,7 +440,7 @@ const PDF_COPY: Record<WeVinoOrderLang, PdfLangCopy> = {
     sepaMethod: "Advance SEPA bank transfer",
     pickupPayMethod: "On-site payment upon pickup",
     onlineMethod: "Online payment (Stripe)",
-    giftNote: "Gift: prices hidden on packing slip / parcel (buyer tax invoice retained).",
+    giftNote: "Gift: prices hidden on packing slip / parcel.",
     giftMsgLabel: "Gift message",
     owcBadge: "OWC: Original wooden case packaging requested if available (6/12 btl.)",
     notesLabel: "Notes",
@@ -467,24 +467,24 @@ const PDF_COPY: Record<WeVinoOrderLang, PdfLangCopy> = {
     pickupPayInstr:
       "On-site payment upon pickup in Liedekerke (Bancontact / Payconiq / Cash) once appointment is confirmed.",
     paidOnlineInstr: (method, id) =>
-      `Invoice paid in full via online payment${method ? ` (${method})` : ""}${id ? ` - Ref. ${id}` : ""}.`,
+      `Order confirmation paid in full via online payment${method ? ` (${method})` : ""}${id ? ` - Ref. ${id}` : ""}.`,
     legalVatNote: (bceDisplay, vatRate) =>
-      `Belgian VAT ${vatRate}% applied in accordance with Belgian VAT law. Seller: ${bceDisplay}.`,
+      `Order confirmation (Belgian VAT ${vatRate}%). Official B2B tax invoice (Peppol) issued separately. Seller: ${bceDisplay}.`,
   },
   de: {
-    invoiceTitle: "RECHNUNG",
-    proformaTitle: "PROFORMA-RECHNUNG",
+    invoiceTitle: "BESTELLBESTATIGUNG",
+    proformaTitle: "BESTELLBESTATIGUNG",
     subtitle: "Grands Crus & Exklusive Weine",
     sellerLabel: "VERKAEUFER",
     bceLabel: "ZDU / USt-IdNr.",
     bceOmittedNote: "Lokal zu ergaenzen (auf Anfrage)",
-    refLabel: "Belegnummer",
-    dateLabel: "Ausstellungsdatum",
+    refLabel: "Bestellnummer",
+    dateLabel: "Datum",
     statusLabel: "Zahlungsstatus",
     statusPaid: "BEZAHLT (PAID)",
     statusPendingSepa: "SEPA AUSSTEHEND (PENDING SEPA)",
     statusPayOnPickup: "ZAHLUNG BEI ABHOLUNG (PAY ON PICKUP)",
-    buyerTitle: "RECHNUNGSADRESSE / KUNDE",
+    buyerTitle: "KUNDE / DATEN",
     contactLabel: "Kontakt",
     vatLabel: "USt-IdNr.",
     phoneLabel: "Tel.",
@@ -498,7 +498,7 @@ const PDF_COPY: Record<WeVinoOrderLang, PdfLangCopy> = {
     sepaMethod: "SEPA-Vorabueberweisung",
     pickupPayMethod: "Zahlung vor Ort bei Abholung",
     onlineMethod: "Online-Zahlung (Stripe)",
-    giftNote: "Geschenk: Preise auf Lieferschein / Paket ausgeblendet (Kaeuferrechnung beibehalten).",
+    giftNote: "Geschenk: Preise auf Lieferschein / Paket ausgeblendet.",
     giftMsgLabel: "Geschenknachricht",
     owcBadge: "OHK (OWC): Original-Holzkiste falls verfuegbar (6/12 Fl.)",
     notesLabel: "Hinweis",
@@ -525,9 +525,9 @@ const PDF_COPY: Record<WeVinoOrderLang, PdfLangCopy> = {
     pickupPayInstr:
       "Zahlung vor Ort bei Abholung in Liedekerke (Bancontact / Payconiq / Bar) nach Terminbestaetigung.",
     paidOnlineInstr: (method, id) =>
-      `Rechnung vollstaendig per Online-Zahlung beglichen${method ? ` (${method})` : ""}${id ? ` - Ref. ${id}` : ""}.`,
+      `Bestellbestatigung vollstaendig per Online-Zahlung beglichen${method ? ` (${method})` : ""}${id ? ` - Ref. ${id}` : ""}.`,
     legalVatNote: (bceDisplay, vatRate) =>
-      `Belgische MwSt. ${vatRate}% gemaess belgischem Steuerrecht. Verkaeufer: ${bceDisplay}.`,
+      `Bestellbestatigung (Belgische MwSt. ${vatRate}%). Offizielle B2B-Rechnung (Peppol) wird separat erstellt. Verkaeufer: ${bceDisplay}.`,
   },
 };
 
@@ -1314,14 +1314,14 @@ const CUSTOMER_COPY: Record<
 > = {
   fr: {
     pendingSubjectPrefix: "Confirmation de votre commande WeVino",
-    paidSubjectPrefix: "Paiement confirmé & Facture — Commande WeVino",
+    paidSubjectPrefix: "Paiement confirmé & Confirmation de commande — WeVino",
     pendingHeading: "Merci pour votre commande",
     paidHeading: "Paiement confirmé — Merci !",
     greeting: (name) => `Bonjour ${name},`,
     pendingIntro:
-      "Votre demande de commande chez WeVino a bien été enregistrée. Votre facture proforma PDF est jointe à cet e-mail.",
+      "Votre commande chez WeVino a bien été enregistrée. Votre confirmation de commande PDF est jointe à cet e-mail.",
     paidIntro:
-      "Nous avons bien reçu votre paiement en ligne. Votre commande est désormais en cours de préparation et votre facture légale acquittée est jointe au format PDF.",
+      "Nous avons bien reçu votre paiement en ligne. Votre commande est désormais en cours de préparation et votre confirmation de commande acquittée est jointe au format PDF (pour les clients B2B, la facture fiscale Peppol est transmise séparément via Kyte).",
     refLabel: "Référence",
     paidBadgeTitle: "Paiement confirmé (PAYÉ)",
     paidBadgeBody: (method, id) =>
@@ -1372,18 +1372,19 @@ const CUSTOMER_COPY: Record<
     sepaTransferHint:
       "Indiquez la communication ci-dessus pour un rapprochement automatique et une expédition plus rapide.",
     ordersCtaLabel: "Suivre ma commande & Copier en 1 clic →",
-    pdfAttachedHint: "Votre facture proforma officielle est jointe en pièce jointe PDF.",
+    pdfAttachedHint:
+      "Votre confirmation de commande est jointe en PDF (pour les clients B2B, la facture fiscale officielle est émise séparément via Kyte / Peppol).",
   },
   nl: {
     pendingSubjectPrefix: "Bevestiging van uw WeVino-bestelling",
-    paidSubjectPrefix: "Betaling bevestigd & Factuur — WeVino-bestelling",
+    paidSubjectPrefix: "Betaling bevestigd & Bestelbon — WeVino",
     pendingHeading: "Bedankt voor uw bestelling",
     paidHeading: "Betaling bevestigd — Bedankt!",
     greeting: (name) => `Beste ${name},`,
     pendingIntro:
-      "Uw bestelaanvraag bij WeVino is goed geregistreerd. Uw proforma-factuur vindt u als PDF in bijlage.",
+      "Uw bestelling bij WeVino is goed geregistreerd. Uw bestelbon vindt u als PDF in bijlage.",
     paidIntro:
-      "Wij hebben uw online betaling goed ontvangen. Uw bestelling wordt nu klaargemaakt en uw officiële btw-factuur vindt u als PDF in bijlage.",
+      "Wij hebben uw online betaling goed ontvangen. Uw bestelling wordt nu klaargemaakt en uw betaalde bestelbon vindt u als PDF in bijlage (voor B2B-klanten wordt de officiële Peppol-factuur apart verzonden via Kyte).",
     refLabel: "Referentie",
     paidBadgeTitle: "Betaling bevestigd (BETAALD)",
     paidBadgeBody: (method, id) =>
@@ -1434,18 +1435,19 @@ const CUSTOMER_COPY: Record<
     sepaTransferHint:
       "Vermeld bovenstaande mededeling voor een snelle en automatische verwerking.",
     ordersCtaLabel: "Bestelling volgen & kopiëren in 1 klik →",
-    pdfAttachedHint: "Uw officiële proforma-factuur vindt u als PDF in bijlage.",
+    pdfAttachedHint:
+      "Uw bestelbon vindt u als PDF in bijlage (voor B2B-klanten wordt de officiële factuur apart via Kyte / Peppol bezorgd).",
   },
   en: {
     pendingSubjectPrefix: "Confirmation of your WeVino order",
-    paidSubjectPrefix: "Payment Confirmed & Invoice — WeVino Order",
+    paidSubjectPrefix: "Payment Confirmed & Order Confirmation — WeVino",
     pendingHeading: "Thank you for your order",
     paidHeading: "Payment confirmed — Thank you!",
     greeting: (name) => `Hello ${name},`,
     pendingIntro:
-      "Your order request with WeVino has been recorded. Your proforma PDF invoice is attached to this email.",
+      "Your order with WeVino has been recorded. Your order confirmation PDF is attached to this email.",
     paidIntro:
-      "We have received your online payment. Your order is now being prepared and your official paid VAT invoice is attached as a PDF.",
+      "We have received your online payment. Your order is now being prepared and your paid order confirmation is attached as a PDF (for B2B clients, the official Peppol tax invoice is issued separately via Kyte).",
     refLabel: "Reference",
     paidBadgeTitle: "Payment confirmed (PAID)",
     paidBadgeBody: (method, id) =>
@@ -1496,18 +1498,19 @@ const CUSTOMER_COPY: Record<
     sepaTransferHint:
       "Please include the reference above so we can match and dispatch your order promptly.",
     ordersCtaLabel: "Track order & 1-click copy →",
-    pdfAttachedHint: "Your official PDF proforma invoice is attached.",
+    pdfAttachedHint:
+      "Your order confirmation is attached as a PDF (for B2B orders, the official fiscal invoice is issued separately via Kyte / Peppol).",
   },
   de: {
     pendingSubjectPrefix: "Bestätigung Ihrer WeVino-Bestellung",
-    paidSubjectPrefix: "Zahlung bestätigt & Rechnung — WeVino-Bestellung",
+    paidSubjectPrefix: "Zahlung bestätigt & Bestellbestätigung — WeVino",
     pendingHeading: "Vielen Dank für Ihre Bestellung",
     paidHeading: "Zahlung bestätigt — Vielen Dank!",
     greeting: (name) => `Guten Tag ${name},`,
     pendingIntro:
-      "Ihre Bestellanfrage bei WeVino wurde erfasst. Ihre Proforma-Rechnung liegt als PDF im Anhang.",
+      "Ihre Bestellung bei WeVino wurde erfasst. Ihre Bestellbestätigung liegt als PDF im Anhang.",
     paidIntro:
-      "Wir haben Ihre Online-Zahlung erhalten. Ihre Bestellung wird nun vorbereitet und Ihre rechtsgültige Rechnung liegt als PDF bei.",
+      "Wir haben Ihre Online-Zahlung erhalten. Ihre Bestellung wird nun vorbereitet und Ihre bezahlte Bestellbestätigung liegt als PDF bei (für B2B-Kunden wird die offizielle Peppol-Rechnung separat über Kyte erstellt).",
     refLabel: "Referenz",
     paidBadgeTitle: "Zahlung bestätigt (BEZAHLT)",
     paidBadgeBody: (method, id) =>
@@ -1558,7 +1561,8 @@ const CUSTOMER_COPY: Record<
     sepaTransferHint:
       "Bitte geben Sie den oben genannten Verwendungszweck für eine schnelle Zuordnung an.",
     ordersCtaLabel: "Bestellung verfolgen & 1-Klick-Kopie →",
-    pdfAttachedHint: "Ihre offizielle Proforma-Rechnung liegt als PDF bei.",
+    pdfAttachedHint:
+      "Ihre Bestellbestätigung liegt als PDF bei (für B2B-Kunden erfolgt die offizielle Rechnung separat über Kyte / Peppol).",
   },
 };
 
