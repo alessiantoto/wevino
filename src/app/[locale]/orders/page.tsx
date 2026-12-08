@@ -481,55 +481,58 @@ export default function OrdersPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF6F0] pt-8 sm:pt-12 pb-24">
-      <div className="container mx-auto px-4 md:px-8 max-w-6xl space-y-8">
-        <div>
-          <Link
-            href="/shop"
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold uppercase tracking-wider text-[#5E1724] mb-4"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{t.backShop}</span>
-          </Link>
-          <p className="text-xs font-black uppercase tracking-[0.2em] text-[#785719] mb-1">
-            {t.eyebrow}
-          </p>
-          <h1 className="font-editorial text-3xl sm:text-5xl font-bold text-[#190D10]">
-            {t.pageTitle}
-          </h1>
-          <p className="text-sm sm:text-base text-[#3D3134] mt-2 max-w-2xl leading-relaxed">
-            {t.pageSubtitle}
-          </p>
+    <div className="min-h-screen bg-[#FAF6F0] pt-6 sm:pt-10 pb-20">
+      <div className="container mx-auto px-4 md:px-8 max-w-6xl space-y-6 sm:space-y-8">
+        {/* Clean Editorial Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#5E1724]/12">
+          <div className="space-y-1.5">
+            <Link
+              href="/shop"
+              className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#5E1724] hover:underline mb-1"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>{t.backShop}</span>
+            </Link>
+            <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#785719]">
+              {t.eyebrow}
+            </p>
+            <h1 className="font-editorial text-3xl sm:text-4xl font-bold text-[#190D10] leading-tight">
+              {t.pageTitle}
+            </h1>
+            <p className="text-sm text-[#4A3B3E] max-w-2xl leading-relaxed">
+              {t.pageSubtitle}
+            </p>
+          </div>
+          {hydrated && history.length > 0 && (
+            <button
+              type="button"
+              onClick={handleClearHistory}
+              className="self-start sm:self-end inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#5B4D50] hover:text-red-700 bg-white border border-[#5E1724]/12 hover:border-red-200 transition-colors cursor-pointer shrink-0"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{t.clearHistory}</span>
+            </button>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           {/* SECTION 1: Local Device Order History */}
           <div className="lg:col-span-7 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="font-editorial text-2xl font-bold text-[#190D10]">
-                  {t.section1Title}
-                </h2>
-                <p className="text-xs text-[#5B4D50]">{t.section1Sub}</p>
-              </div>
-              {history.length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleClearHistory}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#5B4D50] hover:text-red-700 hover:bg-white border border-transparent hover:border-[#5E1724]/15 transition-colors cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>{t.clearHistory}</span>
-                </button>
-              )}
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="font-editorial text-xl sm:text-2xl font-bold text-[#190D10]">
+                {t.section1Title}
+              </h2>
+              <span className="text-[11px] font-medium text-[#66585B] shrink-0">
+                {hydrated && history.length > 0 ? `${history.length}` : ""}
+              </span>
             </div>
 
             {!hydrated ? (
-              <div className="rounded-3xl bg-white border border-[#5E1724]/12 p-8 text-center text-sm text-[#5B4D50]">
+              <div className="rounded-2xl bg-white border border-[#5E1724]/12 p-8 text-center text-sm text-[#5B4D50]">
                 ...
               </div>
             ) : history.length === 0 ? (
-              <div className="rounded-3xl bg-white border border-[#5E1724]/12 p-8 text-center space-y-4 shadow-2xs">
+              <div className="rounded-2xl bg-white border border-[#5E1724]/12 p-8 text-center space-y-4 shadow-xs">
                 <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#FAF6F0] text-[#5E1724]">
                   <Wine className="w-7 h-7" />
                 </div>
@@ -543,7 +546,7 @@ export default function OrdersPage() {
                 </div>
                 <Link
                   href="/shop"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#5E1724] hover:bg-[#3D0E17] text-white text-xs font-bold uppercase tracking-wider transition-colors"
+                  className="inline-flex items-center justify-center h-11 px-6 rounded-xl bg-[#5E1724] hover:bg-[#3D0E17] text-white text-xs font-bold uppercase tracking-wider transition-colors"
                 >
                   <span>{t.browseCatalog}</span>
                 </Link>
@@ -553,58 +556,60 @@ export default function OrdersPage() {
                 {history.map((entry) => (
                   <div
                     key={entry.orderRef}
-                    className="rounded-3xl bg-white border border-[#5E1724]/12 p-5 sm:p-6 space-y-4 shadow-2xs"
+                    className="rounded-2xl bg-white border border-[#5E1724]/12 p-5 sm:p-6 space-y-4 shadow-xs"
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[#5E1724]/10">
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="px-3 py-1 rounded-full bg-[#FAF6F0] border border-[#5E1724]/20 font-mono text-xs font-bold text-[#5E1724]">
+                    {/* Card Header: Reference & Total */}
+                    <div className="flex items-start justify-between gap-3 pb-3.5 border-b border-[#5E1724]/10">
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="px-3 py-1 rounded-lg bg-[#FAF6F0] border border-[#5E1724]/20 font-mono text-xs font-bold text-[#5E1724]">
                             {entry.orderRef}
                           </span>
                           {entry.isGift && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FDF6EC] border border-[#C8A253]/50 text-[11px] font-bold text-[#785719]">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#FDF6EC] border border-[#C8A253]/50 text-[11px] font-bold text-[#785719]">
                               <Gift className="w-3 h-3" />
                               {t.giftBadge}
                             </span>
                           )}
                           {entry.requestOwc && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FAF6F0] border border-[#5E1724]/15 text-[11px] font-semibold text-[#5E1724]">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#FAF6F0] border border-[#5E1724]/15 text-[11px] font-semibold text-[#5E1724]">
                               <Package className="w-3 h-3" />
                               {t.owcBadge}
                             </span>
                           )}
                           {entry.couponCode && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#176B4A]/10 border border-[#176B4A]/25 font-mono text-[11px] font-bold text-[#176B4A]">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#176B4A]/10 border border-[#176B4A]/25 font-mono text-[11px] font-bold text-[#176B4A]">
                               {entry.couponCode}
                             </span>
                           )}
                         </div>
-                        <p className="flex items-center gap-1.5 text-xs text-[#5B4D50]">
-                          <Clock className="w-3.5 h-3.5" />
+                        <p className="flex items-center gap-1.5 text-xs text-[#66585B]">
+                          <Clock className="w-3.5 h-3.5 shrink-0" />
                           <span>{formatOrderDate(entry.dateIso)}</span>
                         </p>
                       </div>
 
-                      <div className="text-right">
-                        <p className="font-mono text-lg font-black text-[#5E1724]">
+                      <div className="text-right shrink-0">
+                        <p className="font-mono text-lg sm:text-xl font-black text-[#5E1724] leading-none">
                           {entry.vatMode === "excl" &&
                           typeof entry.totalExcl === "number" &&
                           entry.totalExcl > 0
                             ? `${entry.totalExcl.toFixed(2).replace(".", ",")} €`
                             : entry.totalFormatted}
                         </p>
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#5B4D50]">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#66585B] mt-1">
                           {entry.vatMode === "excl" ? t.vatExclTag : t.vatInclTag}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap gap-3 text-xs text-[#2D2225]">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF6F0]">
+                    {/* Method Chips */}
+                    <div className="flex flex-wrap gap-2 text-xs text-[#2D2225]">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FAF6F0] border border-[#5E1724]/10">
                         {entry.receiveMethod === "pickup" ? (
-                          <MapPin className="w-3.5 h-3.5 text-[#5E1724]" />
+                          <MapPin className="w-3.5 h-3.5 text-[#5E1724] shrink-0" />
                         ) : (
-                          <Truck className="w-3.5 h-3.5 text-[#5E1724]" />
+                          <Truck className="w-3.5 h-3.5 text-[#5E1724] shrink-0" />
                         )}
                         <span className="font-semibold">
                           {entry.receiveMethod === "pickup"
@@ -613,13 +618,13 @@ export default function OrdersPage() {
                         </span>
                       </span>
 
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF6F0]">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FAF6F0] border border-[#5E1724]/10">
                         {entry.paymentMethod === "online" ? (
-                          <CreditCard className="w-3.5 h-3.5 text-[#5E1724]" />
+                          <CreditCard className="w-3.5 h-3.5 text-[#5E1724] shrink-0" />
                         ) : entry.paymentMethod === "pickup_pay" ? (
-                          <Wallet className="w-3.5 h-3.5 text-[#5E1724]" />
+                          <Wallet className="w-3.5 h-3.5 text-[#5E1724] shrink-0" />
                         ) : (
-                          <Landmark className="w-3.5 h-3.5 text-[#5E1724]" />
+                          <Landmark className="w-3.5 h-3.5 text-[#5E1724] shrink-0" />
                         )}
                         <span className="font-semibold">
                           {entry.paymentMethod === "online"
@@ -631,12 +636,13 @@ export default function OrdersPage() {
                       </span>
                     </div>
 
+                    {/* Bottle Summary */}
                     {Array.isArray(entry.items) && entry.items.length > 0 && (
-                      <div className="divide-y divide-[#5E1724]/8 border-y border-[#5E1724]/10 text-xs sm:text-sm">
+                      <div className="divide-y divide-[#5E1724]/8 border-y border-[#5E1724]/10 text-sm">
                         {entry.items.map((item, idx) => (
                           <div
                             key={`${entry.orderRef}-${idx}`}
-                            className="py-2 flex items-center justify-between gap-3"
+                            className="py-2.5 flex items-center justify-between gap-3"
                           >
                             <span className="text-[#190D10] font-medium">
                               <strong className="text-[#5E1724]">{item.quantity}×</strong>{" "}
@@ -650,22 +656,23 @@ export default function OrdersPage() {
                       </div>
                     )}
 
-                    <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                    {/* Proper Full-Height Mobile + Desktop Action Grid */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                       <button
                         type="button"
                         onClick={() => handleSelectOrderToTrack(entry)}
-                        className="flex-1 h-10 px-4 rounded-xl bg-[#5E1724] hover:bg-[#3D0E17] text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                        className="w-full h-11 px-4 rounded-xl bg-[#5E1724] hover:bg-[#3D0E17] text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer"
                       >
-                        <Search className="w-3.5 h-3.5" />
+                        <Search className="w-3.5 h-3.5 shrink-0" />
                         <span>{t.trackBtn}</span>
                       </button>
                       <button
                         type="button"
                         disabled={downloadingRef === entry.orderRef}
                         onClick={() => handleDownloadSummaryPdf(entry)}
-                        className="flex-1 h-10 px-4 rounded-xl border border-[#5E1724]/25 bg-[#FAF6F0] hover:bg-[#EFE6D8] disabled:opacity-60 text-[#5E1724] text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                        className="w-full h-11 px-4 rounded-xl border border-[#C8A253] bg-[#FDF6EC] hover:bg-[#F5E9D3] disabled:opacity-60 text-[#5E1724] text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer"
                       >
-                        <Download className="w-3.5 h-3.5" />
+                        <Download className="w-3.5 h-3.5 shrink-0" />
                         <span>
                           {downloadingRef === entry.orderRef
                             ? t.downloadingBtn
@@ -682,7 +689,7 @@ export default function OrdersPage() {
           {/* SECTION 2: Track or Modify Order Inquiry Form */}
           <div
             ref={formSectionRef}
-            className="lg:col-span-5 rounded-3xl bg-white border border-[#5E1724]/12 p-6 sm:p-8 space-y-5 shadow-xs"
+            className="lg:col-span-5 lg:sticky lg:top-28 rounded-2xl bg-white border border-[#5E1724]/12 p-5 sm:p-7 space-y-5 shadow-xs"
           >
             <div>
               <h2 className="font-editorial text-2xl font-bold text-[#190D10]">

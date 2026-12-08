@@ -2103,40 +2103,42 @@ export default function CheckoutPage() {
           </p>
 
           {/* Actions */}
-          <div className="flex flex-col sm:flex-row flex-wrap gap-3 pt-2 print:hidden">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 print:hidden">
             {r.pdfBase64 && (
               <button
                 type="button"
                 onClick={() =>
                   downloadBase64Pdf(r.pdfBase64!, `WeVino-${r.orderRef || "order"}.pdf`)
                 }
-                className="flex-1 min-w-[200px] h-12 px-5 rounded-lg border border-[#C8A253] bg-[#FDF6EC] hover:bg-[#F5E9D3] text-[#5E1724] font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="w-full h-12 px-5 rounded-xl border border-[#C8A253] bg-[#FDF6EC] hover:bg-[#F5E9D3] text-[#5E1724] font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                <Download className="w-4 h-4" />
+                <Download className="w-4 h-4 shrink-0" />
                 <span>{t.downloadPdf}</span>
               </button>
             )}
             <button
               type="button"
               onClick={() => window.print()}
-              className="flex-1 min-w-[160px] h-12 px-5 rounded-lg border border-[#5E1724]/25 bg-[#FAF6F0] hover:bg-[#EFE6D8] text-[#5E1724] font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="w-full h-12 px-5 rounded-xl border border-[#5E1724]/25 bg-[#FAF6F0] hover:bg-[#EFE6D8] text-[#5E1724] font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
-              <Printer className="w-4 h-4" />
+              <Printer className="w-4 h-4 shrink-0" />
               <span>{t.printReceipt}</span>
             </button>
             <Link
               href="/orders"
-              className="h-12 px-5 rounded-lg border border-[#5E1724]/20 bg-white hover:bg-[#FAF6F0] text-[#190D10] font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+              className="w-full h-12 px-5 rounded-xl border border-[#5E1724]/20 bg-white hover:bg-[#FAF6F0] text-[#190D10] font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
             >
-              <Package className="w-4 h-4 text-[#5E1724]" />
+              <Package className="w-4 h-4 text-[#5E1724] shrink-0" />
               <span>{t.myOrdersLink}</span>
             </Link>
             <Link
               href="/shop"
-              className="flex-1 min-w-[180px] h-12 px-5 rounded-lg bg-[#5E1724] hover:bg-[#3D0E17] text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+              className={`w-full h-12 px-5 rounded-xl bg-[#5E1724] hover:bg-[#3D0E17] text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-colors ${
+                !r.pdfBase64 ? "sm:col-span-2" : ""
+              }`}
             >
               <span>{t.doneBtn}</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 shrink-0" />
             </Link>
           </div>
         </div>
