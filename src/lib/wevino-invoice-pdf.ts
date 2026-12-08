@@ -1,4 +1,5 @@
 import { PDFDocument, PageSizes, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { signSepaQrOrderRef } from "@/lib/epc-qr";
 import type { WeVinoBusinessConfig } from "@/lib/wevino-config-types";
 import { COUNTRY_OPTIONS } from "@/utils/shipping";
 
@@ -1221,7 +1222,8 @@ export interface SharedOrderEmailInput {
   biz: Pick<
     WeVinoBusinessConfig,
     "brandName" | "founderName" | "city" | "contactEmail" | "phone" | "sepaIban" | "sepaBic" | "sepaBeneficiary" | "vatRatePercent"
-  >;
+  > &
+    Partial<Pick<WeVinoBusinessConfig, "siteUrl" | "foundedYear" | "bceNumber">>;
   firstName: string;
   lastName: string;
   email: string;
@@ -1296,12 +1298,18 @@ const CUSTOMER_COPY: Record<
     totalExclLabel: string;
     totalLabel: string;
     sepaTransferTitle: string;
+    sepaPayNowTitle: string;
+    sepaPayNowLead: string;
+    sepaQrCaption: string;
+    sepaManualTitle: string;
     sepaBeneficiaryLabel: string;
     sepaIbanLabel: string;
     sepaBicLabel: string;
     sepaAmountLabel: string;
     sepaReferenceLabel: string;
     sepaTransferHint: string;
+    ordersCtaLabel: string;
+    pdfAttachedHint: string;
   }
 > = {
   fr: {
@@ -1311,7 +1319,7 @@ const CUSTOMER_COPY: Record<
     paidHeading: "Paiement confirmé — Merci !",
     greeting: (name) => `Bonjour ${name},`,
     pendingIntro:
-      "Votre demande de commande chez WeVino a bien été enregistrée. Vous trouverez votre récapitulatif complet ci-dessous ainsi que votre facture proforma en pièce jointe PDF.",
+      "Votre demande de commande chez WeVino a bien été enregistrée. Votre facture proforma PDF est jointe à cet e-mail.",
     paidIntro:
       "Nous avons bien reçu votre paiement en ligne. Votre commande est désormais en cours de préparation et votre facture légale acquittée est jointe au format PDF.",
     refLabel: "Référence",
@@ -1320,10 +1328,10 @@ const CUSTOMER_COPY: Record<
       `Règlement validé via Stripe${method ? ` (${method})` : ""}${id ? ` · Réf. transaction : ${id}` : ""}. Jurgen De Weghe prépare votre commande.`,
     nextStepTitle: "Prochaine étape",
     nextStepSepa:
-      "Jurgen De Weghe vérifie la disponibilité immédiate de vos bouteilles en cave et vous transmettra par e-mail la confirmation ainsi que les coordonnées pour le virement bancaire SEPA anticipé (en mentionnant votre référence).",
+      "Vous pouvez régler dès maintenant via le QR code ou le virement SEPA ci-dessous, ou attendre notre confirmation de disponibilité en cave.",
     nextStepPickupPay:
       "Jurgen De Weghe vérifie la disponibilité de vos bouteilles en cave et vous contactera par e-mail ou téléphone pour convenir d'un rendez-vous de retrait à Liedekerke. Le règlement s'effectuera sur place (Bancontact / Payconiq / Espèces).",
-    customerTitle: "Coordonnées & Facturation",
+    customerTitle: "Coordonnées & Livraison",
     companyLabel: "Société",
     vatLabel: "N° TVA",
     billingLabel: "Adresse de facturation",
@@ -1340,7 +1348,7 @@ const CUSTOMER_COPY: Record<
     giftMessageLabel: "Mot cadeau",
     owcOptionText: "Emballage en caisse bois d'origine (OWC) demandé si disponible pour 6/12 fl.",
     notesLabel: "Remarque / créneau",
-    itemsTitle: "Bouteilles sélectionnées",
+    itemsTitle: "Détail des bouteilles",
     qtyCol: "Qté",
     wineCol: "Cuvée",
     amountCol: "Montant",
@@ -1351,13 +1359,20 @@ const CUSTOMER_COPY: Record<
     totalExclLabel: "Total HTVA",
     totalLabel: "Total TVAC",
     sepaTransferTitle: "Coordonnées pour le virement SEPA",
+    sepaPayNowTitle: "Régler votre commande par virement SEPA",
+    sepaPayNowLead:
+      "Vous pouvez payer dès maintenant via le QR code SEPA (depuis un ordinateur) ou en copiant les champs ci-dessous, ou attendre notre confirmation de stock.",
+    sepaQrCaption: "Scanner avec votre app bancaire (KBC, Belfius, ING, BNP, Revolut…)",
+    sepaManualTitle: "Virement bancaire (champs prêts à copier)",
     sepaBeneficiaryLabel: "Bénéficiaire",
     sepaIbanLabel: "IBAN",
     sepaBicLabel: "BIC",
     sepaAmountLabel: "Montant",
     sepaReferenceLabel: "Communication",
     sepaTransferHint:
-      "Veuillez mentionner la communication ci-dessus afin d'accélérer le traitement de votre commande (un QR code EPC SEPA est également disponible sur votre reçu de commande).",
+      "Indiquez la communication ci-dessus pour un rapprochement automatique et une expédition plus rapide.",
+    ordersCtaLabel: "Suivre ma commande & Copier en 1 clic →",
+    pdfAttachedHint: "Votre facture proforma officielle est jointe en pièce jointe PDF.",
   },
   nl: {
     pendingSubjectPrefix: "Bevestiging van uw WeVino-bestelling",
@@ -1366,7 +1381,7 @@ const CUSTOMER_COPY: Record<
     paidHeading: "Betaling bevestigd — Bedankt!",
     greeting: (name) => `Beste ${name},`,
     pendingIntro:
-      "Uw bestelaanvraag bij WeVino is goed geregistreerd. Hieronder vindt u het volledige overzicht en in bijlage uw proforma-factuur als PDF.",
+      "Uw bestelaanvraag bij WeVino is goed geregistreerd. Uw proforma-factuur vindt u als PDF in bijlage.",
     paidIntro:
       "Wij hebben uw online betaling goed ontvangen. Uw bestelling wordt nu klaargemaakt en uw officiële btw-factuur vindt u als PDF in bijlage.",
     refLabel: "Referentie",
@@ -1375,10 +1390,10 @@ const CUSTOMER_COPY: Record<
       `Betaling ontvangen via Stripe${method ? ` (${method})` : ""}${id ? ` · Transactie-ID: ${id}` : ""}. Jurgen De Weghe maakt uw bestelling klaar.`,
     nextStepTitle: "Volgende stap",
     nextStepSepa:
-      "Jurgen De Weghe controleert de voorraad in onze kelder en bezorgt u per e-mail de bevestiging samen met de gegevens voor de voorafgaande SEPA-overschrijving (met vermelding van uw referentie).",
+      "U kunt meteen betalen via de QR-code of de onderstaande SEPA-gegevens, of wachten op onze voorraadbevestiging uit de kelder.",
     nextStepPickupPay:
       "Jurgen De Weghe controleert de voorraad in onze kelder en neemt contact met u op om een afhaalmoment in Liedekerke af te spreken. Betaling gebeurt ter plaatse (Bancontact / Payconiq / Contant).",
-    customerTitle: "Gegevens & Facturatie",
+    customerTitle: "Gegevens & Levering",
     companyLabel: "Bedrijf",
     vatLabel: "Btw-nummer",
     billingLabel: "Facturatieadres",
@@ -1406,13 +1421,20 @@ const CUSTOMER_COPY: Record<
     totalExclLabel: "Totaal excl. btw",
     totalLabel: "Totaal incl. btw",
     sepaTransferTitle: "Gegevens voor SEPA-overschrijving",
+    sepaPayNowTitle: "Uw bestelling betalen via SEPA",
+    sepaPayNowLead:
+      "U kunt nu betalen door de QR-code te scannen of de gegevens hieronder te kopiëren, of wachten op onze voorraadbevestiging.",
+    sepaQrCaption: "Scan met uw bankapp (KBC, Belfius, ING, BNP, Revolut…)",
+    sepaManualTitle: "Overschrijving (klaar om te kopiëren)",
     sepaBeneficiaryLabel: "Begunstigde",
     sepaIbanLabel: "IBAN",
     sepaBicLabel: "BIC",
     sepaAmountLabel: "Bedrag",
     sepaReferenceLabel: "Mededeling",
     sepaTransferHint:
-      "Gelieve bovenstaande mededeling te vermelden voor een vlotte verwerking (op uw bestelbon staat ook een scanbare EPC SEPA QR-code).",
+      "Vermeld bovenstaande mededeling voor een snelle en automatische verwerking.",
+    ordersCtaLabel: "Bestelling volgen & kopiëren in 1 klik →",
+    pdfAttachedHint: "Uw officiële proforma-factuur vindt u als PDF in bijlage.",
   },
   en: {
     pendingSubjectPrefix: "Confirmation of your WeVino order",
@@ -1421,7 +1443,7 @@ const CUSTOMER_COPY: Record<
     paidHeading: "Payment confirmed — Thank you!",
     greeting: (name) => `Hello ${name},`,
     pendingIntro:
-      "Your order request with WeVino has been recorded. Below is your complete order summary, and your proforma PDF invoice is attached.",
+      "Your order request with WeVino has been recorded. Your proforma PDF invoice is attached to this email.",
     paidIntro:
       "We have received your online payment. Your order is now being prepared and your official paid VAT invoice is attached as a PDF.",
     refLabel: "Reference",
@@ -1430,10 +1452,10 @@ const CUSTOMER_COPY: Record<
       `Payment settled via Stripe${method ? ` (${method})` : ""}${id ? ` · Transaction ID: ${id}` : ""}. Jurgen De Weghe is preparing your bottles.`,
     nextStepTitle: "Next step",
     nextStepSepa:
-      "Jurgen De Weghe will verify bottle availability in the cellar and send you an email confirmation along with the advance SEPA bank transfer details (referencing your order code).",
+      "You can pay right away using the SEPA QR code or bank details below, or wait for our cellar stock confirmation email.",
     nextStepPickupPay:
       "Jurgen De Weghe will verify bottle availability in the cellar and contact you by email or phone to arrange a pickup appointment in Liedekerke. Payment is made on-site upon pickup (Bancontact / Payconiq / Cash).",
-    customerTitle: "Contact & Billing Details",
+    customerTitle: "Contact & Delivery Details",
     companyLabel: "Company",
     vatLabel: "VAT number",
     billingLabel: "Billing address",
@@ -1461,13 +1483,20 @@ const CUSTOMER_COPY: Record<
     totalExclLabel: "Total excl. VAT",
     totalLabel: "Total incl. VAT",
     sepaTransferTitle: "SEPA bank transfer details",
+    sepaPayNowTitle: "Pay your order via SEPA transfer",
+    sepaPayNowLead:
+      "You can pay right now by scanning the QR code or copying the transfer fields below, or wait for our stock confirmation.",
+    sepaQrCaption: "Scan with your banking app (KBC, Belfius, ING, BNP, Revolut…)",
+    sepaManualTitle: "Bank transfer (tap-ready fields)",
     sepaBeneficiaryLabel: "Beneficiary",
     sepaIbanLabel: "IBAN",
     sepaBicLabel: "BIC",
     sepaAmountLabel: "Amount",
     sepaReferenceLabel: "Reference",
     sepaTransferHint:
-      "Please include the reference above so we can process your order promptly (an EPC SEPA QR code is also available on your order receipt).",
+      "Please include the reference above so we can match and dispatch your order promptly.",
+    ordersCtaLabel: "Track order & 1-click copy →",
+    pdfAttachedHint: "Your official PDF proforma invoice is attached.",
   },
   de: {
     pendingSubjectPrefix: "Bestätigung Ihrer WeVino-Bestellung",
@@ -1476,7 +1505,7 @@ const CUSTOMER_COPY: Record<
     paidHeading: "Zahlung bestätigt — Vielen Dank!",
     greeting: (name) => `Guten Tag ${name},`,
     pendingIntro:
-      "Ihre Bestellanfrage bei WeVino wurde erfasst. Nachfolgend finden Sie Ihre vollständige Übersicht sowie Ihre Proforma-Rechnung im PDF-Anhang.",
+      "Ihre Bestellanfrage bei WeVino wurde erfasst. Ihre Proforma-Rechnung liegt als PDF im Anhang.",
     paidIntro:
       "Wir haben Ihre Online-Zahlung erhalten. Ihre Bestellung wird nun vorbereitet und Ihre rechtsgültige Rechnung liegt als PDF bei.",
     refLabel: "Referenz",
@@ -1485,10 +1514,10 @@ const CUSTOMER_COPY: Record<
       `Zahlung erfolgreich über Stripe${method ? ` (${method})` : ""}${id ? ` · Transaktions-ID: ${id}` : ""}. Jurgen De Weghe bereitet Ihre Bestellung vor.`,
     nextStepTitle: "Nächster Schritt",
     nextStepSepa:
-      "Jurgen De Weghe prüft die sofortige Verfügbarkeit Ihrer Flaschen im Weinkeller und sendet Ihnen per E-Mail die Bestätigung sowie die Bankdaten für die SEPA-Vorabüberweisung (unter Angabe Ihrer Referenz).",
+      "Sie können sofort per SEPA-QR-Code oder Überweisungsdaten bezahlen oder auf unsere Bestandsbestätigung aus dem Weinkeller warten.",
     nextStepPickupPay:
       "Jurgen De Weghe prüft die Verfügbarkeit Ihrer Flaschen im Weinkeller und kontaktiert Sie per E-Mail oder Telefon, um einen Abholtermin in Liedekerke zu vereinbaren. Die Zahlung erfolgt vor Ort (Bancontact / Payconiq / Bar).",
-    customerTitle: "Kontakt- & Rechnungsdaten",
+    customerTitle: "Kontakt- & Lieferdaten",
     companyLabel: "Firma",
     vatLabel: "USt-IdNr.",
     billingLabel: "Rechnungsadresse",
@@ -1516,24 +1545,88 @@ const CUSTOMER_COPY: Record<
     totalExclLabel: "Gesamt exkl. MwSt.",
     totalLabel: "Gesamt inkl. MwSt.",
     sepaTransferTitle: "Bankdaten für die SEPA-Überweisung",
+    sepaPayNowTitle: "Bestellung per SEPA-Überweisung bezahlen",
+    sepaPayNowLead:
+      "Sie können sofort über den QR-Code oder die folgenden Überweisungsfelder bezahlen oder unsere Bestandsbestätigung abwarten.",
+    sepaQrCaption: "Mit Ihrer Banking-App scannen (KBC, Belfius, ING, BNP, Revolut…)",
+    sepaManualTitle: "Überweisungsdaten (einfach zu kopieren)",
     sepaBeneficiaryLabel: "Begünstigter",
     sepaIbanLabel: "IBAN",
     sepaBicLabel: "BIC",
     sepaAmountLabel: "Betrag",
     sepaReferenceLabel: "Verwendungszweck",
     sepaTransferHint:
-      "Bitte geben Sie den oben genannten Verwendungszweck an, um die Bearbeitung Ihrer Bestellung zu beschleunigen (ein EPC-SEPA-QR-Code befindet sich auch auf Ihrer Bestellbestätigung).",
+      "Bitte geben Sie den oben genannten Verwendungszweck für eine schnelle Zuordnung an.",
+    ordersCtaLabel: "Bestellung verfolgen & 1-Klick-Kopie →",
+    pdfAttachedHint: "Ihre offizielle Proforma-Rechnung liegt als PDF bei.",
   },
 };
+
+function formatIbanGroups(iban: string): string {
+  return String(iban || "")
+    .replace(/\s+/g, "")
+    .toUpperCase()
+    .replace(/(.{4})/g, "$1 ")
+    .trim();
+}
+
+function wrapLightEmailDocument(lang: string, title: string, bodyHtml: string): string {
+  return `<!DOCTYPE html>
+<html lang="${escapeHtml(lang)}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light only" />
+  <meta name="supported-color-schemes" content="light only" />
+  <title>${escapeHtml(title)}</title>
+  <style>
+    :root {
+      color-scheme: light only;
+      supported-color-schemes: light only;
+    }
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      background-color: #FAF8F5 !important;
+      color: #190D10 !important;
+      -webkit-text-size-adjust: 100%;
+    }
+    @media (prefers-color-scheme: dark) {
+      html, body, .wv-canvas {
+        background-color: #FAF8F5 !important;
+        color: #190D10 !important;
+      }
+      .wv-card {
+        background-color: #FFFFFF !important;
+        color: #190D10 !important;
+      }
+      .wv-soft {
+        background-color: #FAF8F5 !important;
+        color: #190D10 !important;
+      }
+    }
+  </style>
+</head>
+<body class="wv-canvas" style="margin:0;padding:0;background-color:#FAF8F5;color:#190D10;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background-color:#FAF8F5;">
+    <tr>
+      <td align="center" style="padding:20px 12px 32px;">
+        ${bodyHtml}
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
 
 function renderItemRowsHtml(items: SharedOrderEmailInput["items"]): string {
   return items
     .map(
       (l) => `
         <tr>
-          <td style="padding:10px;border-bottom:1px solid #eee;width:54px;"><strong>${l.quantity}x</strong></td>
-          <td style="padding:10px;border-bottom:1px solid #eee;"><strong>${escapeHtml(l.name)}</strong></td>
-          <td style="padding:10px;border-bottom:1px solid #eee;text-align:right;white-space:nowrap;">${escapeHtml(l.lineTotalFormatted)}</td>
+          <td style="padding:11px 8px;border-bottom:1px solid #EFE8DA;width:44px;color:#541320;font-weight:700;vertical-align:top;">${l.quantity}x</td>
+          <td style="padding:11px 8px;border-bottom:1px solid #EFE8DA;color:#190D10;font-weight:600;vertical-align:top;">${escapeHtml(l.name)}</td>
+          <td style="padding:11px 8px;border-bottom:1px solid #EFE8DA;text-align:right;white-space:nowrap;color:#190D10;font-weight:600;font-variant-numeric:tabular-nums;vertical-align:top;">${escapeHtml(l.lineTotalFormatted)}</td>
         </tr>`
     )
     .join("");
@@ -1562,6 +1655,8 @@ export function buildWeVinoCustomerOrderEmail(input: SharedOrderEmailInput): {
   const notes = escapeHtml(input.notes || "");
   const orderRef = escapeHtml(input.orderRef);
   const vatRate = Number.isFinite(input.biz.vatRatePercent) ? input.biz.vatRatePercent : 21;
+  const siteUrl = (input.biz.siteUrl || "https://www.wevino.be").replace(/\/+$/, "");
+  const ordersUrl = `${siteUrl}/${lang}/orders`;
 
   const parcelWord = input.parcelCount > 1 ? c.parcelPlural : c.parcelSingular;
   const billingAddressLine = [street, `${postalCode} ${city}`.trim(), localizedCountry]
@@ -1579,107 +1674,156 @@ export function buildWeVinoCustomerOrderEmail(input: SharedOrderEmailInput): {
     ? c.pickupPayLabel
     : c.sepaLabel;
 
-  const statusBannerHtml = isPaid
-    ? `<div style="background:#EEF7F3;border:1px solid #176B4A;border-radius:12px;padding:14px 16px;margin:16px 0;">
-        <div style="font-weight:700;color:#176B4A;margin-bottom:4px;">${c.paidBadgeTitle}</div>
-        <div style="font-size:14px;color:#190D10;">${c.paidBadgeBody(
+  const sepaConfigured = Boolean(input.biz.sepaIban && input.biz.sepaBeneficiary);
+  const sepaQrUrl = `${siteUrl}/api/sepa-qr?ref=${encodeURIComponent(input.orderRef)}&t=${signSepaQrOrderRef(input.orderRef)}`;
+  const ibanDisplay = escapeHtml(formatIbanGroups(input.biz.sepaIban || ""));
+
+  const paymentOrStatusHtml = isPaid
+    ? `<div class="wv-soft" style="background-color:#F2F8F5;border:1px solid #B7DEC9;border-radius:14px;padding:16px 18px;margin:20px 0;">
+        <div style="font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#176B4A;margin-bottom:4px;">✓ ${c.paidBadgeTitle}</div>
+        <div style="font-size:14px;line-height:1.55;color:#190D10;">${c.paidBadgeBody(
           escapeHtml(input.mollieMethod || ""),
           escapeHtml(input.molliePaymentId || "")
         )}</div>
       </div>`
-    : `<div style="background:#FAF6F0;border:1px solid #C8A253;border-radius:12px;padding:14px 16px;margin:16px 0;">
-        <div style="font-weight:700;color:#5E1724;margin-bottom:4px;">${c.nextStepTitle}</div>
-        <div style="font-size:14px;color:#2D2225;">${
+    : input.paymentMethod === "sepa" && sepaConfigured
+    ? `<div class="wv-soft" style="background-color:#FAF8F5;border:1px solid #DFD3BC;border-radius:16px;padding:18px;margin:20px 0;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#9C7C38;margin-bottom:4px;">${c.sepaLabel}</div>
+        <div style="font-family:Georgia,'Times New Roman',serif;font-size:19px;font-weight:600;color:#541320;line-height:1.25;margin-bottom:6px;">${c.sepaPayNowTitle}</div>
+        <div style="font-size:13.5px;line-height:1.55;color:#4B3E41;margin-bottom:16px;">${c.sepaPayNowLead}</div>
+
+        <div class="wv-card" style="background-color:#FFFFFF;border:1px solid #E5DEC9;border-radius:12px;padding:16px;text-align:center;margin-bottom:14px;">
+          <img src="${escapeHtml(sepaQrUrl)}" width="164" height="164" alt="QR SEPA ${orderRef}" style="display:block;margin:0 auto 8px;width:164px;height:164px;border-radius:8px;border:1px solid #F0EAE0;" />
+          <div style="font-size:12px;color:#6E5F62;line-height:1.4;">${c.sepaQrCaption}</div>
+        </div>
+
+        <div class="wv-card" style="background-color:#FFFFFF;border:1px solid #E5DEC9;border-radius:12px;padding:4px 14px;">
+          <div style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#9C7C38;padding:10px 0 6px;border-bottom:1px solid #F0EAE0;">${c.sepaManualTitle}</div>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;font-size:13.5px;">
+            ${
+              input.totalFormatted
+                ? `<tr>
+                    <td style="padding:9px 0;border-bottom:1px solid #F3EDE2;color:#6E5F62;">${c.sepaAmountLabel}</td>
+                    <td style="padding:9px 0;border-bottom:1px solid #F3EDE2;text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;font-weight:700;color:#541320;">${escapeHtml(input.totalFormatted)}</td>
+                  </tr>`
+                : ""
+            }
+            <tr>
+              <td style="padding:9px 0;border-bottom:1px solid #F3EDE2;color:#6E5F62;">${c.sepaReferenceLabel}</td>
+              <td style="padding:9px 0;border-bottom:1px solid #F3EDE2;text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;color:#541320;">${orderRef}</td>
+            </tr>
+            <tr>
+              <td style="padding:9px 0;border-bottom:1px solid #F3EDE2;color:#6E5F62;">${c.sepaIbanLabel}</td>
+              <td style="padding:9px 0;border-bottom:1px solid #F3EDE2;text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;color:#190D10;letter-spacing:0.03em;">${ibanDisplay}</td>
+            </tr>
+            <tr>
+              <td style="padding:9px 0;${input.biz.sepaBic ? "border-bottom:1px solid #F3EDE2;" : ""}color:#6E5F62;">${c.sepaBeneficiaryLabel}</td>
+              <td style="padding:9px 0;${input.biz.sepaBic ? "border-bottom:1px solid #F3EDE2;" : ""}text-align:right;font-weight:600;color:#190D10;">${escapeHtml(input.biz.sepaBeneficiary)}</td>
+            </tr>
+            ${
+              input.biz.sepaBic
+                ? `<tr>
+                    <td style="padding:9px 0;color:#6E5F62;">${c.sepaBicLabel}</td>
+                    <td style="padding:9px 0;text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:600;color:#190D10;">${escapeHtml(input.biz.sepaBic)}</td>
+                  </tr>`
+                : ""
+            }
+          </table>
+        </div>
+
+        <div style="margin-top:10px;font-size:12px;line-height:1.5;color:#6E5F62;">${c.sepaTransferHint}</div>
+      </div>`
+    : `<div class="wv-soft" style="background-color:#FAF8F5;border:1px solid #E5DEC9;border-radius:14px;padding:16px 18px;margin:20px 0;">
+        <div style="font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#9C7C38;margin-bottom:4px;">${c.nextStepTitle}</div>
+        <div style="font-size:14px;line-height:1.55;color:#2D2225;">${
           input.paymentMethod === "pickup_pay" ? c.nextStepPickupPay : c.nextStepSepa
         }</div>
       </div>`;
 
-  const sepaConfigured = Boolean(input.biz.sepaIban && input.biz.sepaBeneficiary);
-  const sepaDetailsHtml =
-    !isPaid && input.paymentMethod === "sepa" && sepaConfigured
-      ? `<div style="background:#FFFFFF;border:1px solid #C8A253;border-radius:12px;padding:14px 16px;margin:16px 0;font-size:14px;">
-          <div style="font-weight:700;color:#5E1724;margin-bottom:8px;">${c.sepaTransferTitle}</div>
-          <div><strong>${c.sepaBeneficiaryLabel}:</strong> ${escapeHtml(input.biz.sepaBeneficiary)}</div>
-          <div><strong>${c.sepaIbanLabel}:</strong> <span style="font-family:monospace;">${escapeHtml(input.biz.sepaIban)}</span></div>
-          ${input.biz.sepaBic ? `<div><strong>${c.sepaBicLabel}:</strong> <span style="font-family:monospace;">${escapeHtml(input.biz.sepaBic)}</span></div>` : ""}
-          ${input.totalFormatted ? `<div><strong>${c.sepaAmountLabel}:</strong> ${escapeHtml(input.totalFormatted)}</div>` : ""}
-          <div><strong>${c.sepaReferenceLabel}:</strong> <span style="font-family:monospace;">${orderRef}</span></div>
-          <div style="margin-top:8px;font-size:12px;color:#5B4D50;">${c.sepaTransferHint}</div>
-        </div>`
-      : "";
-
   const rowsHtml = renderItemRowsHtml(input.items);
+  const subject = `${isPaid ? c.paidSubjectPrefix : c.pendingSubjectPrefix} ${input.orderRef}`;
+
+  const cardBody = `
+    <div class="wv-card" style="max-width:600px;width:100%;margin:0 auto;background-color:#FFFFFF;border:1px solid #E5DEC9;border-radius:18px;overflow:hidden;text-align:left;">
+      <div style="height:4px;background-color:#541320;line-height:4px;font-size:4px;">&nbsp;</div>
+
+      <div class="wv-card" style="background-color:#FFFFFF;padding:24px 24px 18px;text-align:center;border-bottom:1px solid #EFE8DA;">
+        <div style="font-size:10px;letter-spacing:0.24em;text-transform:uppercase;color:#9C7C38;font-weight:700;">${escapeHtml(input.biz.brandName)} · ${escapeHtml(input.biz.city)} · EST. ${escapeHtml(input.biz.foundedYear || "2007")}</div>
+        <div style="margin:8px 0 14px;font-family:Georgia,'Times New Roman',serif;font-size:24px;letter-spacing:0.22em;font-weight:600;color:#190D10;">${escapeHtml(input.biz.brandName)}</div>
+        <h1 style="margin:0 0 10px;font-family:Georgia,'Times New Roman',serif;font-size:24px;line-height:1.25;font-weight:600;color:#190D10;">${isPaid ? c.paidHeading : c.pendingHeading}</h1>
+        <span style="display:inline-block;background-color:#FAF8F5;border:1px solid #E5DEC9;border-radius:999px;padding:4px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:600;color:#541320;">${c.refLabel}: ${orderRef}</span>
+      </div>
+
+      <div class="wv-card" style="padding:22px 24px 24px;background-color:#FFFFFF;color:#190D10;line-height:1.6;">
+        <p style="margin:0 0 8px;font-size:15px;color:#190D10;">${c.greeting(firstName || fullName)}</p>
+        <p style="margin:0;font-size:14.5px;color:#4B3E41;">${isPaid ? c.paidIntro : c.pendingIntro}</p>
+
+        ${paymentOrStatusHtml}
+
+        <div style="text-align:center;margin:18px 0 22px;">
+          <a href="${escapeHtml(ordersUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background-color:#FAF8F5;border:1.5px solid #541320;border-radius:12px;padding:12px 22px;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#541320;text-decoration:none;">
+            ${c.ordersCtaLabel}
+          </a>
+        </div>
+
+        <h3 style="margin:20px 0 10px;font-family:Georgia,'Times New Roman',serif;font-size:17px;font-weight:600;color:#190D10;">${c.itemsTitle}</h3>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;font-size:14px;">
+          <thead>
+            <tr style="background-color:#FAF8F5;color:#78686B;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:0.08em;">
+              <th style="padding:9px 8px;border-bottom:1px solid #E5DEC9;">${c.qtyCol}</th>
+              <th style="padding:9px 8px;border-bottom:1px solid #E5DEC9;">${c.wineCol}</th>
+              <th style="padding:9px 8px;border-bottom:1px solid #E5DEC9;text-align:right;">${c.amountCol} (${input.vatMode})</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;margin-top:12px;font-size:13.5px;color:#4B3E41;">
+          <tbody>
+            ${input.subtotalFormatted ? `<tr><td style="padding:5px 0;">${c.subtotalLabel} (${input.vatMode})</td><td style="padding:5px 0;text-align:right;font-weight:600;color:#190D10;">${escapeHtml(input.subtotalFormatted)}</td></tr>` : ""}
+            ${input.discountFormatted ? `<tr><td style="padding:4px 0;color:#176B4A;">${c.discountLabel}${input.couponCode ? ` (${escapeHtml(input.couponCode)})` : ""}</td><td style="padding:4px 0;text-align:right;font-weight:700;color:#176B4A;">${escapeHtml(input.discountFormatted)}</td></tr>` : ""}
+            <tr><td style="padding:4px 0;">${c.shippingLabel}</td><td style="padding:4px 0;text-align:right;font-weight:600;color:#190D10;">${escapeHtml(input.shippingFormatted || "-")}</td></tr>
+            ${input.totalExclFormatted ? `<tr><td style="padding:4px 0;">${c.totalExclLabel}</td><td style="padding:4px 0;text-align:right;font-weight:600;color:#190D10;">${escapeHtml(input.totalExclFormatted)}</td></tr>` : ""}
+            ${input.vatFormatted ? `<tr><td style="padding:4px 0;">${c.vatRowLabel(vatRate)}</td><td style="padding:4px 0;text-align:right;font-weight:600;color:#190D10;">${escapeHtml(input.vatFormatted)}</td></tr>` : ""}
+            <tr>
+              <td style="padding:12px 0 0;border-top:1px solid #E5DEC9;font-family:Georgia,'Times New Roman',serif;font-size:17px;color:#541320;font-weight:700;">${c.totalLabel}</td>
+              <td style="padding:12px 0 0;border-top:1px solid #E5DEC9;text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:17px;color:#541320;font-weight:700;">${escapeHtml(input.totalFormatted)}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="wv-soft" style="background-color:#FAF8F5;border:1px solid #EFE8DA;border-radius:14px;padding:14px 16px;margin-top:20px;font-size:13.5px;color:#4B3E41;">
+          <div style="font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#9C7C38;margin-bottom:8px;">${c.customerTitle}</div>
+          <div style="color:#190D10;font-weight:600;">${fullName}</div>
+          ${companyName ? `<div><strong>${c.companyLabel}:</strong> ${companyName}</div>` : ""}
+          ${vatNumber ? `<div><strong>${c.vatLabel}:</strong> ${vatNumber}</div>` : ""}
+          ${billingAddressLine ? `<div><strong>${c.billingLabel}:</strong> ${billingAddressLine}</div>` : ""}
+          <div>${safeEmail}${phone ? ` · ${phone}` : ""}</div>
+          <div style="margin-top:8px;padding-top:8px;border-top:1px solid #E5DEC9;">
+            <strong style="color:#190D10;">${c.receptionLabel}:</strong><br/>${customerReception}
+          </div>
+          <div style="margin-top:8px;">
+            <strong style="color:#190D10;">${c.paymentLabel}:</strong><br/>${customerPayment}
+          </div>
+          ${input.isGift ? `<div style="margin-top:8px;color:#541320;font-weight:600;">${c.giftOptionText}</div>` : ""}
+          ${giftMessage ? `<div style="margin-top:4px;"><strong>${c.giftMessageLabel}:</strong> ${giftMessage.replace(/\n/g, "<br/>")}</div>` : ""}
+          ${input.requestOwc ? `<div style="margin-top:6px;color:#541320;font-weight:600;">${c.owcOptionText}</div>` : ""}
+          ${notes ? `<div style="margin-top:8px;"><strong>${c.notesLabel}:</strong><br/>${notes.replace(/\n/g, "<br/>")}</div>` : ""}
+        </div>
+
+        <p style="margin:16px 0 0;font-size:12px;color:#78686B;text-align:center;">${c.pdfAttachedHint}</p>
+      </div>
+
+      <div class="wv-soft" style="background-color:#FAF8F5;border-top:1px solid #EFE8DA;padding:14px 20px;font-size:12px;color:#6E5F62;text-align:center;line-height:1.5;">
+        <div style="font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#190D10;">${escapeHtml(input.biz.brandName)} · ${escapeHtml(input.biz.founderName)}</div>
+        <div>${escapeHtml(`${input.biz.city} · ${input.biz.contactEmail} · ${input.biz.phone}`)}</div>
+        ${input.biz.bceNumber ? `<div style="font-size:11px;color:#8D7E80;">TVA / BCE : ${escapeHtml(input.biz.bceNumber)}</div>` : ""}
+      </div>
+    </div>`;
 
   return {
-    subject: `${isPaid ? c.paidSubjectPrefix : c.pendingSubjectPrefix} ${input.orderRef}`,
-    html: `
-      <div style="font-family:sans-serif;max-width:620px;margin:0 auto;color:#190D10;line-height:1.6;background:#FAF6F0;padding:24px;">
-        <div style="background:#FFFFFF;border:1px solid #E6DDD0;border-radius:16px;overflow:hidden;">
-          <div style="background:#5E1724;padding:22px 24px;color:#FFFFFF;">
-            <div style="font-size:12px;letter-spacing:0.15em;text-transform:uppercase;color:#DFC078;font-weight:700;">${escapeHtml(input.biz.brandName)} · ${escapeHtml(input.biz.city)}</div>
-            <h1 style="margin:6px 0 4px;font-size:24px;line-height:1.2;">${isPaid ? c.paidHeading : c.pendingHeading}</h1>
-            <div style="font-family:monospace;font-size:13px;color:#F2DA9C;">${c.refLabel}: ${orderRef}</div>
-          </div>
-
-          <div style="padding:24px;">
-            <p style="margin-top:0;">${c.greeting(firstName || fullName)}</p>
-            <p>${isPaid ? c.paidIntro : c.pendingIntro}</p>
-
-            ${statusBannerHtml}
-            ${sepaDetailsHtml}
-
-            <div style="background:#FAF6F0;border-radius:12px;padding:14px 16px;margin:16px 0;font-size:14px;">
-              <div style="font-weight:700;color:#190D10;margin-bottom:6px;">${c.customerTitle}</div>
-              <div>${fullName}</div>
-              ${companyName ? `<div><strong>${c.companyLabel}:</strong> ${companyName}</div>` : ""}
-              ${vatNumber ? `<div><strong>${c.vatLabel}:</strong> ${vatNumber}</div>` : ""}
-              ${billingAddressLine ? `<div><strong>${c.billingLabel}:</strong> ${billingAddressLine}</div>` : ""}
-              <div>${safeEmail}${phone ? ` · ${phone}` : ""}</div>
-              <div style="margin-top:8px;padding-top:8px;border-top:1px solid #E6DDD0;">
-                <strong>${c.receptionLabel}:</strong><br/>${customerReception}
-              </div>
-              <div style="margin-top:8px;">
-                <strong>${c.paymentLabel}:</strong><br/>${customerPayment}
-              </div>
-              ${input.isGift ? `<div style="margin-top:8px;color:#5E1724;font-weight:600;">🎁 ${c.giftOptionText}</div>` : ""}
-              ${giftMessage ? `<div style="margin-top:4px;"><strong>${c.giftMessageLabel}:</strong> ${giftMessage.replace(/\n/g, "<br/>")}</div>` : ""}
-              ${input.requestOwc ? `<div style="margin-top:6px;color:#5E1724;font-weight:600;">🪵 ${c.owcOptionText}</div>` : ""}
-              ${notes ? `<div style="margin-top:8px;"><strong>${c.notesLabel}:</strong><br/>${notes.replace(/\n/g, "<br/>")}</div>` : ""}
-            </div>
-
-            <h3 style="color:#5E1724;margin:20px 0 8px;font-size:16px;">${c.itemsTitle}</h3>
-            <table style="width:100%;border-collapse:collapse;font-size:14px;">
-              <thead>
-                <tr style="background:#FAF6F0;color:#5E1724;text-align:left;">
-                  <th style="padding:8px 10px;">${c.qtyCol}</th>
-                  <th style="padding:8px 10px;">${c.wineCol}</th>
-                  <th style="padding:8px 10px;text-align:right;">${c.amountCol} (${input.vatMode})</th>
-                </tr>
-              </thead>
-              <tbody>${rowsHtml}</tbody>
-            </table>
-
-            <table style="width:100%;border-collapse:collapse;margin-top:16px;border-top:2px solid #EFE6D8;font-size:14px;">
-              <tbody>
-                ${input.subtotalFormatted ? `<tr><td style="padding:6px 0 2px;">${c.subtotalLabel} (${input.vatMode})</td><td style="padding:6px 0 2px;text-align:right;font-weight:700;">${escapeHtml(input.subtotalFormatted)}</td></tr>` : ""}
-                ${input.discountFormatted ? `<tr><td style="padding:2px 0;color:#176B4A;">${c.discountLabel}${input.couponCode ? ` (${escapeHtml(input.couponCode)})` : ""}</td><td style="padding:2px 0;text-align:right;font-weight:700;color:#176B4A;">${escapeHtml(input.discountFormatted)}</td></tr>` : ""}
-                <tr><td style="padding:2px 0;">${c.shippingLabel}</td><td style="padding:2px 0;text-align:right;font-weight:700;">${escapeHtml(input.shippingFormatted || "-")}</td></tr>
-                ${input.totalExclFormatted ? `<tr><td style="padding:2px 0;">${c.totalExclLabel}</td><td style="padding:2px 0;text-align:right;font-weight:700;">${escapeHtml(input.totalExclFormatted)}</td></tr>` : ""}
-                ${input.vatFormatted ? `<tr><td style="padding:2px 0;">${c.vatRowLabel(vatRate)}</td><td style="padding:2px 0;text-align:right;font-weight:700;">${escapeHtml(input.vatFormatted)}</td></tr>` : ""}
-                <tr>
-                  <td style="padding:10px 0 0;border-top:1px solid #E6DDD0;font-size:17px;color:#5E1724;font-weight:700;">${c.totalLabel}</td>
-                  <td style="padding:10px 0 0;border-top:1px solid #E6DDD0;text-align:right;font-size:17px;color:#5E1724;font-weight:700;">${escapeHtml(input.totalFormatted)}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div style="background:#F3ECE1;padding:14px 24px;font-size:12px;color:#3D3134;text-align:center;">
-            ${escapeHtml(`${input.biz.brandName} · ${input.biz.founderName} · ${input.biz.city} · ${input.biz.contactEmail} · ${input.biz.phone}`)}
-          </div>
-        </div>
-      </div>
-    `,
+    subject,
+    html: wrapLightEmailDocument(lang, subject, cardBody),
   };
 }
 
@@ -1715,7 +1859,7 @@ export function buildWeVinoMerchantOrderEmail(input: SharedOrderEmailInput): {
     ? `Paiement en ligne Stripe PAYÉ (${escapeHtml(input.mollieMethod || "online")} · ${escapeHtml(input.molliePaymentId || "-")})`
     : input.paymentMethod === "pickup_pay"
     ? `Paiement sur place lors du retrait à ${safeBizCity} (Bancontact / Payconiq / Espèces)`
-    : "Virement bancaire SEPA anticipé (à réception de la confirmation de stock)";
+    : "Virement bancaire SEPA anticipé (QR / IBAN transmis au client)";
 
   const rowsHtml = renderItemRowsHtml(input.items);
 
@@ -1724,51 +1868,52 @@ export function buildWeVinoMerchantOrderEmail(input: SharedOrderEmailInput): {
     ? `Paiement confirmé Stripe ${input.orderRef} — ${clientLabel}`
     : `Nouvelle commande ${input.orderRef} — ${clientLabel}`;
 
+  const body = `
+    <div class="wv-card" style="max-width:600px;width:100%;margin:0 auto;color:#190D10;line-height:1.6;background-color:#FFFFFF;border:1px solid #E5DEC9;border-radius:16px;padding:24px;text-align:left;">
+      <h2 style="color:${isPaid ? "#176B4A" : "#541320"};margin-top:0;font-family:Georgia,'Times New Roman',serif;">
+        ${isPaid ? `Paiement en ligne confirmé (${orderRef})` : `Nouvelle commande ${orderRef}`}
+      </h2>
+      <p style="margin:0 0 12px;font-size:14px;">
+        <strong>Client :</strong> ${fullName} (${escapeHtml(input.lang.toUpperCase())})<br/>
+        ${companyName ? `<strong>Société :</strong> ${companyName}<br/>` : ""}
+        ${vatNumber ? `<strong>N° TVA / BTW :</strong> ${vatNumber}<br/>` : ""}
+        ${billingLine ? `<strong>Adresse de facturation :</strong> ${billingLine}<br/>` : ""}
+        <strong>E-mail :</strong> ${safeEmail}<br/>
+        <strong>Téléphone :</strong> ${phone || "-"}<br/>
+        <strong>Réception :</strong> ${receptionTextFr}<br/>
+        <strong>Paiement :</strong> ${paymentTextFr}
+      </p>
+      ${
+        input.isGift || input.requestOwc
+          ? `<div class="wv-soft" style="background-color:#FAF8F5;border:1px solid #DFD3BC;padding:12px 14px;margin:12px 0;border-radius:8px;font-size:14px;">
+              ${input.isGift ? `<div><strong>Commande cadeau :</strong> Ne pas joindre les prix dans le colis</div>` : ""}
+              ${giftMessage ? `<div style="margin-top:4px;"><strong>Mot cadeau :</strong> ${giftMessage.replace(/\n/g, "<br/>")}</div>` : ""}
+              ${input.requestOwc ? `<div style="margin-top:4px;"><strong>Option OWC :</strong> Emballage en caisse bois d'origine demandé si disponible (6/12 fl.)</div>` : ""}
+            </div>`
+          : ""
+      }
+      ${
+        notes
+          ? `<div class="wv-soft" style="background-color:#FAF8F5;border-left:3px solid #9C7C38;padding:10px 14px;margin:12px 0;border-radius:6px;">
+              <strong>Remarque client :</strong><br/>${notes.replace(/\n/g, "<br/>")}
+            </div>`
+          : ""
+      }
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;">
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      <div class="wv-soft" style="background-color:#FAF8F5;padding:14px 16px;border-radius:10px;font-size:14px;">
+        ${input.subtotalFormatted ? `<div><strong>Sous-total (${input.vatMode}) :</strong> ${escapeHtml(input.subtotalFormatted)}</div>` : ""}
+        ${input.discountFormatted ? `<div style="color:#176B4A;"><strong>Remise${input.couponCode ? ` (${escapeHtml(input.couponCode)})` : ""} (${input.vatMode}) :</strong> ${escapeHtml(input.discountFormatted)}</div>` : input.couponCode ? `<div style="color:#176B4A;"><strong>Code promo :</strong> ${escapeHtml(input.couponCode)}</div>` : ""}
+        <div><strong>Livraison (${input.vatMode}) :</strong> ${escapeHtml(input.shippingFormatted || "-")}</div>
+        ${input.totalExclFormatted ? `<div><strong>Total HTVA :</strong> ${escapeHtml(input.totalExclFormatted)}</div>` : ""}
+        ${input.vatFormatted ? `<div><strong>TVA (${vatRate}%) :</strong> ${escapeHtml(input.vatFormatted)}</div>` : ""}
+        <div style="margin-top:6px;font-size:16px;color:#541320;"><strong>Total TVAC :</strong> ${escapeHtml(input.totalFormatted)}</div>
+      </div>
+    </div>`;
+
   return {
     subject,
-    html: `
-      <div style="font-family:sans-serif;max-width:620px;margin:0 auto;color:#190D10;line-height:1.6;background:#FFFFFF;border:1px solid #E6DDD0;border-radius:16px;padding:24px;">
-        <h2 style="color:${isPaid ? "#176B4A" : "#5E1724"};margin-top:0;">
-          ${isPaid ? `Paiement en ligne confirmé (${orderRef})` : `Nouvelle commande ${orderRef}`}
-        </h2>
-        <p style="margin:0 0 12px;">
-          <strong>Client :</strong> ${fullName} (${escapeHtml(input.lang.toUpperCase())})<br/>
-          ${companyName ? `<strong>Société :</strong> ${companyName}<br/>` : ""}
-          ${vatNumber ? `<strong>N° TVA / BTW :</strong> ${vatNumber}<br/>` : ""}
-          ${billingLine ? `<strong>Adresse de facturation :</strong> ${billingLine}<br/>` : ""}
-          <strong>E-mail :</strong> ${safeEmail}<br/>
-          <strong>Téléphone :</strong> ${phone || "-"}<br/>
-          <strong>Réception :</strong> ${receptionTextFr}<br/>
-          <strong>Paiement :</strong> ${paymentTextFr}
-        </p>
-        ${
-          input.isGift || input.requestOwc
-            ? `<div style="background:#FDF6EC;border:1px solid #C8A253;padding:12px 14px;margin:12px 0;border-radius:8px;font-size:14px;">
-                ${input.isGift ? `<div><strong>🎁 Commande cadeau :</strong> Ne pas joindre les prix dans le colis</div>` : ""}
-                ${giftMessage ? `<div style="margin-top:4px;"><strong>Mot cadeau :</strong> ${giftMessage.replace(/\n/g, "<br/>")}</div>` : ""}
-                ${input.requestOwc ? `<div style="margin-top:4px;"><strong>🪵 Option OWC :</strong> Emballage en caisse bois d'origine demandé si disponible (6/12 fl.)</div>` : ""}
-              </div>`
-            : ""
-        }
-        ${
-          notes
-            ? `<div style="background:#FAF6F0;border-left:3px solid #C8A253;padding:10px 14px;margin:12px 0;border-radius:6px;">
-                <strong>Remarque client :</strong><br/>${notes.replace(/\n/g, "<br/>")}
-              </div>`
-            : ""
-        }
-        <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-          <tbody>${rowsHtml}</tbody>
-        </table>
-        <div style="background:#FAF6F0;padding:14px 16px;border-radius:10px;font-size:14px;">
-          ${input.subtotalFormatted ? `<div><strong>Sous-total (${input.vatMode}) :</strong> ${escapeHtml(input.subtotalFormatted)}</div>` : ""}
-          ${input.discountFormatted ? `<div style="color:#176B4A;"><strong>Remise${input.couponCode ? ` (${escapeHtml(input.couponCode)})` : ""} (${input.vatMode}) :</strong> ${escapeHtml(input.discountFormatted)}</div>` : input.couponCode ? `<div style="color:#176B4A;"><strong>Code promo :</strong> ${escapeHtml(input.couponCode)}</div>` : ""}
-          <div><strong>Livraison (${input.vatMode}) :</strong> ${escapeHtml(input.shippingFormatted || "-")}</div>
-          ${input.totalExclFormatted ? `<div><strong>Total HTVA :</strong> ${escapeHtml(input.totalExclFormatted)}</div>` : ""}
-          ${input.vatFormatted ? `<div><strong>TVA (${vatRate}%) :</strong> ${escapeHtml(input.vatFormatted)}</div>` : ""}
-          <div style="margin-top:6px;font-size:16px;color:#5E1724;"><strong>Total TVAC :</strong> ${escapeHtml(input.totalFormatted)}</div>
-        </div>
-      </div>
-    `,
+    html: wrapLightEmailDocument("fr", subject, body),
   };
 }

@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import QRCode from "qrcode";
 
 export interface EpcSepaQrInput {
@@ -9,18 +10,57 @@ export interface EpcSepaQrInput {
   remittanceText?: string;
 }
 
+const SEPA_QR_OPTIONS = {
+  errorCorrectionLevel: "M" as const,
+  margin: 2,
+  width: 280,
+  color: {
+    dark: "#190D10",
+    light: "#FFFFFF",
+  },
+};
+
+function getSepaQrHmacSecret(): string {
+  return (
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.CSRF_SECRET ||
+    "wevino-epc-qr-hmac-v1"
+  );
+}
+
 /**
- * Generates an official EPC069-12 SEPA Credit Transfer QR code as a PNG data URL.
- * Returns null if IBAN or beneficiary is missing or if amountEur <= 0.
+ * Deterministic HMAC signature for orderRef so public /api/sepa-qr requests
+ * cannot enumerate arbitrary orders.
  */
-export async function generateEpcSepaQrDataUrl({
+export function signSepaQrOrderRef(orderRef: string): string {
+  const clean = String(orderRef || "").trim();
+  return crypto
+    .createHmac("sha256", getSepaQrHmacSecret())
+    .update(`sepa-qr:${clean}`)
+    .digest("hex")
+    .slice(0, 24);
+}
+
+export function verifySepaQrToken(orderRef: string, token: string): boolean {
+  const cleanRef = String(orderRef || "").trim();
+  const cleanToken = String(token || "").trim();
+  if (!cleanRef || !cleanToken || cleanToken.length !== 24) return false;
+  const expected = signSepaQrOrderRef(cleanRef);
+  try {
+    return crypto.timingSafeEqual(Buffer.from(cleanToken), Buffer.from(expected));
+  } catch {
+    return false;
+  }
+}
+
+export function buildEpcSepaPayload({
   iban,
   bic = "",
   beneficiary,
   amountEur,
   reference = "",
   remittanceText = "",
-}: EpcSepaQrInput): Promise<string | null> {
+}: EpcSepaQrInput): string | null {
   const cleanIban = (iban || "").replace(/\s+/g, "").toUpperCase();
   const cleanBeneficiary = (beneficiary || "").trim();
 
@@ -46,7 +86,7 @@ export async function generateEpcSepaQrDataUrl({
     ? ""
     : ((remittanceText || cleanReference).trim()).slice(0, 140);
 
-  const lines = [
+  return [
     "BCD",
     "002",
     "1",
@@ -58,17 +98,28 @@ export async function generateEpcSepaQrDataUrl({
     "",
     structuredRef,
     unstructuredText,
-  ];
+  ].join("\n");
+}
 
-  const payload = lines.join("\n");
+/**
+ * Generates an official EPC069-12 SEPA Credit Transfer QR code as a PNG data URL.
+ * Returns null if IBAN or beneficiary is missing or if amountEur <= 0.
+ */
+export async function generateEpcSepaQrDataUrl(
+  input: EpcSepaQrInput
+): Promise<string | null> {
+  const payload = buildEpcSepaPayload(input);
+  if (!payload) return null;
+  return QRCode.toDataURL(payload, SEPA_QR_OPTIONS);
+}
 
-  return QRCode.toDataURL(payload, {
-    errorCorrectionLevel: "M",
-    margin: 2,
-    width: 280,
-    color: {
-      dark: "#190D10",
-      light: "#FFFFFF",
-    },
-  });
+/**
+ * Generates an official EPC069-12 SEPA Credit Transfer QR code as a PNG Buffer.
+ */
+export async function generateEpcSepaQrBuffer(
+  input: EpcSepaQrInput
+): Promise<Buffer | null> {
+  const payload = buildEpcSepaPayload(input);
+  if (!payload) return null;
+  return QRCode.toBuffer(payload, SEPA_QR_OPTIONS);
 }
