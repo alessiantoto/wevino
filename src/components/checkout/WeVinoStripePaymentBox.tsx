@@ -289,7 +289,7 @@ const StripeElementsInner = forwardRef<WeVinoStripeBoxHandle, InnerProps>(
                   defaultCollapsed: true,
                   radios: true,
                   spacedAccordionItems: true,
-                  visibleAccordionItemsCount: 10,
+                  visibleAccordionItemsCount: 5,
                 },
                 paymentMethodOrder: ["bancontact", "card", "ideal", "revolut_pay"],
                 defaultValues: {
@@ -381,30 +381,28 @@ export const WeVinoStripePaymentBox = forwardRef<
         clientSecret,
         locale,
         appearance: {
-          theme: "flat",
+          theme: "stripe",
           variables: {
             colorPrimary: "#5E1724",
             colorBackground: "#FFFFFF",
             colorText: "#190D10",
             colorDanger: "#B91C1C",
-            borderRadius: "10px",
-            spacingAccordionItem: "8px",
+            borderRadius: "8px",
+            spacingUnit: "4px",
+            spacingAccordionItem: "6px",
             fontFamily: "system-ui, -apple-system, sans-serif",
           },
           rules: {
             ".AccordionItem": {
-              backgroundColor: "#FFFFFF",
-              border: "1px solid #E2D8CA",
+              borderColor: "#E2D8CA",
               boxShadow: "none",
-              padding: "12px 14px",
-              marginBottom: "4px",
             },
             ".AccordionItem--selected": {
-              border: "1.5px solid #5E1724",
+              borderColor: "#5E1724",
               boxShadow: "none",
             },
             ".Input": {
-              border: "1px solid #DFD4C4",
+              borderColor: "#DFD4C4",
               boxShadow: "none",
             },
           },
