@@ -580,7 +580,10 @@ export async function generateWeVinoOrderPdfBytes(
   const contentW = pageW - marginX * 2;
 
   const bceRaw = sanitizeAscii(
-    input.bceNumber ?? (process.env.WEVINO_BCE || process.env.NEXT_PUBLIC_WEVINO_BCE || "")
+    input.bceNumber ||
+      process.env.WEVINO_BCE ||
+      process.env.NEXT_PUBLIC_WEVINO_BCE ||
+      "BE 0891.049.720"
   );
   const bceDisplay = bceRaw || c.bceOmittedNote;
   const iban = sanitizeAscii(input.iban ?? (process.env.WEVINO_IBAN || ""));
@@ -590,7 +593,7 @@ export async function generateWeVinoOrderPdfBytes(
   );
   const brandName = sanitizeAscii(input.brandName || "WEVINO");
   const founderName = sanitizeAscii(input.founderName || "Jurgen De Weghe");
-  const merchantStreet = sanitizeAscii(input.merchantStreet || "");
+  const merchantStreet = sanitizeAscii(input.merchantStreet || "Ed. Schelfhoutstraat 172");
   const merchantPostal = sanitizeAscii(input.merchantPostalCode || "1770");
   const merchantCity = sanitizeAscii(input.merchantCity || "Liedekerke");
   const merchantCountry = sanitizeAscii(input.merchantCountry || "Belgium");

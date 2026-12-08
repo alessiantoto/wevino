@@ -196,7 +196,7 @@ export function WeVinoBusinessTab() {
             </div>
             <div className="sm:col-span-2">
               <label className="block text-xs font-bold text-slate-600 mb-1">
-                Street / Address (optional — leave blank to show &quot;Liedekerke&quot; only)
+                Private Billing / Invoice Street (shown ONLY on PDF invoices, NEVER publicly on site)
               </label>
               <input
                 type="text"
@@ -366,7 +366,7 @@ export function WeVinoBusinessTab() {
                 type="text"
                 value={form.bceNumber}
                 onChange={(e) => updateField("bceNumber", e.target.value)}
-                placeholder="e.g. BE 0xxx.xxx.xxx"
+                placeholder="e.g. BE 0891.049.720"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-[#5E1724]/20"
               />
             </div>

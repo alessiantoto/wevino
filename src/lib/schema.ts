@@ -169,7 +169,7 @@ export function buildOfferShippingDetails() {
 
   const pickupDetail = {
     "@type": "OfferShippingDetails",
-    shippingLabel: `Free pickup in ${SITE_ADDRESS.city} (${SITE_ADDRESS.street}, ${SITE_ADDRESS.postalCode})`,
+    shippingLabel: `Free pickup in ${SITE_ADDRESS.postalCode} ${SITE_ADDRESS.city}`,
     shippingRate: {
       "@type": "MonetaryAmount",
       value: "0.00",

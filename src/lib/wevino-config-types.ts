@@ -26,6 +26,8 @@ export interface WeVinoBusinessConfig extends PublicBusinessConfig {
   sepaBeneficiary: string;
 }
 
+export const DEFAULT_WEVINO_BCE = "BE 0891.049.720";
+
 export const DEFAULT_PUBLIC_BUSINESS_CONFIG: PublicBusinessConfig = {
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL?.startsWith("http")
     ? process.env.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "")
@@ -42,12 +44,13 @@ export const DEFAULT_PUBLIC_BUSINESS_CONFIG: PublicBusinessConfig = {
   city: "Liedekerke",
   country: "Belgium",
   countryCode: "BE",
-  bceNumber: process.env.NEXT_PUBLIC_WEVINO_BCE || "",
+  bceNumber: process.env.NEXT_PUBLIC_WEVINO_BCE || DEFAULT_WEVINO_BCE,
   vatRatePercent: 21,
 };
 
 export const DEFAULT_WEVINO_BUSINESS_CONFIG: WeVinoBusinessConfig = {
   ...DEFAULT_PUBLIC_BUSINESS_CONFIG,
+  street: "",
   notificationEmail: "jdeweghe@wevino.be",
   fromEmail: "noreply@wevino.be",
   fromName: "WeVino",
@@ -73,12 +76,13 @@ export function toPublicBusinessConfig(
     phone: String(merged.phone || DEFAULT_PUBLIC_BUSINESS_CONFIG.phone),
     whatsappNumber: String(merged.whatsappNumber || DEFAULT_PUBLIC_BUSINESS_CONFIG.whatsappNumber).replace(/[^\d]/g, ""),
     instagramUrl: String(merged.instagramUrl || DEFAULT_PUBLIC_BUSINESS_CONFIG.instagramUrl),
-    street: String(merged.street || ""),
+    // Never expose merchant street address publicly on storefront/client store; keep invoices server-side.
+    street: "",
     postalCode: String(merged.postalCode || DEFAULT_PUBLIC_BUSINESS_CONFIG.postalCode),
     city: String(merged.city || DEFAULT_PUBLIC_BUSINESS_CONFIG.city),
     country: String(merged.country || DEFAULT_PUBLIC_BUSINESS_CONFIG.country),
     countryCode: String(merged.countryCode || DEFAULT_PUBLIC_BUSINESS_CONFIG.countryCode),
-    bceNumber: String(merged.bceNumber || ""),
+    bceNumber: String(merged.bceNumber || DEFAULT_PUBLIC_BUSINESS_CONFIG.bceNumber),
     vatRatePercent:
       Number.isFinite(Number(merged.vatRatePercent)) && Number(merged.vatRatePercent) >= 0
         ? Number(merged.vatRatePercent)

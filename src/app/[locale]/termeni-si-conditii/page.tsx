@@ -33,9 +33,8 @@ export default function TermsPage() {
         {biz.brandName} · {biz.city} ({country})
       </h2>
       <p>
-        <strong>{biz.brandName}</strong> · {biz.founderName} · {biz.city}, {country}
-        {biz.bceNumber ? ` · BCE/KBO: ${biz.bceNumber}` : ""} ·{" "}
-        {lang === "fr" ? "Tél." : "Tel."} / WhatsApp : {biz.phone} · E-mail :{" "}
+        <strong>{biz.brandName}</strong> · {biz.founderName} · {biz.postalCode} {biz.city}, {country}
+        {biz.bceNumber ? ` · TVA / BTW: ${biz.bceNumber}` : ""} · E-mail :{" "}
         <a href={`mailto:${biz.contactEmail}`}>{biz.contactEmail}</a>.
       </p>
 

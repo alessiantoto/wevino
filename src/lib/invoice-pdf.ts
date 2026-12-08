@@ -445,8 +445,10 @@ export async function generateOrderInvoicePdf(
   const contentW = pageW - marginX * 2;
 
   const bce = sanitizeAscii(
-    input.bceNumber ??
-      (process.env.WEVINO_BCE || process.env.NEXT_PUBLIC_WEVINO_BCE || "À compléter")
+    input.bceNumber ||
+      process.env.WEVINO_BCE ||
+      process.env.NEXT_PUBLIC_WEVINO_BCE ||
+      "BE 0891.049.720"
   );
   const iban = sanitizeAscii(
     input.iban ?? (process.env.WEVINO_IBAN || "À compléter par WeVino")

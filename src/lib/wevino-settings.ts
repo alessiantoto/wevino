@@ -9,6 +9,8 @@ import {
 
 export const BUSINESS_CONFIG_KEY = "wevino_business_config";
 
+const LEGAL_MERCHANT_STREET = "Ed. Schelfhoutstraat 172";
+
 function mergeWithEnvDefaults(raw: unknown): WeVinoBusinessConfig {
   const obj = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const str = (k: string, fallback: string) =>
@@ -16,7 +18,10 @@ function mergeWithEnvDefaults(raw: unknown): WeVinoBusinessConfig {
       ? String(obj[k]).trim()
       : fallback;
 
-  const envBce = process.env.WEVINO_BCE || process.env.NEXT_PUBLIC_WEVINO_BCE || "";
+  const envBce =
+    process.env.WEVINO_BCE ||
+    process.env.NEXT_PUBLIC_WEVINO_BCE ||
+    DEFAULT_WEVINO_BUSINESS_CONFIG.bceNumber;
   const envIban = process.env.WEVINO_IBAN || "";
   const envBic = process.env.WEVINO_BIC || "";
   const envBeneficiary =
@@ -56,7 +61,10 @@ function mergeWithEnvDefaults(raw: unknown): WeVinoBusinessConfig {
       DEFAULT_WEVINO_BUSINESS_CONFIG.whatsappNumber
     ).replace(/[^\d]/g, ""),
     instagramUrl: str("instagramUrl", DEFAULT_WEVINO_BUSINESS_CONFIG.instagramUrl),
-    street: typeof obj.street === "string" ? obj.street.trim() : "",
+    street:
+      typeof obj.street === "string" && obj.street.trim()
+        ? obj.street.trim()
+        : LEGAL_MERCHANT_STREET,
     postalCode: str("postalCode", DEFAULT_WEVINO_BUSINESS_CONFIG.postalCode),
     city: str("city", DEFAULT_WEVINO_BUSINESS_CONFIG.city),
     country: str("country", DEFAULT_WEVINO_BUSINESS_CONFIG.country),

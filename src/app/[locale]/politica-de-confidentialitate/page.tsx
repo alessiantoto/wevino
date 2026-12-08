@@ -87,8 +87,8 @@ export default function PrivacyPolicyPage() {
         {banner}
         <h2>1. Verwerkingsverantwoordelijke</h2>
         <p>
-          <strong>{biz.brandName}</strong> ({biz.founderName}), {biz.city}, België ·{" "}
-          <a href={`mailto:${biz.contactEmail}`}>{biz.contactEmail}</a> · {biz.phone}.
+          <strong>{biz.brandName}</strong> ({biz.founderName}), {biz.postalCode} {biz.city}, België ·{" "}
+          <a href={`mailto:${biz.contactEmail}`}>{biz.contactEmail}</a>.
         </p>
 
         <h2>2. Verzamelde gegevens</h2>
@@ -111,8 +111,8 @@ export default function PrivacyPolicyPage() {
         {banner}
         <h2>1. Data Controller</h2>
         <p>
-          <strong>{biz.brandName}</strong> ({biz.founderName}), {biz.city}, Belgium ·{" "}
-          <a href={`mailto:${biz.contactEmail}`}>{biz.contactEmail}</a> · {biz.phone}.
+          <strong>{biz.brandName}</strong> ({biz.founderName}), {biz.postalCode} {biz.city}, Belgium ·{" "}
+          <a href={`mailto:${biz.contactEmail}`}>{biz.contactEmail}</a>.
         </p>
 
         <h2>2. Data Collected</h2>
@@ -135,8 +135,8 @@ export default function PrivacyPolicyPage() {
         {banner}
         <h2>1. Verantwortlicher</h2>
         <p>
-          <strong>{biz.brandName}</strong> ({biz.founderName}), {biz.city}, Belgien ·{" "}
-          <a href={`mailto:${biz.contactEmail}`}>{biz.contactEmail}</a> · {biz.phone}.
+          <strong>{biz.brandName}</strong> ({biz.founderName}), {biz.postalCode} {biz.city}, Belgien ·{" "}
+          <a href={`mailto:${biz.contactEmail}`}>{biz.contactEmail}</a>.
         </p>
 
         <h2>2. Erhobene Daten</h2>
@@ -158,8 +158,8 @@ export default function PrivacyPolicyPage() {
       {banner}
       <h2>1. Responsable du traitement</h2>
       <p>
-        <strong>{biz.brandName}</strong> ({biz.founderName}), {biz.city}, Belgique ·{" "}
-        <a href={`mailto:${biz.contactEmail}`}>{biz.contactEmail}</a> · {biz.phone}.
+        <strong>{biz.brandName}</strong> ({biz.founderName}), {biz.postalCode} {biz.city}, Belgique ·{" "}
+        <a href={`mailto:${biz.contactEmail}`}>{biz.contactEmail}</a>.
       </p>
 
       <h2>2. Données collectées</h2>
