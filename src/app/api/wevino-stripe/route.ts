@@ -142,12 +142,40 @@ export async function POST(req: Request) {
         ? body.paymentIntentId.trim()
         : null;
 
+    const desiredPaymentMethods: string[] =
+      rawCountry === "NL"
+        ? ["ideal", "card"]
+        : rawCountry === "BE" || rawCountry === "LU"
+          ? ["bancontact", "card"]
+          : ["card"];
+
+    const createFreshPI = () =>
+      stripe.paymentIntents.create({
+        amount: amountCents,
+        currency: "eur",
+        payment_method_types: desiredPaymentMethods,
+        ...(email ? { receipt_email: email } : {}),
+        description: `Commande WeVino — ${rawFirstName} ${rawLastName}`.trim(),
+        metadata,
+      });
+
     let pi: Awaited<ReturnType<typeof stripe.paymentIntents.create>>;
 
     if (existingPiId) {
       try {
         const current = await stripe.paymentIntents.retrieve(existingPiId);
-        if (current && current.status !== "succeeded" && current.status !== "canceled") {
+        const matchesMethods =
+          !current.automatic_payment_methods?.enabled &&
+          Array.isArray(current.payment_method_types) &&
+          current.payment_method_types.length === desiredPaymentMethods.length &&
+          desiredPaymentMethods.every((pm) => current.payment_method_types.includes(pm));
+
+        if (
+          current &&
+          current.status !== "succeeded" &&
+          current.status !== "canceled" &&
+          matchesMethods
+        ) {
           pi = await stripe.paymentIntents.update(existingPiId, {
             amount: amountCents,
             currency: "eur",
@@ -155,34 +183,13 @@ export async function POST(req: Request) {
             metadata,
           });
         } else {
-          pi = await stripe.paymentIntents.create({
-            amount: amountCents,
-            currency: "eur",
-            automatic_payment_methods: { enabled: true },
-            ...(email ? { receipt_email: email } : {}),
-            description: `Commande WeVino — ${rawFirstName} ${rawLastName}`.trim(),
-            metadata,
-          });
+          pi = await createFreshPI();
         }
       } catch {
-        pi = await stripe.paymentIntents.create({
-          amount: amountCents,
-          currency: "eur",
-          automatic_payment_methods: { enabled: true },
-          ...(email ? { receipt_email: email } : {}),
-          description: `Commande WeVino — ${rawFirstName} ${rawLastName}`.trim(),
-          metadata,
-        });
+        pi = await createFreshPI();
       }
     } else {
-      pi = await stripe.paymentIntents.create({
-        amount: amountCents,
-        currency: "eur",
-        automatic_payment_methods: { enabled: true },
-        ...(email ? { receipt_email: email } : {}),
-        description: `Commande WeVino — ${rawFirstName} ${rawLastName}`.trim(),
-        metadata,
-      });
+      pi = await createFreshPI();
     }
 
     const authTotalsSnapshot = {

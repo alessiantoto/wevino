@@ -116,6 +116,7 @@ const StripeElementsInner = forwardRef<WeVinoStripeBoxHandle, InnerProps>(
     const stripe = useStripe();
     const elements = useElements();
     const [ready, setReady] = useState(false);
+    const [hasExpress, setHasExpress] = useState(false);
     const [inlineError, setInlineError] = useState("");
     const confirmingRef = useRef(false);
     const c = COPY[locale];
@@ -213,10 +214,10 @@ const StripeElementsInner = forwardRef<WeVinoStripeBoxHandle, InnerProps>(
 
     return (
       <div className="space-y-3">
-        <div className="relative rounded-xl border border-[#5E1724]/15 bg-[#FAF6F0] p-3.5 sm:p-4 min-h-[220px]">
+        <div className="relative rounded-xl border border-[#5E1724]/15 bg-[#FAF6F0] p-2.5 sm:p-4 min-h-[180px]">
           {(!ready || !stripe || !elements) && (
             <div
-              className="absolute inset-0 z-10 rounded-xl bg-[#FAF6F0] p-3.5 sm:p-4 space-y-2.5 animate-pulse"
+              className="absolute inset-0 z-10 rounded-xl bg-[#FAF6F0] p-2.5 sm:p-4 space-y-2.5 animate-pulse"
               aria-label={c.loading}
             >
               <div className="h-10 rounded-lg bg-[#EFE6D8]" />
@@ -231,67 +232,61 @@ const StripeElementsInner = forwardRef<WeVinoStripeBoxHandle, InnerProps>(
             </div>
           )}
 
-          <div className={ready ? "space-y-3" : "opacity-0 pointer-events-none space-y-3"}>
-            <ExpressCheckoutElement
-              options={{
-                buttonHeight: 46,
-                buttonTheme: {
-                  applePay: "black",
-                  googlePay: "white",
-                },
-                layout: {
-                  maxColumns: 2,
-                  maxRows: 1,
-                },
-              }}
-              onClick={(e: any) => {
-                if (!acceptedTerms) {
-                  onTermsRequired();
-                  e?.reject?.();
-                  return;
-                }
-                e?.resolve?.();
-              }}
-              onConfirm={async (event: any) => {
-                if (!acceptedTerms) {
-                  onTermsRequired();
-                  event?.paymentFailed?.({ reason: "fail" });
-                  return;
-                }
-                const prepared = await onBeforeExpressConfirm();
-                if (!prepared) {
-                  event?.paymentFailed?.({ reason: "fail" });
-                  return;
-                }
-                await runConfirm(event);
-              }}
-            />
+          <div className={ready ? "block" : "opacity-0 pointer-events-none"}>
+            <div className={hasExpress ? "mb-3" : ""}>
+              <ExpressCheckoutElement
+                options={{
+                  buttonHeight: 44,
+                  buttonTheme: {
+                    applePay: "black",
+                    googlePay: "white",
+                  },
+                  layout: {
+                    maxColumns: 2,
+                    maxRows: 1,
+                  },
+                }}
+                onReady={(ev) => {
+                  const avail = ev?.availablePaymentMethods;
+                  setHasExpress(
+                    Boolean(avail && (avail.applePay || avail.googlePay || avail.link))
+                  );
+                }}
+                onClick={(e: any) => {
+                  if (!acceptedTerms) {
+                    onTermsRequired();
+                    e?.reject?.();
+                    return;
+                  }
+                  e?.resolve?.();
+                }}
+                onConfirm={async (event: any) => {
+                  if (!acceptedTerms) {
+                    onTermsRequired();
+                    event?.paymentFailed?.({ reason: "fail" });
+                    return;
+                  }
+                  const prepared = await onBeforeExpressConfirm();
+                  if (!prepared) {
+                    event?.paymentFailed?.({ reason: "fail" });
+                    return;
+                  }
+                  await runConfirm(event);
+                }}
+              />
+            </div>
 
             <PaymentElement
               onReady={() => {
                 setReady(true);
                 setInlineError("");
-                window.setTimeout(() => {
-                  window.dispatchEvent(new Event("resize"));
-                }, 120);
-                window.setTimeout(() => {
-                  window.dispatchEvent(new Event("resize"));
-                }, 450);
-              }}
-              onChange={() => {
-                window.setTimeout(() => {
-                  window.dispatchEvent(new Event("resize"));
-                }, 80);
               }}
               options={{
                 layout: {
-                  type: "accordion",
-                  defaultCollapsed: true,
-                  radios: true,
-                  spacedAccordionItems: true,
-                  visibleAccordionItemsCount: 5,
+                  type: "tabs",
+                  defaultCollapsed: false,
                 },
-                paymentMethodOrder: ["bancontact", "card", "ideal", "revolut_pay"],
+                paymentMethodOrder: ["bancontact", "ideal", "card"],
                 defaultValues: {
                   billingDetails: {
                     name: billingDetails.name || undefined,
@@ -388,16 +383,14 @@ export const WeVinoStripePaymentBox = forwardRef<
             colorText: "#190D10",
             colorDanger: "#B91C1C",
             borderRadius: "8px",
-            spacingUnit: "4px",
-            spacingAccordionItem: "6px",
             fontFamily: "system-ui, -apple-system, sans-serif",
           },
           rules: {
-            ".AccordionItem": {
+            ".Tab": {
               borderColor: "#E2D8CA",
               boxShadow: "none",
             },
-            ".AccordionItem--selected": {
+            ".Tab--selected": {
               borderColor: "#5E1724",
               boxShadow: "none",
             },
