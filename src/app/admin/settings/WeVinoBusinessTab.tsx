@@ -41,7 +41,7 @@ export function WeVinoBusinessTab() {
       })
       .catch((err) => {
         console.error(err);
-        toast.error("Error loading WeVino configuration.");
+        toast.error("Erreur lors du chargement de la configuration WeVino.");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -65,16 +65,16 @@ export function WeVinoBusinessTab() {
       const res = await saveWeVinoBusinessConfigAction(form);
       setForm(res.data);
       setLastSaved(
-        new Date().toLocaleTimeString("en-GB", {
+        new Date().toLocaleTimeString("fr-BE", {
           hour: "2-digit",
           minute: "2-digit",
         })
       );
       toast.success(
-        "All WeVino details (contact, emails, phone, BCE, SEPA) have been saved to Supabase!"
+        "Toutes les coordonnées WeVino (contact, e-mails, téléphone, BCE, SEPA) ont été enregistrées dans Supabase !"
       );
     } catch (err: any) {
-      toast.error(err?.message || "Failed to save configuration.");
+      toast.error(err?.message || "Échec de l'enregistrement de la configuration.");
     } finally {
       setSaving(false);
     }
@@ -86,7 +86,7 @@ export function WeVinoBusinessTab() {
       const res = await syncMissingCatalogAndBlogAction();
       toast.success(res.message);
     } catch (err: any) {
-      toast.error(err?.message || "Error syncing with Supabase.");
+      toast.error(err?.message || "Erreur lors de la synchronisation avec Supabase.");
     } finally {
       setSyncing(false);
     }
@@ -96,7 +96,7 @@ export function WeVinoBusinessTab() {
     return (
       <div className="bg-white rounded-3xl p-8 border border-slate-200 flex items-center justify-center gap-3 text-slate-500 font-bold text-sm">
         <Loader2 className="w-5 h-5 animate-spin text-[#5E1724]" />
-        Loading WeVino identity & settings from Supabase...
+        Chargement de l&apos;identité et des paramètres WeVino depuis Supabase...
       </div>
     );
   }
@@ -110,16 +110,16 @@ export function WeVinoBusinessTab() {
           </div>
           <div>
             <h2 className="text-sm sm:text-base font-black text-slate-900">
-              WeVino Identity, Contact, Emails, BCE/KBO & SEPA (Live from Supabase)
+              Identité WeVino, Contact, E-mails, BCE/KBO &amp; SEPA (En direct depuis Supabase)
             </h2>
             <p className="text-xs text-slate-600 font-medium mt-0.5">
-              Changes saved here immediately update the public storefront (Footer, Contact, Horeca, PDF Wine List, Proforma Invoices, Checkout, SEO Schema) and notification addresses. SEPA and notification fields remain private server-side.
+              Les modifications enregistrées ici mettent immédiatement à jour la boutique publique (Pied de page, Contact, Horeca, Carte des vins PDF, Factures Proforma, Checkout, Schéma SEO) ainsi que les adresses de notification. Les champs SEPA et de notification restent privés côté serveur.
             </p>
           </div>
         </div>
         {lastSaved && (
           <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full shrink-0">
-            <CheckCircle2 size={14} /> Saved at {lastSaved}
+            <CheckCircle2 size={14} /> Enregistré à {lastSaved}
           </span>
         )}
       </div>
@@ -130,13 +130,13 @@ export function WeVinoBusinessTab() {
           <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
             <Building2 className="w-5 h-5 text-[#5E1724]" />
             <h3 className="font-black text-slate-900 text-sm uppercase tracking-wider">
-              Brand & Cellar Location
+              Marque &amp; Localisation de la cave
             </h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">Brand Name</label>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Nom de la marque</label>
               <input
                 type="text"
                 value={form.brandName}
@@ -146,7 +146,7 @@ export function WeVinoBusinessTab() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">Founder / Sommelier</label>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Fondateur / Sommelier</label>
               <input
                 type="text"
                 value={form.founderName}
@@ -156,7 +156,7 @@ export function WeVinoBusinessTab() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">Founded Year</label>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Année de fondation</label>
               <input
                 type="text"
                 value={form.foundedYear}
@@ -166,7 +166,7 @@ export function WeVinoBusinessTab() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">Official Site URL</label>
+              <label className="block text-xs font-bold text-slate-600 mb-1">URL officielle du site</label>
               <input
                 type="url"
                 value={form.siteUrl}
@@ -176,7 +176,7 @@ export function WeVinoBusinessTab() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">City</label>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Ville</label>
               <input
                 type="text"
                 value={form.city}
@@ -186,7 +186,7 @@ export function WeVinoBusinessTab() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">Postal Code</label>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Code postal</label>
               <input
                 type="text"
                 value={form.postalCode}
@@ -196,18 +196,18 @@ export function WeVinoBusinessTab() {
             </div>
             <div className="sm:col-span-2">
               <label className="block text-xs font-bold text-slate-600 mb-1">
-                Private Billing / Invoice Street (shown ONLY on PDF invoices, NEVER publicly on site)
+                Rue privée de facturation (affichée UNIQUEMENT sur les factures PDF, JAMAIS publiquement sur le site)
               </label>
               <input
                 type="text"
                 value={form.street}
                 onChange={(e) => updateField("street", e.target.value)}
-                placeholder="Optional"
+                placeholder="Optionnel"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#5E1724]/20"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">Country</label>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Pays</label>
               <input
                 type="text"
                 value={form.country}
@@ -216,7 +216,7 @@ export function WeVinoBusinessTab() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">ISO Country Code</label>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Code pays ISO</label>
               <input
                 type="text"
                 maxLength={2}
@@ -233,14 +233,14 @@ export function WeVinoBusinessTab() {
           <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
             <Phone className="w-5 h-5 text-[#5E1724]" />
             <h3 className="font-black text-slate-900 text-sm uppercase tracking-wider">
-              Phone, WhatsApp & Social
+              Téléphone, WhatsApp &amp; Réseaux
             </h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">
-                Public Phone (shown on site & PDF)
+                Téléphone public (affiché sur le site &amp; PDF)
               </label>
               <input
                 type="text"
@@ -252,7 +252,7 @@ export function WeVinoBusinessTab() {
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">
-                WhatsApp Number (digits only, e.g. 32475398755)
+                Numéro WhatsApp (chiffres uniquement, ex. 32475398755)
               </label>
               <input
                 type="text"
@@ -266,7 +266,7 @@ export function WeVinoBusinessTab() {
             </div>
             <div className="sm:col-span-2">
               <label className="block text-xs font-bold text-slate-600 mb-1">
-                Instagram URL
+                URL Instagram
               </label>
               <input
                 type="url"
@@ -280,14 +280,14 @@ export function WeVinoBusinessTab() {
           <div className="flex items-center gap-2.5 pt-3 pb-2 border-b border-slate-100">
             <Mail className="w-5 h-5 text-[#5E1724]" />
             <h3 className="font-black text-slate-900 text-sm uppercase tracking-wider">
-              Contact, Notification & Sender Emails
+              E-mails de contact, notification &amp; expéditeur
             </h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">
-                Public Contact Email (site, PDF, footer)
+                E-mail de contact public (site, PDF, pied de page)
               </label>
               <input
                 type="email"
@@ -299,7 +299,7 @@ export function WeVinoBusinessTab() {
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">
-                Admin Notification Email (private)
+                E-mail de notification admin (privé)
               </label>
               <input
                 type="email"
@@ -311,7 +311,7 @@ export function WeVinoBusinessTab() {
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">
-                Sender Display Name (From Name)
+                Nom d&apos;expéditeur affiché (From Name)
               </label>
               <input
                 type="text"
@@ -323,7 +323,7 @@ export function WeVinoBusinessTab() {
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">
-                Sender Email Address (Resend From)
+                Adresse e-mail d&apos;expéditeur (Resend From)
               </label>
               <input
                 type="email"
@@ -335,7 +335,7 @@ export function WeVinoBusinessTab() {
             </div>
             <div className="sm:col-span-2">
               <label className="block text-xs font-bold text-slate-600 mb-1">
-                Reply-To Email (customer replies)
+                E-mail de réponse (Reply-To clients)
               </label>
               <input
                 type="email"
@@ -353,26 +353,26 @@ export function WeVinoBusinessTab() {
           <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
             <Landmark className="w-5 h-5 text-[#5E1724]" />
             <h3 className="font-black text-slate-900 text-sm uppercase tracking-wider">
-              Belgian Legal Details (BCE / KBO / VAT) & SEPA Account (Transfer + EPC QR)
+              Mentions légales belges (BCE / KBO / TVA) &amp; Compte SEPA (Virement + QR EPC)
             </h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">
-                Belgian BCE / KBO / VAT No.
+                N° BCE / KBO / TVA belge
               </label>
               <input
                 type="text"
                 value={form.bceNumber}
                 onChange={(e) => updateField("bceNumber", e.target.value)}
-                placeholder="e.g. BE 0891.049.720"
+                placeholder="ex. BE 0891.049.720"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-[#5E1724]/20"
               />
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">
-                VAT Rate (%)
+                Taux de TVA (%)
               </label>
               <input
                 type="number"
@@ -386,7 +386,7 @@ export function WeVinoBusinessTab() {
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">
-                SEPA Beneficiary
+                Bénéficiaire SEPA
               </label>
               <input
                 type="text"
@@ -397,7 +397,7 @@ export function WeVinoBusinessTab() {
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">
-                SEPA IBAN
+                IBAN SEPA
               </label>
               <input
                 type="text"
@@ -409,13 +409,13 @@ export function WeVinoBusinessTab() {
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">
-                SEPA BIC / SWIFT
+                BIC / SWIFT SEPA
               </label>
               <input
                 type="text"
                 value={form.sepaBic}
                 onChange={(e) => updateField("sepaBic", e.target.value.toUpperCase())}
-                placeholder="e.g. KREDBEBB"
+                placeholder="ex. KREDBEBB"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-[#5E1724]/20"
               />
             </div>
@@ -434,7 +434,7 @@ export function WeVinoBusinessTab() {
                 <Database className="w-4 h-4 text-[#5E1724]" />
               )}
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>Sync Missing Wines & Articles to Supabase</span>
+              <span>Synchroniser les vins et articles manquants vers Supabase</span>
             </button>
 
             <button
@@ -443,7 +443,7 @@ export function WeVinoBusinessTab() {
               className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#5E1724] hover:bg-[#49111B] text-white text-sm font-black shadow-sm transition-all cursor-pointer disabled:opacity-50"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              <span>Save All WeVino Settings</span>
+              <span>Enregistrer tous les paramètres WeVino</span>
             </button>
           </div>
         </div>

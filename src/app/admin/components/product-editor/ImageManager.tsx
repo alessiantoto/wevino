@@ -73,11 +73,11 @@ export function ImageManager({ product, onChange }: ImageManagerProps) {
         } else {
           onChange("images", [...images, res.url]);
         }
-        toast.success("Image uploaded successfully!");
+        toast.success("Image téléversée avec succès !");
       }
     } catch (err) {
       console.error("Upload error:", err);
-      toast.error("An error occurred while uploading the image.");
+      toast.error("Une erreur est survenue lors du téléversement de l'image.");
     } finally {
       setUploading(false);
     }
@@ -134,11 +134,11 @@ export function ImageManager({ product, onChange }: ImageManagerProps) {
         const newOptions = [...product.variants.options];
         newOptions[currentIndex] = { ...newOptions[currentIndex], image: res.url };
         onChange("variants", { ...product.variants, options: newOptions });
-        toast.success("Variant image uploaded!");
+        toast.success("Image de la variante téléversée !");
       }
     } catch (err) {
       console.error("Upload error:", err);
-      toast.error("An error occurred while uploading the variant image.");
+      toast.error("Une erreur est survenue lors du téléversement de l'image de la variante.");
     } finally {
       setUploadingVariantIndex(null);
     }
@@ -155,8 +155,8 @@ export function ImageManager({ product, onChange }: ImageManagerProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-lg font-black text-slate-900">Product Images</h3>
-          <p className="text-sm text-slate-500 font-medium">Automatically format images to 1:1 aspect ratio</p>
+          <h3 className="text-lg font-black text-slate-900">Images du produit</h3>
+          <p className="text-sm text-slate-500 font-medium">Recadrage automatique des images au format 1:1</p>
         </div>
         <input 
           type="file" 
@@ -171,14 +171,14 @@ export function ImageManager({ product, onChange }: ImageManagerProps) {
           className="h-10 px-4 rounded-xl bg-secondary text-black text-sm font-bold flex items-center gap-2 hover:bg-[#3B4A1C] transition-colors disabled:opacity-50"
         >
           {uploading ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />} 
-          Upload Image
+          Ajouter une image
         </button>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {images.map((img, idx) => (
           <div key={idx} className="relative group aspect-square rounded-2xl border-2 border-slate-200 overflow-hidden bg-slate-50">
-            <Image src={img} alt={`Product ${idx}`} fill className="object-cover" />
+            <Image src={img} alt={`Produit ${idx}`} fill className="object-cover" />
             
             {/* Overlay controls */}
             <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2 backdrop-blur-sm">
@@ -193,7 +193,7 @@ export function ImageManager({ product, onChange }: ImageManagerProps) {
                 <button 
                   onClick={() => handleEditImage(idx, img)}
                   className="w-8 h-8 rounded-lg bg-secondary/80 text-black flex items-center justify-center hover:bg-secondary transition-colors"
-                  title="Crop image"
+                  title="Recadrer l'image"
                 >
                   <Crop size={16} />
                 </button>
@@ -214,7 +214,7 @@ export function ImageManager({ product, onChange }: ImageManagerProps) {
             </div>
             {idx === 0 && (
               <div className="absolute top-2 left-2 bg-secondary text-black text-[10px] font-black uppercase px-2 py-1 rounded-md shadow-sm">
-                Primary
+                Principale
               </div>
             )}
             <div className="absolute top-2 right-2 bg-black/50 text-white text-[10px] font-black px-2 py-1 rounded-md shadow-sm backdrop-blur-md">
@@ -225,7 +225,7 @@ export function ImageManager({ product, onChange }: ImageManagerProps) {
 
         {images.length === 0 && (
           <div className="col-span-full text-center p-12 bg-slate-50 rounded-3xl border-2 border-dashed border-slate-300">
-            <p className="text-sm font-bold text-slate-500">No images added yet.</p>
+            <p className="text-sm font-bold text-slate-500">Aucune image ajoutée pour le moment.</p>
           </div>
         )}
       </div>
@@ -233,8 +233,8 @@ export function ImageManager({ product, onChange }: ImageManagerProps) {
       {showVariantImages && (
         <div className="pt-8 mt-8 border-t border-slate-200 space-y-6">
           <div>
-            <h3 className="text-lg font-black text-slate-900">Variant Images</h3>
-            <p className="text-sm text-slate-500 font-medium">Specific photos for each vintage, format, or variant</p>
+            <h3 className="text-lg font-black text-slate-900">Images des variantes</h3>
+            <p className="text-sm text-slate-500 font-medium">Photos dédiées à chaque millésime, format ou variante</p>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -246,7 +246,7 @@ export function ImageManager({ product, onChange }: ImageManagerProps) {
                   {uploadingVariantIndex === idx ? (
                     <div className="flex-1 flex flex-col items-center justify-center gap-2">
                       <Loader2 size={24} className="animate-spin text-secondary" />
-                      <span className="text-[10px] font-bold text-slate-400">UPLOADING...</span>
+                      <span className="text-[10px] font-bold text-slate-400">TÉLÉVERSEMENT...</span>
                     </div>
                   ) : opt.image ? (
                     <>
@@ -272,7 +272,7 @@ export function ImageManager({ product, onChange }: ImageManagerProps) {
                   ) : (
                     <label className="flex-1 flex flex-col items-center justify-center gap-2 text-slate-400 hover:text-secondary hover:bg-slate-100 transition-colors cursor-pointer">
                       <ImageIcon size={24} />
-                      <span className="text-xs font-bold">Add Photo</span>
+                      <span className="text-xs font-bold">Ajouter une photo</span>
                       <input 
                         type="file" 
                         accept="image/*" 

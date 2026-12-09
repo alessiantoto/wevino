@@ -16,21 +16,33 @@ import {
 import { getAdminOrders } from '@/app/actions/admin-orders';
 import toast from 'react-hot-toast';
 
-const MONTHS_EN = [
-  { value: 'all', label: 'All months' },
-  { value: '0', label: 'January' },
-  { value: '1', label: 'February' },
-  { value: '2', label: 'March' },
-  { value: '3', label: 'April' },
-  { value: '4', label: 'May' },
-  { value: '5', label: 'June' },
-  { value: '6', label: 'July' },
-  { value: '7', label: 'August' },
-  { value: '8', label: 'September' },
-  { value: '9', label: 'October' },
-  { value: '10', label: 'November' },
-  { value: '11', label: 'December' },
+const MONTHS_FR = [
+  { value: 'all', label: 'Tous les mois' },
+  { value: '0', label: 'Janvier' },
+  { value: '1', label: 'Février' },
+  { value: '2', label: 'Mars' },
+  { value: '3', label: 'Avril' },
+  { value: '4', label: 'Mai' },
+  { value: '5', label: 'Juin' },
+  { value: '6', label: 'Juillet' },
+  { value: '7', label: 'Août' },
+  { value: '8', label: 'Septembre' },
+  { value: '9', label: 'Octobre' },
+  { value: '10', label: 'Novembre' },
+  { value: '11', label: 'Décembre' },
 ];
+
+const ORDER_STATUS_LABELS: Record<string, string> = {
+  pending: 'En attente',
+  processing: 'En préparation',
+  paid: 'Payée',
+  completed: 'Terminée',
+  delivered: 'Livrée',
+  shipped: 'Expédiée',
+  returned: 'Retournée',
+  refunded: 'Remboursée',
+  cancelled: 'Annulée',
+};
 
 function ModernSelect({
   label,
@@ -135,7 +147,7 @@ export default function InvoicesPage() {
       setOrders(ordersData || []);
     } catch (err) {
       console.error('Error loading invoices data:', err);
-      toast.error('Error loading invoice data.');
+      toast.error('Erreur lors du chargement des factures.');
     } finally {
       setLoading(false);
     }
@@ -163,7 +175,7 @@ export default function InvoicesPage() {
 
   const yearOptions = useMemo(
     () => [
-      { value: 'all', label: 'All Years' },
+      { value: 'all', label: 'Toutes les années' },
       ...availableYears.map((y) => ({ value: y, label: y })),
     ],
     [availableYears]
@@ -238,24 +250,24 @@ export default function InvoicesPage() {
         : filteredInvoices;
 
     if (toExport.length === 0) {
-      toast.error('No invoices to export.');
+      toast.error('Aucune facture à exporter.');
       return;
     }
 
     const headers = [
-      'Order ID',
+      'N° de commande',
       'Date',
-      'Customer',
-      'Email',
-      'Phone',
-      'City',
-      'Address',
-      'Country',
+      'Client',
+      'E-mail',
+      'Téléphone',
+      'Ville',
+      'Adresse',
+      'Pays',
       'Total TVAC (EUR)',
       'Total HTVA (EUR)',
-      'VAT 21% (EUR)',
-      'Payment Method',
-      'Order Status',
+      'TVA 21 % (EUR)',
+      'Mode de paiement',
+      'Statut de la commande',
     ];
 
     const rows = toExport.map((o: any) => {
@@ -287,10 +299,10 @@ export default function InvoicesPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Invoices_WeVino_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `Factures_WeVino_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success(`Exported ${toExport.length} Belgian VAT invoices!`);
+    toast.success(`${toExport.length} factures TVA belges exportées !`);
   };
 
   const handleExportXml = () => {
@@ -302,7 +314,7 @@ export default function InvoicesPage() {
         : filteredInvoices;
 
     if (toExport.length === 0) {
-      toast.error('No invoices to export.');
+      toast.error('Aucune facture à exporter.');
       return;
     }
 
@@ -327,10 +339,10 @@ export default function InvoicesPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Invoices_WeVino_${new Date().toISOString().slice(0, 10)}.xml`;
+    a.download = `Factures_WeVino_${new Date().toISOString().slice(0, 10)}.xml`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success(`XML export downloaded (${toExport.length} invoices)!`);
+    toast.success(`Export XML téléchargé (${toExport.length} factures) !`);
   };
 
   return (
@@ -339,14 +351,14 @@ export default function InvoicesPage() {
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-              <FileText className="text-[#5E1724]" size={24} /> Belgian PDF Invoices &amp; SEPA
+              <FileText className="text-[#5E1724]" size={24} /> Factures PDF belges &amp; SEPA
             </h1>
             <span className="text-xs font-black bg-[#5E1724]/10 text-[#5E1724] px-2.5 py-0.5 rounded-full">
-              {orders.length} invoices
+              {orders.length} factures
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl">
-            Download legal Belgian VAT invoices (HTVA / TVAC 21%, Mollie &amp; SEPA) and export Excel/XML reports for your accountant.
+            Téléchargez les factures TVA belges légales (HTVA / TVAC 21 %, Mollie &amp; SEPA) et exportez des rapports Excel/XML pour votre comptable.
           </p>
         </div>
 
@@ -356,7 +368,7 @@ export default function InvoicesPage() {
           className="w-full sm:w-auto h-9 px-3.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-all flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
         >
           <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-          <span>Refresh</span>
+          <span>Actualiser</span>
         </button>
       </div>
 
@@ -365,7 +377,7 @@ export default function InvoicesPage() {
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
           <input
             type="text"
-            placeholder="Search by order ID, name, email, phone..."
+            placeholder="Rechercher par n° de commande, nom, e-mail, téléphone..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-10 pr-4 text-xs sm:text-sm font-medium focus:outline-none focus:border-[#5E1724] focus:bg-white transition-all placeholder:text-slate-400"
@@ -374,7 +386,7 @@ export default function InvoicesPage() {
 
         <div className="flex flex-wrap items-center gap-2 justify-start lg:justify-end">
           <ModernSelect
-            label="Year"
+            label="Année"
             value={selectedYear}
             options={yearOptions}
             onChange={(val) => setSelectedYear(val)}
@@ -382,9 +394,9 @@ export default function InvoicesPage() {
           />
 
           <ModernSelect
-            label="Month"
+            label="Mois"
             value={selectedMonth}
-            options={MONTHS_EN}
+            options={MONTHS_FR}
             onChange={(val) => setSelectedMonth(val)}
             icon={Calendar}
           />
@@ -395,7 +407,7 @@ export default function InvoicesPage() {
               className="h-9 px-2.5 text-xs font-bold text-red-500 hover:text-red-700 bg-red-50/70 hover:bg-red-100/70 border border-red-200 rounded-xl transition-all flex items-center gap-1 cursor-pointer"
             >
               <X size={13} />
-              <span>Reset</span>
+              <span>Réinitialiser</span>
             </button>
           )}
 
@@ -406,7 +418,7 @@ export default function InvoicesPage() {
             className="h-9 px-3.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
           >
             <FileSpreadsheet size={14} />
-            <span>Export Excel {selectedOrders.length > 0 ? `(${selectedOrders.length})` : '(All)'}</span>
+            <span>Exporter Excel {selectedOrders.length > 0 ? `(${selectedOrders.length})` : '(Tout)'}</span>
           </button>
 
           <button
@@ -414,7 +426,7 @@ export default function InvoicesPage() {
             className="h-9 px-3.5 bg-[#190D10] hover:bg-black text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
           >
             <FileCode size={14} />
-            <span>Export XML</span>
+            <span>Exporter XML</span>
           </button>
         </div>
       </div>
@@ -440,12 +452,12 @@ export default function InvoicesPage() {
             onClick={handleToggleSelectAll}
             className="text-xs sm:text-sm font-black text-slate-800 cursor-pointer select-none"
           >
-            Select All ({filteredInvoices.length} invoices)
+            Tout sélectionner ({filteredInvoices.length} factures)
           </span>
 
           {selectedOrders.length > 0 && (
             <span className="text-xs font-bold text-[#5E1724] bg-[#FAF6F0] border border-[#E6DDD0] px-2.5 py-0.5 rounded-full">
-              {selectedOrders.length} selected
+              {selectedOrders.length} sélectionnée{selectedOrders.length > 1 ? 's' : ''}
             </span>
           )}
         </div>
@@ -456,14 +468,14 @@ export default function InvoicesPage() {
               onClick={() => setSelectedOrders([])}
               className="text-xs font-bold text-slate-500 hover:text-slate-800 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
             >
-              Deselect
+              Désélectionner
             </button>
             <button
               onClick={handleExportCsv}
               className="h-8 sm:h-9 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
             >
               <FileSpreadsheet size={13} />
-              <span>Export Excel ({selectedOrders.length})</span>
+              <span>Exporter Excel ({selectedOrders.length})</span>
             </button>
           </div>
         )}
@@ -473,14 +485,14 @@ export default function InvoicesPage() {
         {loading ? (
           <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
             <RefreshCw size={24} className="mx-auto text-[#5E1724] animate-spin" />
-            <p className="text-xs sm:text-sm font-bold text-slate-600">Loading invoices...</p>
+            <p className="text-xs sm:text-sm font-bold text-slate-600">Chargement des factures...</p>
           </div>
         ) : filteredInvoices.length === 0 ? (
           <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-2">
             <FileText size={32} className="mx-auto text-slate-300" />
-            <h3 className="text-sm sm:text-base font-black text-slate-800">No invoices found</h3>
+            <h3 className="text-sm sm:text-base font-black text-slate-800">Aucune facture trouvée</h3>
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
-              {searchQuery ? 'No invoices match your search query.' : 'Store orders will appear here automatically.'}
+              {searchQuery ? 'Aucune facture ne correspond à votre recherche.' : 'Les commandes de la boutique apparaîtront ici automatiquement.'}
             </p>
           </div>
         ) : (
@@ -529,7 +541,7 @@ export default function InvoicesPage() {
                             : 'text-[#5E1724] bg-[#5E1724]/10 border-[#5E1724]/20'
                       }`}
                     >
-                      {inv.status}
+                      {ORDER_STATUS_LABELS[(inv.status || '').toLowerCase()] || inv.status}
                     </span>
                   </div>
 
@@ -542,7 +554,7 @@ export default function InvoicesPage() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-3.5 bg-slate-50/70 rounded-xl border border-slate-100 text-xs">
                   <div>
                     <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-0.5">
-                      Recipient
+                      Destinataire
                     </span>
                     <p className="font-bold text-slate-900">{inv.customer}</p>
                     <p className="text-slate-500 truncate">{inv.customerEmail}</p>
@@ -551,9 +563,9 @@ export default function InvoicesPage() {
 
                   <div>
                     <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-0.5">
-                      Billing Address
+                      Adresse de facturation
                     </span>
-                    <p className="text-slate-700 leading-relaxed truncate">{inv.address || 'Cellar Pickup (Liedekerke)'}</p>
+                    <p className="text-slate-700 leading-relaxed truncate">{inv.address || 'Retrait en cave (Liedekerke)'}</p>
                     <p className="text-slate-500">
                       {inv.addrCity || 'Liedekerke'}, {inv.addrCountry || 'BE'}
                     </p>
@@ -561,10 +573,10 @@ export default function InvoicesPage() {
 
                   <div>
                     <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-0.5">
-                      Payment &amp; Belgian VAT
+                      Paiement &amp; TVA belge
                     </span>
                     <p className="font-bold text-slate-800 uppercase">{inv.paymentMethod || 'SEPA'}</p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">BE 21% VAT PDF Document Ready</p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Document PDF TVA BE 21 % prêt</p>
                   </div>
                 </div>
 
@@ -576,7 +588,7 @@ export default function InvoicesPage() {
                     className="h-9 px-4 bg-[#5E1724] hover:bg-[#3D0E17] text-white rounded-xl text-xs font-black transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
                   >
                     <Download size={13} />
-                    <span>Download Legal PDF Invoice</span>
+                    <span>Télécharger la facture PDF légale</span>
                   </a>
                 </div>
               </div>

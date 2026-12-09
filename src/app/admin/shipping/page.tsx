@@ -42,11 +42,11 @@ const DEFAULT_CONFIG: ShippingPlatformConfig = {
 };
 
 const ADMIN_SHIPPING_ZONES: { id: ShippingZone; title: string; subtitle: string }[] = [
-  { id: 'core', title: 'Core Zone', subtitle: 'Belgium (free ≥ €250) + NL / LU / DE / FR' },
-  { id: 'west_north_central', title: 'West & Central EU', subtitle: 'AT · DK · IT · PL' },
-  { id: 'central', title: 'Central EU', subtitle: 'CZ · SK · HU · SI' },
-  { id: 'iberian_adriatic', title: 'Iberia & Adriatic', subtitle: 'ES · PT · HR' },
-  { id: 'southeast_baltic', title: 'South-East, Baltics & GR', subtitle: 'RO · BG · EE · LV · LT · GR' },
+  { id: 'core', title: 'Zone Centrale', subtitle: 'Belgique (gratuit ≥ 250 €) + NL / LU / DE / FR' },
+  { id: 'west_north_central', title: 'Europe de l’Ouest & Nord', subtitle: 'AT · DK · IT · PL' },
+  { id: 'central', title: 'Europe Centrale', subtitle: 'CZ · SK · HU · SI' },
+  { id: 'iberian_adriatic', title: 'Péninsule Ibérique & Adriatique', subtitle: 'ES · PT · HR' },
+  { id: 'southeast_baltic', title: 'Sud-Est, Pays baltes & GR', subtitle: 'RO · BG · EE · LV · LT · GR' },
 ];
 
 const QUICK_THRESHOLDS = [150, 200, 250, 300, 350];
@@ -85,10 +85,10 @@ export default function ShippingPage() {
     if (res.success) {
       if (res.config) setConfig(res.config);
       setConfigSaved(true);
-      toast.success('Shipping settings & top announcement bar saved!');
+      toast.success('Paramètres de livraison et barre d’annonce enregistrés !');
       setTimeout(() => setConfigSaved(false), 3000);
     } else {
-      toast.error('Error saving: ' + (res.message || 'Unknown error'));
+      toast.error('Erreur lors de l’enregistrement : ' + (res.message || 'Erreur inconnue'));
     }
   };
 
@@ -120,10 +120,10 @@ export default function ShippingPage() {
             <div className="w-12 h-12 bg-[#5E1724]/10 rounded-2xl flex items-center justify-center text-[#5E1724]">
               <Truck size={24} strokeWidth={2.3} />
             </div>
-            Free Shipping, DPD Rates &amp; Top Bar
+            Livraison gratuite, tarifs DPD &amp; barre d&apos;annonce
           </h1>
           <p className="text-slate-500 mt-2 text-sm max-w-2xl">
-            Control the free-shipping threshold, DPD parcel rates by country (parcels ≤ 20 kg), and the top burgundy announcement bar message.
+            Gérez le seuil de livraison gratuite, les tarifs DPD par pays (colis ≤ 20 kg) et le message de la barre d&apos;annonce bordeaux en haut du site.
           </p>
         </div>
 
@@ -141,10 +141,10 @@ export default function ShippingPage() {
           )}
           <span>
             {isSavingConfig
-              ? 'Saving...'
+              ? 'Enregistrement...'
               : configSaved
-              ? 'Saved!'
-              : 'Save Changes'}
+              ? 'Enregistré !'
+              : 'Enregistrer les modifications'}
           </span>
         </button>
       </div>
@@ -157,10 +157,10 @@ export default function ShippingPage() {
             <div>
               <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
                 <Euro size={18} className="text-[#5E1724]" />
-                Free Shipping Threshold
+                Seuil de livraison gratuite
               </h2>
               <p className="text-xs text-slate-500 mt-1">
-                Automatically applied in Cart (`/cart`) and Checkout (`/checkout`) for Belgium (`BE`) when the VAT-inclusive subtotal reaches the threshold (other countries on request).
+                Appliqué automatiquement dans le Panier (`/cart`) et au Paiement (`/checkout`) pour la Belgique (`BE`) lorsque le sous-total TTC atteint le seuil.
               </p>
             </div>
             <label className="inline-flex items-center gap-2 cursor-pointer select-none shrink-0">
@@ -172,13 +172,13 @@ export default function ShippingPage() {
                 }
                 className="w-5 h-5 accent-[#5E1724] rounded cursor-pointer"
               />
-              <span className="text-xs font-bold text-slate-800">Active</span>
+              <span className="text-xs font-bold text-slate-800">Actif</span>
             </label>
           </div>
 
           <div className="space-y-3">
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
-              Minimum Order Threshold (EUR incl. VAT)
+              Seuil minimum de commande (EUR TTC)
             </label>
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-sm">
@@ -225,14 +225,14 @@ export default function ShippingPage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-sm font-black text-slate-900">
-                  Standard DPD Rates — 22 EU Countries (EUR / parcel ≤ 20 kg)
+                  Tarifs DPD standard — 22 pays de l&apos;UE (EUR / colis ≤ 20 kg)
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Cellar pickup in Liedekerke is always €0. Ireland not served; orders &gt; 20 kg via contact quote.
+                  Le retrait en cave à Liedekerke est toujours à 0 €. Irlande non desservie ; commandes &gt; 20 kg sur devis.
                 </p>
               </div>
               <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#5E1724]/10 text-[#5E1724] shrink-0">
-                22 EU
+                22 UE
               </span>
             </div>
 
@@ -254,7 +254,7 @@ export default function ShippingPage() {
                       </div>
                       {zone.id === 'core' && config.free_shipping_enabled && (
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          Free ≥ €{config.free_shipping_threshold_eur}
+                          Gratuit ≥ {config.free_shipping_threshold_eur} €
                         </span>
                       )}
                     </div>
@@ -264,10 +264,10 @@ export default function ShippingPage() {
                         <div key={country.code} className="space-y-1">
                           <label className="flex items-center justify-between gap-1 text-xs font-bold text-slate-700">
                             <span className="truncate">
-                              {country.code} · {country.label.en}
+                              {country.code} · {country.label.fr}
                             </span>
                             <span className="text-[10px] font-mono font-medium text-slate-400 shrink-0">
-                              {country.minDays}–{country.maxDays}d
+                              {country.minDays}–{country.maxDays} j
                             </span>
                           </label>
                           <div className="relative">
@@ -307,17 +307,17 @@ export default function ShippingPage() {
             <div>
               <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
                 <Megaphone size={18} className="text-[#5E1724]" />
-                Top Announcement Bar
+                Barre d&apos;annonce supérieure
               </h2>
               <p className="text-xs text-slate-500 mt-1">
-                Persistent message shown at the top of the storefront (above navigation).
+                Message permanent affiché tout en haut de la boutique (au-dessus de la navigation).
               </p>
             </div>
           </div>
 
           <label className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 cursor-pointer select-none">
             <span className="text-xs sm:text-sm font-bold text-slate-800">
-              Automatically show free shipping message (€{config.free_shipping_threshold_eur})
+              Afficher automatiquement le message de livraison gratuite ({config.free_shipping_threshold_eur} €)
             </span>
             <input
               type="checkbox"
@@ -336,7 +336,7 @@ export default function ShippingPage() {
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                Live Storefront Preview
+                Aperçu en direct sur la boutique
               </span>
               <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg">
                 {(['fr', 'nl', 'en', 'de'] as const).map((l) => (
@@ -366,10 +366,10 @@ export default function ShippingPage() {
           <div className="pt-2 border-t border-slate-100 space-y-3">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                Optional Custom Override Text (overrides automatic message)
+                Texte personnalisé optionnel (remplace le message automatique)
               </p>
               <p className="text-[11px] text-slate-500 mt-0.5">
-                Leave blank to use the automatically translated text with the €{config.free_shipping_threshold_eur} threshold.
+                Laissez vide pour utiliser le texte traduit automatiquement avec le seuil de {config.free_shipping_threshold_eur} €.
               </p>
             </div>
 
@@ -412,12 +412,12 @@ export default function ShippingPage() {
             <Package size={18} />
           </div>
           <div>
-            <p className="text-sm font-black text-slate-900">Liedekerke Cellar Pickup (Free)</p>
-            <p className="text-xs text-slate-500">Always free on appointment at Liedekerke (Belgium), alongside insulated DPD Europe delivery (22 EU countries, ≤ 20 kg).</p>
+            <p className="text-sm font-black text-slate-900">Retrait en cave à Liedekerke (Gratuit)</p>
+            <p className="text-xs text-slate-500">Toujours gratuit sur rendez-vous à Liedekerke (Belgique), en parallèle de la livraison isotherme DPD Europe (22 pays de l&apos;UE, ≤ 20 kg).</p>
           </div>
         </div>
         <span className="text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 w-fit shrink-0">
-          22 Pays UE · DPD Europe
+          22 pays UE · DPD Europe
         </span>
       </div>
     </div>

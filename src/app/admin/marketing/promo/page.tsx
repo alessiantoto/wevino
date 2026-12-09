@@ -8,7 +8,7 @@ import Image from 'next/image';
 import ReactCrop, { type Crop, type PixelCrop, centerCrop, makeAspectCrop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
 import { format, addMonths, subMonths, startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, isSameMonth, isSameDay, setHours, setMinutes } from 'date-fns';
-import { enGB } from 'date-fns/locale';
+import { fr } from 'date-fns/locale';
 import toast from 'react-hot-toast';
 
 function centerAspectCrop(mediaWidth: number, mediaHeight: number, aspect: number) {
@@ -120,10 +120,10 @@ export default function PromoSettingsPage() {
     setSaving(true);
     try {
       await updateSiteSetting('active_promotion', settings);
-      toast.success('Promotion settings saved successfully!');
+      toast.success('Paramètres de promotion enregistrés avec succès !');
     } catch (e: any) {
       console.error(e);
-      toast.error('Save error: ' + e.message);
+      toast.error("Erreur lors de l'enregistrement : " + e.message);
     } finally {
       setSaving(false);
     }
@@ -182,10 +182,10 @@ export default function PromoSettingsPage() {
     try {
       await deletePromoImage(settings.image);
       setSettings({ ...settings, image: '' });
-      toast.success('Promotion image deleted.');
+      toast.success('Image promotionnelle supprimée.');
     } catch (e) {
       console.error("Could not delete image from storage", e);
-      toast.error('Error deleting image.');
+      toast.error("Erreur lors de la suppression de l'image.");
     }
   };
 
@@ -214,7 +214,7 @@ export default function PromoSettingsPage() {
       }
     } catch (error: any) {
       console.error('Error uploading image:', error);
-      toast.error('Error uploading image: ' + error.message);
+      toast.error("Erreur lors du téléversement de l'image : " + error.message);
     } finally {
       setUploadingImage(false);
     }
@@ -250,7 +250,7 @@ export default function PromoSettingsPage() {
           <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 w-full max-w-3xl max-h-[92vh] overflow-y-auto shadow-2xl flex flex-col">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg sm:text-xl font-black flex items-center gap-2">
-                <CropIcon size={20} className="text-secondary" /> Crop Image
+                <CropIcon size={20} className="text-secondary" /> Recadrer l&apos;image
               </h3>
               <button onClick={() => setImgSrc('')} className="p-1.5 sm:p-2 bg-slate-100 hover:bg-slate-200 rounded-full transition-colors">
                 <X size={18} />
@@ -260,9 +260,9 @@ export default function PromoSettingsPage() {
             <div className="flex gap-1.5 sm:gap-2 mb-4 overflow-x-auto pb-2 custom-scrollbar">
               <button onClick={() => handleAspectChange(4/5)} className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold ${aspect === 4/5 ? 'bg-secondary text-white' : 'bg-slate-100 text-slate-600'}`}>Portrait (4:5)</button>
               <button onClick={() => handleAspectChange(3/4)} className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold ${aspect === 3/4 ? 'bg-secondary text-white' : 'bg-slate-100 text-slate-600'}`}>Portrait (3:4)</button>
-              <button onClick={() => handleAspectChange(1)} className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold ${aspect === 1 ? 'bg-secondary text-white' : 'bg-slate-100 text-slate-600'}`}>Square (1:1)</button>
-              <button onClick={() => handleAspectChange(4/3)} className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold ${aspect === 4/3 ? 'bg-secondary text-white' : 'bg-slate-100 text-slate-600'}`}>Landscape (4:3)</button>
-              <button onClick={() => handleAspectChange(undefined)} className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold ${aspect === undefined ? 'bg-secondary text-white' : 'bg-slate-100 text-slate-600'}`}>Free</button>
+              <button onClick={() => handleAspectChange(1)} className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold ${aspect === 1 ? 'bg-secondary text-white' : 'bg-slate-100 text-slate-600'}`}>Carré (1:1)</button>
+              <button onClick={() => handleAspectChange(4/3)} className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold ${aspect === 4/3 ? 'bg-secondary text-white' : 'bg-slate-100 text-slate-600'}`}>Paysage (4:3)</button>
+              <button onClick={() => handleAspectChange(undefined)} className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold ${aspect === undefined ? 'bg-secondary text-white' : 'bg-slate-100 text-slate-600'}`}>Libre</button>
             </div>
 
             <div className="bg-black rounded-xl overflow-hidden flex items-center justify-center p-2 sm:p-4 min-h-[240px] sm:min-h-[300px]">
@@ -275,7 +275,7 @@ export default function PromoSettingsPage() {
               >
                 <img
                   ref={imgRef}
-                  alt="Crop me"
+                  alt="Recadrer l'image"
                   src={imgSrc}
                   onLoad={onImageLoad}
                   className="max-h-[50vh] object-contain"
@@ -285,7 +285,7 @@ export default function PromoSettingsPage() {
 
             <div className="flex flex-col sm:flex-row justify-end mt-4 sm:mt-6 gap-2 sm:gap-3">
               <button onClick={() => setImgSrc('')} className="order-2 sm:order-1 w-full sm:w-auto px-5 py-2.5 rounded-xl font-bold text-slate-500 hover:bg-slate-100 transition-colors text-sm">
-                Cancel
+                Annuler
               </button>
               <button 
                 onClick={handleCropUpload} 
@@ -293,7 +293,7 @@ export default function PromoSettingsPage() {
                 className="order-1 sm:order-2 w-full sm:w-auto flex items-center justify-center gap-2 bg-secondary text-white px-6 py-3 rounded-xl font-black hover:bg-[#3B4A1C] transition-all disabled:opacity-50 text-sm shadow-md shadow-[#4A5D23]/20"
               >
                 {uploadingImage ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload size={16} />}
-                {uploadingImage ? 'Uploading...' : 'Crop & Save'}
+                {uploadingImage ? 'Téléversement...' : 'Recadrer et enregistrer'}
               </button>
             </div>
           </div>
@@ -306,8 +306,8 @@ export default function PromoSettingsPage() {
             <Tag size={22} className="sm:w-6 sm:h-6" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Active Promotion</h1>
-            <p className="text-xs sm:text-sm text-slate-500 font-medium">Configure homepage promotional banner & offer</p>
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Promotion active</h1>
+            <p className="text-xs sm:text-sm text-slate-500 font-medium">Configurer la bannière promotionnelle et l&apos;offre de la page d&apos;accueil</p>
           </div>
         </div>
 
@@ -317,7 +317,7 @@ export default function PromoSettingsPage() {
           className="w-full sm:w-auto flex items-center justify-center gap-2 bg-secondary hover:bg-[#3B4A1C] active:scale-[0.98] text-white px-6 py-3.5 sm:py-3 rounded-xl sm:rounded-2xl font-black shadow-md shadow-[#4A5D23]/20 transition-all disabled:opacity-50 text-sm sm:text-base"
         >
           {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save size={18} />}
-          <span>{saving ? 'Saving...' : 'Save Changes'}</span>
+          <span>{saving ? 'Enregistrement...' : 'Enregistrer les modifications'}</span>
         </button>
       </div>
 
@@ -326,15 +326,15 @@ export default function PromoSettingsPage() {
           <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-100 shadow-sm">
             <h2 className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-wider mb-5 flex items-center gap-2">
               <Settings size={18} className="text-secondary" />
-              Status & Config
+              Statut &amp; Configuration
             </h2>
             
             <div className="space-y-5">
               <div>
                 <label className="flex items-center justify-between cursor-pointer group p-1">
                   <div>
-                    <span className="block text-sm font-bold text-slate-900">Enable Promotion</span>
-                    <span className="block text-xs text-slate-500">Show banner on homepage</span>
+                    <span className="block text-sm font-bold text-slate-900">Activer la promotion</span>
+                    <span className="block text-xs text-slate-500">Afficher la bannière sur la page d&apos;accueil</span>
                   </div>
                   <div className={`relative inline-flex h-7 w-14 items-center rounded-full transition-colors ${settings.isActive ? 'bg-emerald-500' : 'bg-slate-200'}`}>
                     <input type="checkbox" className="sr-only" checked={settings.isActive} onChange={(e) => setSettings({...settings, isActive: e.target.checked})} />
@@ -344,7 +344,7 @@ export default function PromoSettingsPage() {
               </div>
 
               <div className="relative">
-                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Expiration Date</label>
+                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Date d&apos;expiration</label>
                 <div 
                   className="flex items-center justify-between w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 sm:px-4 py-3 text-sm font-medium hover:border-[#4A5D23] transition-colors cursor-pointer"
                   onClick={() => setIsDatePickerOpen(!isDatePickerOpen)}
@@ -352,7 +352,7 @@ export default function PromoSettingsPage() {
                   <div className="flex items-center gap-2 min-w-0">
                     <Calendar size={18} className="text-slate-400 shrink-0" />
                     <span className={`truncate ${settings.endDate ? "text-slate-900 font-bold" : "text-slate-400"}`}>
-                      {settings.endDate ? format(selectedDate!, "dd MMMM yyyy, HH:mm", { locale: enGB }) : "Select date and time..."}
+                      {settings.endDate ? format(selectedDate!, "dd MMMM yyyy, HH:mm", { locale: fr }) : "Sélectionner la date et l'heure..."}
                     </span>
                   </div>
                 </div>
@@ -363,12 +363,12 @@ export default function PromoSettingsPage() {
                     <div className="absolute top-full mt-2 left-0 w-full sm:w-[320px] max-w-[calc(100vw-2.5rem)] bg-white border border-slate-200 rounded-2xl shadow-2xl z-50 p-4 animate-in slide-in-from-top-2 fade-in duration-200">
                       <div className="flex items-center justify-between mb-4">
                         <button onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} className="p-2 hover:bg-slate-100 rounded-full transition-colors"><ChevronLeft size={16} /></button>
-                        <span className="font-bold text-slate-900 capitalize text-sm">{format(currentMonth, dateFormat, { locale: enGB })}</span>
+                        <span className="font-bold text-slate-900 capitalize text-sm">{format(currentMonth, dateFormat, { locale: fr })}</span>
                         <button onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} className="p-2 hover:bg-slate-100 rounded-full transition-colors"><ChevronRight size={16} /></button>
                       </div>
 
                       <div className="grid grid-cols-7 gap-1 mb-2">
-                        {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(day => (
+                        {['Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa', 'Di'].map(day => (
                           <div key={day} className="text-center text-xs font-bold text-slate-400 py-1">{day}</div>
                         ))}
                       </div>
@@ -393,7 +393,7 @@ export default function PromoSettingsPage() {
 
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-600">
-                          <Clock size={16} className="text-slate-400" /> Time
+                          <Clock size={16} className="text-slate-400" /> Heure
                         </div>
                         <div className="flex items-center gap-2">
                           <input 
@@ -417,7 +417,7 @@ export default function PromoSettingsPage() {
               </div>
 
               <div className="relative">
-                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Linked Coupon</label>
+                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Coupon associé</label>
                 <div 
                   className="flex items-center justify-between w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 sm:px-4 py-3 text-sm font-medium hover:border-[#4A5D23] transition-colors cursor-pointer"
                   onClick={() => setIsCouponDropdownOpen(!isCouponDropdownOpen)}
@@ -425,7 +425,7 @@ export default function PromoSettingsPage() {
                   <div className="flex items-center gap-2 min-w-0">
                     <Ticket size={18} className="text-slate-400 shrink-0" />
                     <span className={`truncate ${settings.couponId ? "text-slate-900 font-bold" : "text-slate-400"}`}>
-                      {settings.couponId ? `${settings.couponId} (${coupons.find(c => c.code === settings.couponId)?.value}${coupons.find(c => c.code === settings.couponId)?.type === 'percentage' ? '%' : ' EUR'})` : "No coupon applied"}
+                      {settings.couponId ? `${settings.couponId} (${coupons.find(c => c.code === settings.couponId)?.value}${coupons.find(c => c.code === settings.couponId)?.type === 'percentage' ? '%' : ' EUR'})` : "Aucun coupon appliqué"}
                     </span>
                   </div>
                   <ChevronDown size={18} className={`text-slate-400 shrink-0 transition-transform ${isCouponDropdownOpen ? 'rotate-180' : ''}`} />
@@ -439,7 +439,7 @@ export default function PromoSettingsPage() {
                         className={`px-4 py-3 text-sm font-medium hover:bg-slate-50 cursor-pointer transition-colors ${!settings.couponId ? 'text-secondary bg-blue-50/50 font-bold' : 'text-slate-700'}`}
                         onClick={() => { setSettings({...settings, couponId: ""}); setIsCouponDropdownOpen(false); }}
                       >
-                        No coupon applied
+                        Aucun coupon appliqué
                       </div>
                       {coupons.map(c => (
                         <div 
@@ -463,7 +463,7 @@ export default function PromoSettingsPage() {
           <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-100 shadow-sm">
             <h2 className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-wider mb-5 flex items-center gap-2">
               <ImageIcon size={18} className="text-secondary" />
-              Promotion Image
+              Image promotionnelle
             </h2>
             
             <div className="space-y-3">
@@ -473,14 +473,14 @@ export default function PromoSettingsPage() {
                     <Image src={settings.image} alt="Promo" fill className="object-cover" />
                     <div className="hidden sm:flex absolute inset-0 bg-black/60 items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity gap-3">
                       <label className="cursor-pointer bg-white text-black px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-100 transition-colors shadow">
-                        Change Image
+                        Changer l&apos;image
                         <input type="file" accept="image/*" className="hidden" onChange={onSelectFile} />
                       </label>
                       <button 
                         onClick={handleDeleteImage}
                         className="bg-red-500 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-red-600 transition-colors flex items-center gap-2 shadow"
                       >
-                        <Trash2 size={14} /> Delete
+                        <Trash2 size={14} /> Supprimer
                       </button>
                     </div>
                   </div>
@@ -491,7 +491,7 @@ export default function PromoSettingsPage() {
                     <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-500 shadow-sm">
                       <Upload size={20} />
                     </div>
-                    <span className="text-xs font-bold text-slate-600">Click to upload</span>
+                    <span className="text-xs font-bold text-slate-600">Cliquer pour téléverser</span>
                     <span className="text-[11px] text-slate-400 text-center">PNG, JPG, WEBP</span>
                   </div>
                   <input type="file" accept="image/*" className="hidden" onChange={onSelectFile} />
@@ -505,12 +505,12 @@ export default function PromoSettingsPage() {
           <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-100 shadow-sm">
             <h2 className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-wider mb-5 flex items-center gap-2">
               <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[10px] font-black">FR</span>
-              French Copy
+              Texte français
             </h2>
             
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2 md:col-span-1">
-                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Badge (Top Label)</label>
+                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Badge (Étiquette supérieure)</label>
                 <input
                   type="text"
                   value={settings.fr.badge}
@@ -519,7 +519,7 @@ export default function PromoSettingsPage() {
                 />
               </div>
               <div className="col-span-2 md:col-span-1">
-                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Main Title</label>
+                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Titre principal</label>
                 <input
                   type="text"
                   value={settings.fr.title}
@@ -528,7 +528,7 @@ export default function PromoSettingsPage() {
                 />
               </div>
               <div className="col-span-2">
-                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Short Description</label>
+                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Description courte</label>
                 <textarea
                   value={settings.fr.description}
                   onChange={(e) => handleTextChange('fr', 'description', e.target.value)}
@@ -536,7 +536,7 @@ export default function PromoSettingsPage() {
                 />
               </div>
               <div className="col-span-2 md:col-span-1">
-                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Button Label</label>
+                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Libellé du bouton</label>
                 <input
                   type="text"
                   value={settings.fr.button}
@@ -550,12 +550,12 @@ export default function PromoSettingsPage() {
           <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-100 shadow-sm">
             <h2 className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-wider mb-5 flex items-center gap-2">
               <span className="w-6 h-6 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-[10px] font-black">EN</span>
-              English Copy
+              Texte anglais
             </h2>
             
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2 md:col-span-1">
-                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Badge (Top Label)</label>
+                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Badge (Étiquette supérieure)</label>
                 <input
                   type="text"
                   value={settings.en.badge}
@@ -564,7 +564,7 @@ export default function PromoSettingsPage() {
                 />
               </div>
               <div className="col-span-2 md:col-span-1">
-                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Main Title</label>
+                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Titre principal</label>
                 <input
                   type="text"
                   value={settings.en.title}
@@ -573,7 +573,7 @@ export default function PromoSettingsPage() {
                 />
               </div>
               <div className="col-span-2">
-                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Short Description</label>
+                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Description courte</label>
                 <textarea
                   value={settings.en.description}
                   onChange={(e) => handleTextChange('en', 'description', e.target.value)}
@@ -581,7 +581,7 @@ export default function PromoSettingsPage() {
                 />
               </div>
               <div className="col-span-2 md:col-span-1">
-                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Button Text</label>
+                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Texte du bouton</label>
                 <input
                   type="text"
                   value={settings.en.button}

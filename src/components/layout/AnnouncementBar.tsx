@@ -33,15 +33,15 @@ export function formatFreeShippingAnnouncement(
     : thresholdEur.toFixed(2).replace(".", ",");
 
   if (lang === "nl") {
-    return `Gratis vanaf €${formattedAmount} enkel in België · Andere landen op aanvraag`;
+    return `Gratis verzending in België vanaf €${formattedAmount}`;
   }
   if (lang === "en") {
-    return `Free from €${formattedAmount} in Belgium only · Other countries on request`;
+    return `Free delivery in Belgium from €${formattedAmount}`;
   }
   if (lang === "de") {
-    return `Gratis ab €${formattedAmount} nur in Belgien · Andere Länder auf Anfrage`;
+    return `Kostenlose Lieferung in Belgien ab ${formattedAmount} €`;
   }
-  return `Gratuit dès ${formattedAmount} € en Belgique uniquement · Autres pays sur demande`;
+  return `Livraison gratuite en Belgique dès ${formattedAmount} €`;
 }
 
 export function buildAnnouncementMessages(

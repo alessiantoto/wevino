@@ -81,7 +81,7 @@ function CustomSelect({
           >
             <div className="max-h-60 overflow-y-auto p-1">
               {options.length === 0 ? (
-                <div className="px-4 py-3 text-sm text-slate-500">No options available.</div>
+                <div className="px-4 py-3 text-sm text-slate-500">Aucune option disponible.</div>
               ) : (
                 options.map((opt) => (
                   <button
@@ -224,10 +224,10 @@ export default function AdminEmailsPage() {
       if (selectedId === 'abandoned_72h' && selectedAbandoned72hCoupon) {
         await updateSiteSetting('abandoned_72h_coupon', selectedAbandoned72hCoupon);
       }
-      toast.success('Email template saved!');
+      toast.success("Modèle d'e-mail enregistré !");
       fetchTemplates();
     } catch (err) {
-      toast.error('Failed to save template.');
+      toast.error("Échec de l'enregistrement du modèle.");
     } finally {
       setSaving(false);
     }
@@ -245,7 +245,7 @@ export default function AdminEmailsPage() {
     const trimmedEmail = (testRecipientEmail || '').trim().toLowerCase();
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!trimmedEmail || !emailRegex.test(trimmedEmail)) {
-      toast.error('Please enter a valid email address.');
+      toast.error('Veuillez saisir une adresse e-mail valide.');
       return;
     }
 
@@ -276,23 +276,23 @@ export default function AdminEmailsPage() {
       const res = await response.json();
 
       if (res.success) {
-        toast.success(`Test email sent to ${trimmedEmail}!`);
+        toast.success(`E-mail de test envoyé à ${trimmedEmail} !`);
         setTestResult({
           success: true,
-          message: res.message || `Test email successfully delivered to ${trimmedEmail}!`
+          message: res.message || `E-mail de test envoyé avec succès à ${trimmedEmail} !`
         });
       } else {
-        toast.error(res.error || 'Error sending test email');
+        toast.error(res.error || "Erreur lors de l'envoi de l'e-mail de test");
         setTestResult({
           success: false,
-          message: res.error || 'An error occurred while sending via Resend.'
+          message: res.error || "Une erreur est survenue lors de l'envoi via Resend."
         });
       }
     } catch (err: any) {
-      toast.error(err?.message || 'Server connection error');
+      toast.error(err?.message || 'Erreur de connexion au serveur');
       setTestResult({
         success: false,
-        message: err?.message || 'Server connection error.'
+        message: err?.message || 'Erreur de connexion au serveur.'
       });
     } finally {
       setIsSendingTest(false);
@@ -305,7 +305,7 @@ export default function AdminEmailsPage() {
   const testSubjectPreview =
     ((testTemplateId === selectedId ? editedTemplate[subjKey] : null) as string | undefined) ||
     (activeTestTemplate?.[subjKey] as string | undefined) ||
-    'WeVino Cellar Notification';
+    'Notification Cave WeVino';
 
   const formattedTestSubject = `[TEST] ${testSubjectPreview.replace('{{id}}', 'WV-000123')}`;
 
@@ -313,7 +313,7 @@ export default function AdminEmailsPage() {
     if (!iframeHtml) {
       return (
         <div className="flex items-center justify-center h-full text-slate-400 font-bold animate-pulse">
-          Loading preview...
+          Chargement de l&apos;aperçu...
         </div>
       );
     }
@@ -323,14 +323,14 @@ export default function AdminEmailsPage() {
           srcDoc={iframeHtml}
           className="w-full h-[800px] border-0"
           sandbox=""
-          title="Email Template Preview"
+          title="Aperçu du modèle d'e-mail"
         />
       </div>
     );
   };
 
   if (loading) {
-    return <div className="p-8 text-slate-500 animate-pulse">Loading email templates...</div>;
+    return <div className="p-8 text-slate-500 animate-pulse">Chargement des modèles d&apos;e-mails...</div>;
   }
 
   return (
@@ -338,9 +338,9 @@ export default function AdminEmailsPage() {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight">Automated Emails</h1>
+          <h1 className="text-3xl font-black text-slate-900 tracking-tight">E-mails automatisés</h1>
           <p className="text-slate-500 mt-1 font-medium">
-            Manage 4-language templates (FR · NL · EN · DE) and test transactional deliveries for WeVino.
+            Gérez les modèles en 4 langues (FR · NL · EN · DE) et testez les envois transactionnels pour WeVino.
           </p>
         </div>
         <button
@@ -349,7 +349,7 @@ export default function AdminEmailsPage() {
           className="self-start sm:self-auto flex items-center gap-2.5 bg-[#5E1724] hover:bg-[#3D0E17] text-white px-5 py-3 rounded-2xl font-bold transition-all shadow-lg shadow-[#5E1724]/25 active:scale-95 text-sm cursor-pointer"
         >
           <Send size={16} />
-          <span>Send Test Email</span>
+          <span>Envoyer un e-mail de test</span>
         </button>
       </div>
 
@@ -358,7 +358,7 @@ export default function AdminEmailsPage() {
         <div className="lg:col-span-1 space-y-2">
           <div className="flex items-center justify-between px-2 pb-2">
             <span className="text-xs font-black uppercase tracking-wider text-slate-400">
-              Available Templates ({templates.length})
+              Modèles disponibles ({templates.length})
             </span>
           </div>
 
@@ -366,16 +366,16 @@ export default function AdminEmailsPage() {
             const isSelected = selectedId === tmpl.id;
             const getTemplateStatusInfo = (id: string) => {
               switch(id) {
-                case 'abandoned_1h': return { text: 'Disabled (1h trigger paused)', active: false };
-                case 'abandoned_24h': return { text: 'Automated (24h abandoned carts)', active: true };
-                case 'abandoned_72h': return { text: 'Automated (72h abandoned carts)', active: true };
-                case 'review-request': return { text: 'Automated (7 days after order)', active: true };
-                case 'awb-tracking': return { text: 'Automated (On carrier handoff)', active: true };
-                case 'order-confirmation': return { text: 'Automated (On order placement)', active: true };
-                case 'welcome-discount': return { text: 'Automated (On newsletter signup)', active: true };
-                case 'review-discount': return { text: 'Automated (On review publish)', active: true };
-                case 'return-confirmation': return { text: 'Automated (On return request)', active: true };
-                default: return { text: 'Active template', active: true };
+                case 'abandoned_1h': return { text: 'Désactivé (déclencheur 1h en pause)', active: false };
+                case 'abandoned_24h': return { text: 'Automatisé (paniers abandonnés 24h)', active: true };
+                case 'abandoned_72h': return { text: 'Automatisé (paniers abandonnés 72h)', active: true };
+                case 'review-request': return { text: 'Automatisé (7 jours après commande)', active: true };
+                case 'awb-tracking': return { text: 'Automatisé (à la remise transporteur)', active: true };
+                case 'order-confirmation': return { text: 'Automatisé (à la validation de commande)', active: true };
+                case 'welcome-discount': return { text: 'Automatisé (à l\'inscription newsletter)', active: true };
+                case 'review-discount': return { text: 'Automatisé (à la publication d\'un avis)', active: true };
+                case 'return-confirmation': return { text: 'Automatisé (demande de retour)', active: true };
+                default: return { text: 'Modèle actif', active: true };
               }
             };
             const info = getTemplateStatusInfo(tmpl.id);
@@ -416,7 +416,7 @@ export default function AdminEmailsPage() {
                       e.stopPropagation();
                       openTestModal(tmpl.id);
                     }}
-                    title={`Send test email for ${tmpl.name}`}
+                    title={`Envoyer un e-mail de test pour ${tmpl.name}`}
                     className={`p-1.5 rounded-xl transition-all flex items-center gap-1 shrink-0 ${
                       isSelected
                         ? 'bg-white/20 hover:bg-white/30 text-white'
@@ -468,7 +468,7 @@ export default function AdminEmailsPage() {
                           : 'text-slate-500 hover:text-slate-700'
                       }`}
                     >
-                      <Code size={16} /> Edit
+                      <Code size={16} /> Éditer
                     </button>
                     <button
                       type="button"
@@ -479,7 +479,7 @@ export default function AdminEmailsPage() {
                           : 'text-slate-500 hover:text-slate-700'
                       }`}
                     >
-                      <Eye size={16} /> Preview
+                      <Eye size={16} /> Aperçu
                     </button>
                   </div>
 
@@ -487,10 +487,10 @@ export default function AdminEmailsPage() {
                     type="button"
                     onClick={() => openTestModal(selectedId || undefined)}
                     className="flex items-center gap-2 bg-[#5E1724]/10 hover:bg-[#5E1724]/20 text-[#5E1724] border border-[#5E1724]/25 px-4 py-2.5 rounded-xl font-bold transition-all shadow-sm active:scale-95 text-sm"
-                    title="Send a test email using this template"
+                    title="Envoyer un e-mail de test avec ce modèle"
                   >
                     <Send size={15} />
-                    <span>Send Test</span>
+                    <span>Envoyer un test</span>
                   </button>
 
                   <button
@@ -500,7 +500,7 @@ export default function AdminEmailsPage() {
                     className="flex items-center gap-2 bg-[#5E1724] hover:bg-[#3D0E17] text-white px-6 py-2.5 rounded-xl font-bold transition-all disabled:opacity-50 text-sm shadow-sm"
                   >
                     {saving ? <RefreshCw size={17} className="animate-spin" /> : <Save size={17} />}
-                    Save
+                    Enregistrer
                   </button>
                 </div>
               </div>
@@ -510,7 +510,7 @@ export default function AdminEmailsPage() {
                 <div className="space-y-6 flex-1">
                   <div>
                     <label className="block text-sm font-bold text-slate-700 mb-2">
-                      Email Subject ({lang.toUpperCase()})
+                      Objet de l&apos;e-mail ({lang.toUpperCase()})
                     </label>
                     <input
                       type="text"
@@ -521,7 +521,7 @@ export default function AdminEmailsPage() {
                   </div>
                   <div>
                     <label className="block text-sm font-bold text-slate-700 mb-2">
-                      Main Heading ({lang.toUpperCase()})
+                      Titre principal ({lang.toUpperCase()})
                     </label>
                     <input
                       type="text"
@@ -532,7 +532,7 @@ export default function AdminEmailsPage() {
                   </div>
                   <div>
                     <label className="block text-sm font-bold text-slate-700 mb-2">
-                      Main Message Body ({lang.toUpperCase()})
+                      Corps du message ({lang.toUpperCase()})
                     </label>
                     <textarea
                       rows={6}
@@ -543,7 +543,7 @@ export default function AdminEmailsPage() {
                   </div>
                   <div>
                     <label className="block text-sm font-bold text-slate-700 mb-2">
-                      Button Label (CTA - {lang.toUpperCase()})
+                      Libellé du bouton (CTA - {lang.toUpperCase()})
                     </label>
                     <input
                       type="text"
@@ -556,7 +556,7 @@ export default function AdminEmailsPage() {
                   {selectedId === 'welcome-discount' && (
                     <div className="pt-6 border-t border-slate-100">
                       <label className="block text-sm font-bold text-slate-700 mb-2">
-                        Assigned Welcome Coupon
+                        Coupon de bienvenue attribué
                       </label>
                       <CustomSelect
                         value={selectedWelcomeCoupon}
@@ -565,10 +565,10 @@ export default function AdminEmailsPage() {
                           value: c.code,
                           label: `${c.code} (${c.type === 'percentage' ? `${c.value}%` : `${c.value} EUR`})`
                         }))}
-                        placeholder="Select an existing coupon..."
+                        placeholder="Sélectionner un coupon existant..."
                       />
                       <p className="text-xs text-slate-500 mt-2">
-                        This coupon will be sent to new newsletter subscribers.
+                        Ce coupon sera envoyé aux nouveaux abonnés à la newsletter.
                       </p>
                     </div>
                   )}
@@ -576,7 +576,7 @@ export default function AdminEmailsPage() {
                   {selectedId === 'abandoned_72h' && (
                     <div className="pt-6 border-t border-slate-100">
                       <label className="block text-sm font-bold text-slate-700 mb-2">
-                        Assigned Abandoned Cart Coupon (72h)
+                        Coupon panier abandonné attribué (72h)
                       </label>
                       <CustomSelect
                         value={selectedAbandoned72hCoupon}
@@ -585,10 +585,10 @@ export default function AdminEmailsPage() {
                           value: c.code,
                           label: `${c.code} (${c.type === 'percentage' ? `${c.value}%` : `${c.value} EUR`})`
                         }))}
-                        placeholder="Select an existing coupon..."
+                        placeholder="Sélectionner un coupon existant..."
                       />
                       <p className="text-xs text-slate-500 mt-2">
-                        Use {'{{coupon}}'} and {'{{value}}'} in the body text to dynamically insert this coupon.
+                        Utilisez {'{{coupon}}'} et {'{{value}}'} dans le corps du texte pour insérer dynamiquement ce coupon.
                       </p>
                     </div>
                   )}
@@ -596,7 +596,7 @@ export default function AdminEmailsPage() {
               ) : (
                 <div className="flex-1 bg-slate-50 rounded-2xl p-4 overflow-hidden relative">
                   <div className="absolute top-2 right-4 text-xs font-bold text-slate-400 bg-white px-2 py-1 rounded shadow-sm border border-slate-100">
-                    Live Preview ({lang.toUpperCase()})
+                    Aperçu en direct ({lang.toUpperCase()})
                   </div>
                   {renderPreview()}
                 </div>
@@ -633,7 +633,7 @@ export default function AdminEmailsPage() {
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="text-lg font-black text-slate-900 tracking-tight">
-                        Live Email Test
+                        Test d&apos;e-mail en direct
                       </h3>
                       <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -641,7 +641,7 @@ export default function AdminEmailsPage() {
                       </span>
                     </div>
                     <p className="text-xs text-slate-500 font-medium mt-0.5">
-                      Send a live sample email directly to your inbox.
+                      Envoyez un exemple d&apos;e-mail directement dans votre boîte de réception.
                     </p>
                   </div>
                 </div>
@@ -662,7 +662,7 @@ export default function AdminEmailsPage() {
                     <div className="sm:col-span-6">
                       <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600 mb-1.5">
                         <Layers size={14} className="text-[#5E1724]" />
-                        <span>Email Template</span>
+                        <span>Modèle d&apos;e-mail</span>
                       </label>
                       <CustomSelect
                         value={testTemplateId}
@@ -671,7 +671,7 @@ export default function AdminEmailsPage() {
                           setTestResult(null);
                         }}
                         options={templates.map((t) => ({ value: t.id, label: t.name }))}
-                        placeholder="Select template..."
+                        placeholder="Sélectionner un modèle..."
                         className="h-[44px]"
                       />
                     </div>
@@ -679,7 +679,7 @@ export default function AdminEmailsPage() {
                     <div className="sm:col-span-6">
                       <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600 mb-1.5">
                         <Globe size={14} className="text-[#5E1724]" />
-                        <span>Language</span>
+                        <span>Langue</span>
                       </label>
                       <div className="grid grid-cols-4 gap-1 bg-white border border-slate-200 rounded-xl p-1 h-[44px] items-center">
                         {LANG_OPTIONS.map((opt) => (
@@ -705,9 +705,9 @@ export default function AdminEmailsPage() {
                   <div className="flex items-center justify-between">
                     <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
                       <AtSign size={14} className="text-[#5E1724]" />
-                      <span>Recipient Email</span>
+                      <span>E-mail du destinataire</span>
                     </label>
-                    <span className="text-[11px] text-slate-400">Quick fill</span>
+                    <span className="text-[11px] text-slate-400">Remplissage rapide</span>
                   </div>
 
                   <div className="relative">
@@ -718,7 +718,7 @@ export default function AdminEmailsPage() {
                         setTestRecipientEmail(e.target.value);
                         setTestResult(null);
                       }}
-                      placeholder="name@wevino.be"
+                      placeholder="nom@wevino.be"
                       className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#5E1724]/30 font-semibold text-sm text-slate-900 shadow-sm"
                     />
                   </div>
@@ -753,17 +753,17 @@ export default function AdminEmailsPage() {
                       <div className="w-5 h-5 rounded-full bg-[#5E1724]/10 text-[#5E1724] font-black text-[9px] flex items-center justify-center">
                         WV
                       </div>
-                      <span className="text-slate-500 font-medium">From:</span>
+                      <span className="text-slate-500 font-medium">De :</span>
                       <span className="font-bold text-slate-800">{adminFromEmail}</span>
                     </div>
                     <div className="text-slate-400 text-[11px] font-medium truncate max-w-[170px]">
-                      To: <span className="font-bold text-slate-600">{testRecipientEmail || '...'}</span>
+                      À : <span className="font-bold text-slate-600">{testRecipientEmail || '...'}</span>
                     </div>
                   </div>
 
                   <div>
                     <span className="text-[11px] uppercase tracking-wider font-bold text-slate-400 block mb-0.5">
-                      Email Subject
+                      Objet de l&apos;e-mail
                     </span>
                     <p className="text-sm font-black text-slate-900 line-clamp-2">
                       {formattedTestSubject}
@@ -773,7 +773,7 @@ export default function AdminEmailsPage() {
                   <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 font-medium">
                     <span className="flex items-center gap-1 text-slate-500">
                       <Check size={12} className="text-[#5E1724]" />
-                      Mock sample: WeVino catalog, tracking & coupons
+                      Données fictives : catalogue WeVino, suivi &amp; coupons
                     </span>
                     <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
                       WeVino
@@ -800,7 +800,7 @@ export default function AdminEmailsPage() {
                       <div className="font-bold">{testResult.message}</div>
                       {testResult.success && (
                         <div className="text-[11px] text-emerald-700/80 font-normal mt-0.5">
-                          Check your Inbox or Spam/Promotions folder.
+                          Vérifiez votre boîte de réception ou votre dossier Spam / Promotions.
                         </div>
                       )}
                     </div>
@@ -815,7 +815,7 @@ export default function AdminEmailsPage() {
                   onClick={() => setIsTestModalOpen(false)}
                   className="px-4 py-2.5 rounded-xl font-bold text-sm text-slate-600 hover:text-slate-800 hover:bg-slate-200/60 transition-colors disabled:opacity-50"
                 >
-                  Close
+                  Fermer
                 </button>
 
                 <button
@@ -827,12 +827,12 @@ export default function AdminEmailsPage() {
                   {isSendingTest ? (
                     <>
                       <RefreshCw size={16} className="animate-spin" />
-                      <span>Sending via Resend...</span>
+                      <span>Envoi via Resend...</span>
                     </>
                   ) : (
                     <>
                       <Send size={16} />
-                      <span>Send Test Email</span>
+                      <span>Envoyer l&apos;e-mail de test</span>
                     </>
                   )}
                 </button>

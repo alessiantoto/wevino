@@ -82,7 +82,7 @@ export default function AdminBlogPage() {
       setProducts(normalizedProducts);
     } catch (err) {
       console.error(err);
-      toast.error("Error loading blog articles.");
+      toast.error("Erreur lors du chargement des articles du blog.");
     } finally {
       setLoading(false);
     }
@@ -97,11 +97,11 @@ export default function AdminBlogPage() {
       title: '',
       slug: '',
       excerpt: '',
-      content: '<h2>Introduction</h2>\n<p>Write the opening paragraph here...</p>\n\n<div class="callout">\n  <b>Sommelier Note:</b>\n  <p>Add a tasting or food pairing detail here.</p>\n</div>\n\n<h2>Key Notes</h2>\n<ul>\n  <li>Appellation & terroir character</li>\n  <li>Serving temperature & food pairings</li>\n</ul>\n\n[[shop]]',
-      category: 'Terroir & Cellar',
+      content: '<h2>Introduction</h2>\n<p>Rédigez le paragraphe d’ouverture ici...</p>\n\n<div class="callout">\n  <b>Note du Sommelier :</b>\n  <p>Ajoutez ici un conseil de dégustation ou d’accord mets et vins.</p>\n</div>\n\n<h2>Points clés</h2>\n<ul>\n  <li>Appellation &amp; caractère du terroir</li>\n  <li>Température de service &amp; accords gastronomiques</li>\n</ul>\n\n[[shop]]',
+      category: 'Terroir & Cave',
       author: 'Jurgen De Weghe',
       readTime: '4 min',
-      date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
+      date: new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }),
       rawDate: new Date().toISOString().split('T')[0],
       image: '/images/wine/hero-cellar.jpg',
     });
@@ -143,22 +143,22 @@ export default function AdminBlogPage() {
 
   const handleAutoSlug = () => {
     if (!editingArticle?.title) {
-      toast.error("Scrie mai intai titlul articolului.");
+      toast.error("Veuillez d'abord saisir le titre de l'article.");
       return;
     }
     const cleanSlug = slugify(editingArticle.title);
     setEditingArticle(prev => prev ? ({ ...prev, slug: cleanSlug }) : null);
-    toast.success("Slug generat curat pentru SEO!");
+    toast.success("Slug SEO généré avec succès !");
   };
 
   const handleAutoExcerpt = () => {
     if (!editingArticle?.content) {
-      toast.error("Scrie mai intai continutul articolului.");
+      toast.error("Veuillez d'abord rédiger le contenu de l'article.");
       return;
     }
     const cleanExcerpt = extractExcerpt(editingArticle.content, 180);
     setEditingArticle(prev => prev ? ({ ...prev, excerpt: cleanExcerpt }) : null);
-    toast.success("Rezumat extras automat!");
+    toast.success("Résumé extrait automatiquement !");
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -172,12 +172,12 @@ export default function AdminBlogPage() {
       const res = await uploadBlogImageServer(formData);
       if (res.success && res.url) {
         setEditingArticle(prev => ({ ...prev, image: res.url }));
-        toast.success("Imagine incarcata cu succes!");
+        toast.success("Image téléversée avec succès !");
       } else {
-        toast.error("Eroare la incarcare: " + (res.error || 'Necunoscuta'));
+        toast.error("Erreur lors du téléversement : " + (res.error || 'Inconnue'));
       }
     } catch (err: any) {
-      toast.error(err.message || "Eroare la incarcare imagine.");
+      toast.error(err.message || "Erreur lors du téléversement de l'image.");
     } finally {
       setIsUploadingImage(false);
     }
@@ -186,7 +186,7 @@ export default function AdminBlogPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingArticle?.title?.trim()) {
-      toast.error("Te rugam sa introduci titlul articolului.");
+      toast.error("Veuillez saisir le titre de l'article.");
       return;
     }
 
@@ -198,38 +198,38 @@ export default function AdminBlogPage() {
         excerpt: editingArticle.excerpt?.trim() || extractExcerpt(editingArticle.content || '', 180),
         readTime: calcReadTime(editingArticle.content || ''),
         rawDate: editingArticle.rawDate || new Date().toISOString().split('T')[0],
-        date: editingArticle.date || new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
+        date: editingArticle.date || new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }),
       };
 
       const res = await saveBlogArticleServer(payload as any);
       if (res.success) {
-        toast.success("Article saved successfully!");
+        toast.success("Article enregistré avec succès !");
         setIsModalOpen(false);
         setEditingArticle(null);
         fetchData();
       } else {
-        toast.error("Eroare la salvare: " + (res.error || 'Necunoscuta'));
+        toast.error("Erreur lors de l'enregistrement : " + (res.error || 'Inconnue'));
       }
     } catch (err: any) {
-      toast.error(err.message || "Eroare la salvare.");
+      toast.error(err.message || "Erreur lors de l'enregistrement.");
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleDelete = async (id: string, title: string) => {
-    if (!window.confirm(`Sigur doresti sa stergi articolul "${title}"?`)) return;
+    if (!window.confirm(`Êtes-vous sûr de vouloir supprimer l'article « ${title} » ?`)) return;
 
     try {
       const res = await deleteBlogArticleServer(id);
       if (res.success) {
-        toast.success("Articol sters!");
+        toast.success("Article supprimé !");
         fetchData();
       } else {
-        toast.error("Eroare la stergere: " + res.error);
+        toast.error("Erreur lors de la suppression : " + res.error);
       }
     } catch (err: any) {
-      toast.error(err.message || "Eroare la stergere.");
+      toast.error(err.message || "Erreur lors de la suppression.");
     }
   };
 
@@ -253,9 +253,9 @@ export default function AdminBlogPage() {
               <Newspaper size={20} />
             </div>
             <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Articole Blog & Ghiduri Gastronomice</h1>
+              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Articles de Blog &amp; Guides Gastronomiques</h1>
               <p className="text-xs sm:text-sm text-slate-500 font-medium">
-                Gestioneaza cele {articles.length} articole cu SEO automat, tabele responsive si carduri interactive de produs.
+                Gérez les {articles.length} articles avec SEO automatique, tableaux responsives et cartes produit interactives.
               </p>
             </div>
           </div>
@@ -266,7 +266,7 @@ export default function AdminBlogPage() {
           className="h-11 px-5 bg-[#5E1724] hover:bg-[#2d3c0f] text-white rounded-2xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 shadow-xs transition-all active:scale-95 cursor-pointer self-start sm:self-auto"
         >
           <Plus size={16} />
-          <span>Adauga Articol Nou</span>
+          <span>Nouvel article</span>
         </button>
       </div>
 
@@ -276,7 +276,7 @@ export default function AdminBlogPage() {
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
           <input
             type="text"
-            placeholder="Cauta in articole dupa titlu, continut sau categorie..."
+            placeholder="Rechercher dans les articles par titre, contenu ou catégorie..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-10 pr-4 text-xs sm:text-sm focus:outline-none focus:border-[#5E1724] focus:bg-white text-slate-800"
@@ -292,8 +292,8 @@ export default function AdminBlogPage() {
       ) : filteredArticles.length === 0 ? (
         <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center">
           <Newspaper className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-          <h3 className="text-base font-bold text-slate-700">Nu a fost gasit niciun articol</h3>
-          <p className="text-xs text-slate-400 mt-1">Apasa pe butonul de adaugare pentru a crea primul articol.</p>
+          <h3 className="text-base font-bold text-slate-700">Aucun article trouvé</h3>
+          <p className="text-xs text-slate-400 mt-1">Cliquez sur le bouton d&apos;ajout pour créer votre premier article.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -311,7 +311,7 @@ export default function AdminBlogPage() {
                   className="object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-wider">
-                  {art.category || 'General'}
+                  {art.category || 'Général'}
                 </div>
                 <div className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-md text-slate-800 text-[10px] font-bold">
                   {art.readTime || '4 min'}
@@ -342,7 +342,7 @@ export default function AdminBlogPage() {
                     rel="noopener noreferrer"
                     className="text-xs font-bold text-slate-600 hover:text-[#5E1724] flex items-center gap-1 transition-colors"
                   >
-                    <span>View Live</span>
+                    <span>Voir en ligne</span>
                     <ExternalLink size={12} />
                   </a>
 
@@ -350,14 +350,14 @@ export default function AdminBlogPage() {
                     <button
                       onClick={() => handleOpenEdit(art)}
                       className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
-                      title="Edit article"
+                      title="Modifier l'article"
                     >
                       <Edit3 size={14} />
                     </button>
                     <button
                       onClick={() => handleDelete(art.id, art.title)}
                       className="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 transition-colors cursor-pointer"
-                      title="Delete article"
+                      title="Supprimer l'article"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -369,7 +369,7 @@ export default function AdminBlogPage() {
         </div>
       )}
 
-      {/* MODAL PENTRU SCRIERE & FORMATARE ARTICOLE (PC & MOBIL) */}
+      {/* MODAL DE RÉDACTION & MISE EN FORME */}
       {isModalOpen && editingArticle && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-slate-900/60 backdrop-blur-sm animate-fade-in overflow-y-auto">
           <div className="bg-white rounded-2xl sm:rounded-3xl max-w-5xl w-full shadow-2xl border border-slate-200 my-auto max-h-[95vh] flex flex-col overflow-hidden">
@@ -382,15 +382,15 @@ export default function AdminBlogPage() {
                 </div>
                 <div>
                   <h3 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
-                    {editingArticle.id ? 'Editeaza Articol' : 'Scrie Articol Nou'}
+                    {editingArticle.id ? 'Modifier l’article' : 'Rédiger un nouvel article'}
                   </h3>
                   <p className="text-[11px] text-slate-500 font-medium hidden sm:block">
-                    Formatare avansata, inserare produse, previzualizare fidela.
+                    Mise en forme avancée, insertion de produits, aperçu fidèle.
                   </p>
                 </div>
               </div>
 
-              {/* Tabs: Editeaza vs Previzualizare */}
+              {/* Tabs: Modifier vs Aperçu */}
               <div className="flex items-center gap-2">
                 <div className="inline-flex p-1 bg-slate-100 rounded-xl">
                   <button
@@ -403,7 +403,7 @@ export default function AdminBlogPage() {
                     }`}
                   >
                     <Edit3 size={13} />
-                    <span>Editeaza</span>
+                    <span>Modifier</span>
                   </button>
                   <button
                     type="button"
@@ -415,7 +415,7 @@ export default function AdminBlogPage() {
                     }`}
                   >
                     <Eye size={13} />
-                    <span>Previzualizare Live</span>
+                    <span>Aperçu en direct</span>
                   </button>
                 </div>
 
@@ -433,31 +433,31 @@ export default function AdminBlogPage() {
             <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-6">
 
               {activeTab === 'preview' ? (
-                /* LIVE PREVIEW TAB (FOLOSESTE EXACT ArticleBody DIN FRONT-END) */
+                /* LIVE PREVIEW TAB */
                 <div className="max-w-3xl mx-auto py-4">
                   <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-3">
                     <span className="px-2.5 py-0.5 rounded-full bg-[#5E1724]/10 text-[#5E1724] font-bold text-[11px] uppercase tracking-wider">
-                      {editingArticle.category || 'Ghid Gastronomic'}
+                      {editingArticle.category || 'Guide Gastronomique'}
                     </span>
                     <span>·</span>
-                    <span>{editingArticle.date || 'Astazi'}</span>
+                    <span>{editingArticle.date || 'Aujourd’hui'}</span>
                     <span>·</span>
                     <span>{editingArticle.readTime || calcReadTime(editingArticle.content || '')}</span>
                   </div>
 
                   <h1 className="text-2xl sm:text-4xl font-black text-zinc-900 tracking-tight leading-[1.2] mb-4">
-                    {editingArticle.title || 'Titlu Articol...'}
+                    {editingArticle.title || 'Titre de l’article...'}
                   </h1>
 
                   <p className="text-base sm:text-lg text-zinc-600 leading-relaxed font-normal mb-6 pb-6 border-b border-slate-200">
-                    {editingArticle.excerpt || 'Rezumat introductiv al articolului...'}
+                    {editingArticle.excerpt || 'Résumé introductif de l’article...'}
                   </p>
 
                   {editingArticle.image && (
                     <div className="relative w-full aspect-[16/9] rounded-2xl overflow-hidden mb-8 border border-slate-200 bg-slate-100 shadow-sm">
                       <Image
                         src={editingArticle.image}
-                        alt="Preview"
+                        alt="Aperçu"
                         fill
                         className="object-cover"
                       />
@@ -465,7 +465,7 @@ export default function AdminBlogPage() {
                   )}
 
                   <ArticleBody 
-                    content={editingArticle.content || '<p>Continutul articolului va fi afisat aici...</p>'}
+                    content={editingArticle.content || '<p>Le contenu de l’article s’affichera ici...</p>'}
                     products={products}
                     relatedGuides={articles.map(a => ({
                       slug: a.slug,
@@ -481,10 +481,10 @@ export default function AdminBlogPage() {
                 /* EDIT TAB */
                 <form onSubmit={handleSave} className="space-y-5">
                   
-                  {/* Titlu */}
+                  {/* Titre */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                      Titlu Articol *
+                      Titre de l&apos;article *
                     </label>
                     <input
                       type="text"
@@ -495,17 +495,17 @@ export default function AdminBlogPage() {
                         slug: prev?.slug ? prev.slug : slugify(e.target.value)
                       }))}
                       required
-                      placeholder="Ex: Bordeaux 2018 vs 2019 : Comment choisir votre Grand Cru"
+                      placeholder="Ex : Bordeaux 2018 vs 2019 : Comment choisir votre Grand Cru"
                       className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:bg-white focus:outline-none focus:border-[#5E1724]"
                     />
                   </div>
 
-                  {/* Slug & Categorie */}
+                  {/* Slug & Catégorie */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
                         <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                          URL Slug (Adresa web)
+                          Slug URL (Adresse web)
                         </label>
                         <button
                           type="button"
@@ -513,7 +513,7 @@ export default function AdminBlogPage() {
                           className="text-[11px] font-bold text-[#5E1724] hover:underline flex items-center gap-1 cursor-pointer"
                         >
                           <Wand2 size={11} />
-                          <span>Genereaza din titlu</span>
+                          <span>Générer depuis le titre</span>
                         </button>
                       </div>
                       <input
@@ -526,24 +526,24 @@ export default function AdminBlogPage() {
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                        Categorie
+                        Catégorie
                       </label>
                       <input
                         type="text"
                         value={editingArticle.category || ''}
                         onChange={(e) => setEditingArticle(prev => ({ ...prev, category: e.target.value }))}
-                        placeholder="Ex: Ghid de Calitate, HoReCa, Gatit, Mostenire & Traditie"
+                        placeholder="Ex : Guide de dégustation, HoReCa, Accords mets-vins, Terroir & Cave"
                         className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:border-[#5E1724]"
                       />
                     </div>
                   </div>
 
-                  {/* Imagine Coperta */}
+                  {/* Image de couverture */}
                   <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <label className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
                         <ImageIcon size={14} className="text-[#5E1724]" /> 
-                        <span>Fotografie Articol</span>
+                        <span>Photo de couverture</span>
                       </label>
 
                       <div className="flex items-center gap-2">
@@ -553,12 +553,12 @@ export default function AdminBlogPage() {
                           className="px-3 py-1.5 rounded-xl bg-[#5E1724] hover:bg-[#2d3c0f] text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
                         >
                           <Sparkles size={13} />
-                          <span>Poze Autentice din Recenzii ({CUSTOMER_PHOTOS.length})</span>
+                          <span>Photos authentiques des avis ({CUSTOMER_PHOTOS.length})</span>
                         </button>
 
                         <label className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-100 transition-colors cursor-pointer flex items-center gap-1.5">
                           <Upload size={13} />
-                          <span>{isUploadingImage ? 'Se incarca...' : 'Incarca din PC'}</span>
+                          <span>{isUploadingImage ? 'Téléversement...' : 'Importer depuis le PC'}</span>
                           <input
                             type="file"
                             accept="image/*"
@@ -573,7 +573,7 @@ export default function AdminBlogPage() {
                     {isPhotoPickerOpen && (
                       <div className="p-3 bg-white rounded-xl border border-slate-200 max-h-60 overflow-y-auto space-y-2 animate-in fade-in">
                         <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
-                          Selecteaza fotografia potrivita:
+                          Sélectionnez la photo adaptée :
                         </p>
                         <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2">
                           {CUSTOMER_PHOTOS.map((cp) => (
@@ -583,7 +583,7 @@ export default function AdminBlogPage() {
                               onClick={() => {
                                 setEditingArticle(prev => ({ ...prev, image: cp.image }));
                                 setIsPhotoPickerOpen(false);
-                                toast.success(`Selectat: ${cp.dishName}`);
+                                toast.success(`Sélectionné : ${cp.dishName}`);
                               }}
                               className={`relative aspect-[16/10] rounded-lg overflow-hidden border transition-all text-left group cursor-pointer ${
                                 editingArticle.image === cp.image 
@@ -629,11 +629,11 @@ export default function AdminBlogPage() {
                     </div>
                   </div>
 
-                  {/* Rezumat Scurt (Excerpt) */}
+                  {/* Résumé court (Excerpt) */}
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
                       <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                        Rezumat Scurt (Lead Paragraph & Meta Description) *
+                        Résumé court (Chapô &amp; Meta Description) *
                       </label>
                       <button
                         type="button"
@@ -641,7 +641,7 @@ export default function AdminBlogPage() {
                         className="text-[11px] font-bold text-[#5E1724] hover:underline flex items-center gap-1 cursor-pointer"
                       >
                         <Wand2 size={11} />
-                        <span>Extrage din text</span>
+                        <span>Extraire du texte</span>
                       </button>
                     </div>
                     <textarea
@@ -649,29 +649,29 @@ export default function AdminBlogPage() {
                       value={editingArticle.excerpt || ''}
                       onChange={(e) => setEditingArticle(prev => ({ ...prev, excerpt: e.target.value }))}
                       required
-                      placeholder="Introducerea articolului fara clisee, axata pe fapte concrete..."
+                      placeholder="Introduction de l'article sans clichés, axée sur des faits concrets..."
                       className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:border-[#5E1724] resize-none"
                     />
                   </div>
 
-                  {/* TOOLBAR AVANSAT PENTRU EDITOR */}
+                  {/* BARRE D'OUTILS AVANCÉE DE L'ÉDITEUR */}
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
                       <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                        Continut Articol & Instrumente de Formatare
+                        Contenu de l&apos;article &amp; outils de mise en forme
                       </label>
                       <span className="text-[11px] font-bold text-[#5E1724]">
                         {calcReadTime(editingArticle.content || '')}
                       </span>
                     </div>
 
-                    {/* Bara de Butoane */}
+                    {/* Barre de boutons */}
                     <div className="flex items-center gap-1 p-1.5 bg-slate-100 rounded-xl border border-slate-200 flex-wrap mb-2">
                       <button
                         type="button"
-                        onClick={() => insertFormatting('<h2>', '</h2>', 'Titlu Sectiune')}
+                        onClick={() => insertFormatting('<h2>', '</h2>', 'Titre de section')}
                         className="px-2 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer"
-                        title="Subtitlu H2"
+                        title="Sous-titre H2"
                       >
                         <Heading2 size={13} />
                         <span>H2</span>
@@ -679,9 +679,9 @@ export default function AdminBlogPage() {
 
                       <button
                         type="button"
-                        onClick={() => insertFormatting('<h3>', '</h3>', 'Subtitlu')}
+                        onClick={() => insertFormatting('<h3>', '</h3>', 'Sous-titre')}
                         className="px-2 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer"
-                        title="Sectiune H3"
+                        title="Section H3"
                       >
                         <Heading3 size={13} />
                         <span>H3</span>
@@ -689,90 +689,90 @@ export default function AdminBlogPage() {
 
                       <button
                         type="button"
-                        onClick={() => insertFormatting('<strong>', '</strong>', 'text ingrosat')}
+                        onClick={() => insertFormatting('<strong>', '</strong>', 'texte en gras')}
                         className="px-2 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer"
-                        title="Text Bold"
+                        title="Texte en gras"
                       >
                         <Bold size={13} />
                       </button>
 
                       <button
                         type="button"
-                        onClick={() => insertFormatting('<em>', '</em>', 'text cursiv')}
+                        onClick={() => insertFormatting('<em>', '</em>', 'texte en italique')}
                         className="px-2 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer"
-                        title="Text Italic"
+                        title="Texte en italique"
                       >
                         <Italic size={13} />
                       </button>
 
                       <button
                         type="button"
-                        onClick={() => insertFormatting('<ul>\n  <li>', '</li>\n  <li>Punctul doi</li>\n</ul>', 'Punctul unu')}
+                        onClick={() => insertFormatting('<ul>\n  <li>', '</li>\n  <li>Deuxième point</li>\n</ul>', 'Premier point')}
                         className="px-2 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer"
-                        title="Lista cu puncte"
+                        title="Liste à puces"
                       >
                         <List size={13} />
-                        <span>Lista</span>
+                        <span>Liste</span>
                       </button>
 
                       <button
                         type="button"
-                        onClick={() => insertFormatting('<blockquote>', '</blockquote>', 'Citat autentic din bucatarie')}
+                        onClick={() => insertFormatting('<blockquote>', '</blockquote>', 'Citation authentique du domaine')}
                         className="px-2 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer"
-                        title="Citat"
+                        title="Citation"
                       >
                         <Quote size={13} />
                       </button>
 
                       <span className="w-px h-5 bg-slate-300 mx-0.5" />
 
-                      {/* Tabel Modern fara Scroll Orizontal */}
+                      {/* Tableau responsive */}
                       <button
                         type="button"
                         onClick={() => insertFormatting(
-                          '<table>\n  <thead><tr><th>Criteriu</th><th>Cuvée WeVino</th><th>Distribuție Clasică</th></tr></thead>\n  <tbody>\n    <tr><td>Conservare</td><td>Pivniță climatizată 12-14°C</td><td>Depozit variabil</td></tr>\n    <tr><td>Prețuri</td><td>Preț direct producător</td><td>Adaos intermediari</td></tr>\n  </tbody>\n</table>'
+                          '<table>\n  <thead><tr><th>Critère</th><th>Cuvée WeVino</th><th>Distribution classique</th></tr></thead>\n  <tbody>\n    <tr><td>Conservation</td><td>Cave climatisée 12-14 °C</td><td>Entrepôt variable</td></tr>\n    <tr><td>Tarifs</td><td>Prix direct producteur</td><td>Marges d’intermédiaires</td></tr>\n  </tbody>\n</table>'
                         )}
                         className="px-2 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer"
-                        title="Tabel Responsive (pe telefon devine carduri)"
+                        title="Tableau responsive (converti en cartes sur mobile)"
                       >
                         <TableIcon size={13} />
-                        <span>Tabel</span>
+                        <span>Tableau</span>
                       </button>
 
-                      {/* Caseta Sfat / Callout */}
+                      {/* Encadré conseil / Callout */}
                       <button
                         type="button"
                         onClick={() => insertFormatting(
-                          '<div class="callout">\n  <b>Sfat Sommelier:</b>\n  <p>Decantați vinurile roșii tinere cu 45–60 de minute înainte de servire la 16–18°C.</p>\n</div>'
+                          '<div class="callout">\n  <b>Conseil du Sommelier :</b>\n  <p>Décantez les vins rouges jeunes 45 à 60 minutes avant le service à 16–18 °C.</p>\n</div>'
                         )}
                         className="px-2 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer"
-                        title="Caseta de Sfat (Callout)"
+                        title="Encadré conseil (Callout)"
                       >
                         <Info size={13} />
-                        <span>Caseta Sfat</span>
+                        <span>Encadré Conseil</span>
                       </button>
 
-                      {/* Grila Statistici */}
+                      {/* Grille Statistiques */}
                       <button
                         type="button"
                         onClick={() => insertFormatting(
-                          '<div class="stats">\n  <div class="stat"><b>12–14°C</b><span>pivniță climatizată</span></div>\n  <div class="stat"><b>48h</b><span>livrare securizată DPD</span></div>\n  <div class="stat"><b>100%</b><span>stoc fizic garantat</span></div>\n</div>'
+                          '<div class="stats">\n  <div class="stat"><b>12–14 °C</b><span>cave climatisée</span></div>\n  <div class="stat"><b>48 h</b><span>livraison sécurisée DPD</span></div>\n  <div class="stat"><b>100 %</b><span>stock physique garanti</span></div>\n</div>'
                         )}
                         className="px-2 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer"
-                        title="Grila Statistici"
+                        title="Grille de statistiques"
                       >
                         <BarChart3 size={13} />
-                        <span>Statistici</span>
+                        <span>Statistiques</span>
                       </button>
 
-                      {/* Intrebare Frecventa / FAQ Schema */}
+                      {/* Foire aux questions / FAQ Schema */}
                       <button
                         type="button"
                         onClick={() => insertFormatting(
-                          '<details class="faq">\n  <summary>La ce temperatură trebuie păstrate sticlele?</summary>\n  <p>Recomandăm păstrarea la 12–14°C, în poziție orizontală și ferită de lumină directă.</p>\n</details>'
+                          '<details class="faq">\n  <summary>À quelle température conserver les bouteilles ?</summary>\n  <p>Nous recommandons une conservation entre 12 et 14 °C, en position horizontale et à l’abri de la lumière directe.</p>\n</details>'
                         )}
                         className="px-2 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer"
-                        title="Bloc FAQ (genereaza automat FAQPage JSON-LD)"
+                        title="Bloc FAQ (génère automatiquement FAQPage JSON-LD)"
                       >
                         <HelpCircle size={13} />
                         <span>FAQ</span>
@@ -780,7 +780,7 @@ export default function AdminBlogPage() {
 
                       <span className="w-px h-5 bg-slate-300 mx-0.5" />
 
-                      {/* Inserare Card Produs Dropdown */}
+                      {/* Menu insertion Carte Produit */}
                       <div className="relative">
                         <button
                           type="button"
@@ -788,14 +788,14 @@ export default function AdminBlogPage() {
                           className="px-2.5 py-1 bg-[#5E1724] hover:bg-[#2d3c0f] text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-2xs"
                         >
                           <ShoppingBag size={13} />
-                          <span>Insereaza Produs</span>
+                          <span>Insérer un produit</span>
                           <ChevronDown size={12} />
                         </button>
 
                         {isProductDropdownOpen && (
                           <div className="absolute left-0 top-full mt-1.5 w-72 bg-white rounded-xl shadow-xl border border-slate-200 p-2 z-30 max-h-64 overflow-y-auto">
                             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 py-1">
-                              Alege produsul de inserat in text:
+                              Choisissez le produit à insérer dans le texte :
                             </p>
                             {products.map((p) => (
                               <button
@@ -804,7 +804,7 @@ export default function AdminBlogPage() {
                                 onClick={() => {
                                   insertFormatting(`\n\n[[produs:${p.slug}]]\n\n`);
                                   setIsProductDropdownOpen(false);
-                                  toast.success(`Card inserat: ${p.name}`);
+                                  toast.success(`Carte insérée : ${p.name}`);
                                 }}
                                 className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 flex items-center gap-2 cursor-pointer transition-colors"
                               >
@@ -821,7 +821,7 @@ export default function AdminBlogPage() {
                         )}
                       </div>
 
-                      {/* Inserare Ghid Conex Dropdown */}
+                      {/* Menu insertion Guide Associé */}
                       <div className="relative">
                         <button
                           type="button"
@@ -829,14 +829,14 @@ export default function AdminBlogPage() {
                           className="px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-2xs"
                         >
                           <BookOpen size={13} className="text-[#5E1724]" />
-                          <span>Insereaza Ghid</span>
+                          <span>Insérer un guide</span>
                           <ChevronDown size={12} />
                         </button>
 
                         {isGuideDropdownOpen && (
                           <div className="absolute left-0 top-full mt-1.5 w-80 bg-white rounded-xl shadow-xl border border-slate-200 p-2 z-30 max-h-64 overflow-y-auto">
                             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 py-1">
-                              Alege un ghid conex din lista:
+                              Choisissez un guide associé dans la liste :
                             </p>
                             {articles.filter(a => a.id !== editingArticle?.id).slice(0, 30).map((art) => (
                               <button
@@ -845,7 +845,7 @@ export default function AdminBlogPage() {
                                 onClick={() => {
                                   insertFormatting(`\n\n[[ghid:${art.slug}]]\n\n`);
                                   setIsGuideDropdownOpen(false);
-                                  toast.success(`Ghid inserat: ${art.title.slice(0, 25)}...`);
+                                  toast.success(`Guide inséré : ${art.title.slice(0, 25)}...`);
                                 }}
                                 className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 flex items-center gap-2 cursor-pointer transition-colors"
                               >
@@ -862,15 +862,15 @@ export default function AdminBlogPage() {
                         )}
                       </div>
 
-                      {/* Banner Shop CTA */}
+                      {/* Bannière Boutique CTA */}
                       <button
                         type="button"
                         onClick={() => insertFormatting('\n\n[[shop]]\n\n')}
                         className="px-2 py-1 bg-[#5E1724]/10 hover:bg-[#5E1724]/20 text-[#5E1724] border border-[#5E1724]/20 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
-                        title="Banner Magazin cu garantie sticla intunecata"
+                        title="Bannière Boutique avec garantie bouteille sombre"
                       >
                         <Sparkles size={13} />
-                        <span>Banner Shop</span>
+                        <span>Bannière Boutique</span>
                       </button>
                     </div>
 
@@ -887,7 +887,7 @@ export default function AdminBlogPage() {
                         }) : null);
                       }}
                       required
-                      placeholder="Scrie textul folosind butoanele de mai sus sau taguri HTML standard. Pentru produse, foloseste [[produs:slug]]..."
+                      placeholder="Rédigez votre texte à l’aide des boutons ci-dessus ou de balises HTML standard. Pour les produits, utilisez [[produs:slug]]..."
                       className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-medium focus:bg-white focus:outline-none focus:border-[#5E1724] leading-relaxed"
                     />
                   </div>
@@ -896,18 +896,18 @@ export default function AdminBlogPage() {
                   <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                     <div className="flex items-center gap-2 text-xs font-bold text-slate-700 uppercase tracking-wider">
                       <Globe size={14} className="text-[#5E1724]" />
-                      <span>Previzualizare Google Search (SEO 100% Automat)</span>
+                      <span>Aperçu Google Search (SEO 100 % automatique)</span>
                     </div>
 
                     <div className="p-3 bg-white rounded-xl border border-slate-200 space-y-1">
                       <p className="text-xs text-slate-500 truncate font-mono">
-                        https://www.wevino.be/blog/{editingArticle.slug || 'slug-articol'}
+                        https://www.wevino.be/blog/{editingArticle.slug || 'slug-article'}
                       </p>
                       <h4 className="text-sm font-semibold text-blue-700 hover:underline cursor-pointer line-clamp-1">
-                        {editingArticle.title || 'Titlu Articol'} | Le Journal WeVino
+                        {editingArticle.title || 'Titre de l’article'} | Le Journal WeVino
                       </h4>
                       <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                        {editingArticle.excerpt || 'Rezumatul articolului va fi afisat in rezultatele motoarelor de cautare Google.'}
+                        {editingArticle.excerpt || 'Le résumé de l’article s’affichera dans les résultats des moteurs de recherche Google.'}
                       </p>
                     </div>
                   </div>
@@ -920,14 +920,14 @@ export default function AdminBlogPage() {
                       disabled={isSaving}
                       className="flex-1 px-4 py-2.5 bg-slate-100 text-slate-700 font-bold rounded-xl hover:bg-slate-200 transition-colors disabled:opacity-50 text-xs cursor-pointer"
                     >
-                      Anuleaza
+                      Annuler
                     </button>
                     <button
                       type="submit"
                       disabled={isSaving}
                       className="flex-1 px-4 py-2.5 bg-[#5E1724] hover:bg-[#2d3c0f] text-white font-bold rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50 text-xs shadow-xs cursor-pointer"
                     >
-                      {isSaving ? 'Se salveaza...' : 'Salveaza Articol'}
+                      {isSaving ? 'Enregistrement...' : 'Enregistrer l’article'}
                     </button>
                   </div>
 

@@ -78,15 +78,15 @@ export async function GET(
         order.addr_country, 
         order.carrier_metadata?.packeta_packet_id
       );
-    } catch (resolveErr) {
-      status = { error: true, statusText: 'Eroare / Indisponibil' };
+    } catch {
+      status = { error: true, statusText: 'Erreur / Indisponible' };
     }
 
     // Read-only in GET (never mutate database on a GET request to prevent CSRF via top-level navigation)
     return NextResponse.json(status);
 
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('❌ [ADMIN TRACKING API] Error:', err);
-    return NextResponse.json({ error: 'Eroare la preluarea statusului de livrare.' }, { status: 500 });
+    return NextResponse.json({ error: 'Erreur lors de la récupération du statut de livraison.' }, { status: 500 });
   }
 }

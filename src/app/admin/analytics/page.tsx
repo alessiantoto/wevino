@@ -39,11 +39,11 @@ export default function AdminAnalyticsPage() {
       const res = await fetchStoreAnalyticsDashboard(days);
       setData(res);
       if (isManualRefresh) {
-        toast.success('Analytics refreshed live!');
+        toast.success('Statistiques actualisées en direct !');
       }
     } catch (err) {
       console.error(err);
-      toast.error('Error fetching store analytics.');
+      toast.error('Erreur lors du chargement des statistiques de la boutique.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -59,7 +59,7 @@ export default function AdminAnalyticsPage() {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4">
         <Loader2 className="w-10 h-10 text-[#5E1724] animate-spin" />
-        <p className="text-sm font-bold text-slate-500">Loading store analytics...</p>
+        <p className="text-sm font-bold text-slate-500">Chargement des statistiques de la boutique...</p>
       </div>
     );
   }
@@ -90,15 +90,15 @@ export default function AdminAnalyticsPage() {
         <div>
           <div className="flex items-center gap-3 mb-2 flex-wrap">
             <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              Analytics &amp; Store Traffic
+              Analytique &amp; Trafic de la boutique
             </h1>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-black">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span>Live Monitoring Active</span>
+              <span>Suivi en direct actif</span>
             </div>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 max-w-2xl leading-relaxed">
-            Monitor unique and returning visitors, geographic distribution (Belgium &amp; EU), checkout funnel conversion, and store telemetry.
+            Suivez les visiteurs uniques et récurrents, la répartition géographique (Belgique &amp; UE), l&apos;entonnoir de conversion et la télémétrie de la boutique.
           </p>
         </div>
 
@@ -106,9 +106,9 @@ export default function AdminAnalyticsPage() {
           <div className="bg-slate-100 p-1 rounded-2xl flex items-center gap-1 border border-slate-200/60 text-xs font-bold">
             {[
               { days: 1, label: '24h' },
-              { days: 7, label: '7 days' },
-              { days: 30, label: '30 days' },
-              { days: 90, label: '90 days' },
+              { days: 7, label: '7 jours' },
+              { days: 30, label: '30 jours' },
+              { days: 90, label: '90 jours' },
             ].map((tf) => (
               <button
                 key={tf.days}
@@ -128,10 +128,10 @@ export default function AdminAnalyticsPage() {
             onClick={() => loadData(timeframe, true)}
             disabled={refreshing}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-black transition-all active:scale-95 disabled:opacity-50 cursor-pointer shadow-xs"
-            title="Refresh live data"
+            title="Actualiser les données en direct"
           >
             <RefreshCw size={14} className={refreshing ? 'animate-spin text-[#5E1724]' : ''} />
-            <span className="hidden sm:inline">Refresh</span>
+            <span className="hidden sm:inline">Actualiser</span>
           </button>
         </div>
       </div>
@@ -140,7 +140,7 @@ export default function AdminAnalyticsPage() {
         <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between mb-3">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-              Unique Visitors
+              Visiteurs uniques
             </span>
             <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <Users size={20} />
@@ -148,13 +148,13 @@ export default function AdminAnalyticsPage() {
           </div>
           <div>
             <div className="text-3xl font-black text-slate-900 tracking-tight">
-              {d?.uniqueVisitors.toLocaleString('en-GB') || 0}
+              {d?.uniqueVisitors.toLocaleString('fr-FR') || 0}
             </div>
             <p className="text-xs text-slate-500 mt-1 font-medium flex items-center gap-1.5">
               <span className="font-bold text-emerald-600">
-                {d?.totalSessions || 0} total sessions
+                {d?.totalSessions || 0} sessions au total
               </span>
-              <span>• deduplicated</span>
+              <span>• dédupliquées</span>
             </p>
           </div>
         </div>
@@ -162,7 +162,7 @@ export default function AdminAnalyticsPage() {
         <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between mb-3">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-              Returning Visitors
+              Visiteurs récurrents
             </span>
             <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
               <RotateCcw size={20} />
@@ -170,13 +170,13 @@ export default function AdminAnalyticsPage() {
           </div>
           <div>
             <div className="text-3xl font-black text-slate-900 tracking-tight">
-              {d?.returningVisitors.toLocaleString('en-GB') || 0}
+              {d?.returningVisitors.toLocaleString('fr-FR') || 0}
             </div>
             <p className="text-xs text-slate-500 mt-1 font-medium flex items-center gap-1.5">
               <span className="font-bold text-blue-600">
-                {d?.returningPercentage || 0}% return rate
+                {d?.returningPercentage || 0}% taux de retour
               </span>
-              <span>across site</span>
+              <span>sur le site</span>
             </p>
           </div>
         </div>
@@ -184,7 +184,7 @@ export default function AdminAnalyticsPage() {
         <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between mb-3">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-              Total Pageviews
+              Pages vues totales
             </span>
             <div className="w-10 h-10 rounded-2xl bg-[#FAF6F0] text-[#5E1724] flex items-center justify-center">
               <Eye size={20} />
@@ -192,7 +192,7 @@ export default function AdminAnalyticsPage() {
           </div>
           <div>
             <div className="text-3xl font-black text-slate-900 tracking-tight">
-              {d?.totalPageviews.toLocaleString('en-GB') || 0}
+              {d?.totalPageviews.toLocaleString('fr-FR') || 0}
             </div>
             <p className="text-xs text-slate-500 mt-1 font-medium flex items-center gap-1.5">
               <span className="font-bold text-[#5E1724]">
@@ -206,7 +206,7 @@ export default function AdminAnalyticsPage() {
         <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between mb-3">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-              Order Conversion Rate
+              Taux de conversion
             </span>
             <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
               <ShoppingBag size={20} />
@@ -218,9 +218,9 @@ export default function AdminAnalyticsPage() {
             </div>
             <p className="text-xs text-slate-500 mt-1 font-medium flex items-center gap-1.5">
               <span className="font-bold text-amber-600">
-                {d?.completedOrders || 0} orders placed
+                {d?.completedOrders || 0} commandes passées
               </span>
-              <span>from traffic</span>
+              <span>depuis le trafic</span>
             </p>
           </div>
         </div>
@@ -234,20 +234,20 @@ export default function AdminAnalyticsPage() {
                 <Globe2 size={18} />
               </div>
               <h2 className="text-lg sm:text-xl font-black text-slate-900">
-                Visitor Traffic by Country
+                Trafic des visiteurs par pays
               </h2>
             </div>
             <p className="text-xs text-slate-500">
-              Live origin detection via IP geo headers and delivery country records.
+              Détection d&apos;origine en direct via les en-têtes IP géographiques et les pays de livraison.
             </p>
           </div>
 
           <div className="flex items-center gap-3 text-xs font-bold">
             <div className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-100">
-              BE: <span className="font-black">{beStats.percentage}%</span>
+              BE : <span className="font-black">{beStats.percentage}%</span>
             </div>
             <div className="px-3 py-1.5 rounded-xl bg-sky-50 text-sky-700 border border-sky-100">
-              EU &amp; Intl: <span className="font-black">{intlPercentage}%</span>
+              UE &amp; Intl : <span className="font-black">{intlPercentage}%</span>
             </div>
           </div>
         </div>
@@ -272,7 +272,7 @@ export default function AdminAnalyticsPage() {
                         </span>
                       </div>
                       <span className="text-[11px] text-slate-500 font-medium">
-                        {c.visitors.toLocaleString('en-GB')} unique visitors
+                        {c.visitors.toLocaleString('fr-FR')} visiteurs uniques
                       </span>
                     </div>
                   </div>
@@ -297,7 +297,7 @@ export default function AdminAnalyticsPage() {
             ))
           ) : (
             <div className="col-span-2 py-8 text-center text-xs text-slate-400">
-              No geographic data collected yet. Data will populate once traffic arrives.
+              Aucune donnée géographique collectée pour le moment. Les données s&apos;afficheront dès l&apos;arrivée du trafic.
             </div>
           )}
         </div>
@@ -310,70 +310,70 @@ export default function AdminAnalyticsPage() {
               <TrendingUp size={18} />
             </div>
             <h2 className="text-lg sm:text-xl font-black text-slate-900">
-              E-Commerce Conversion Funnel
+              Entonnoir de conversion e-commerce
             </h2>
           </div>
           <p className="text-xs text-slate-500">
-            Track the full customer journey from initial storefront visit to completed order.
+            Suivez le parcours client complet, de la première visite sur la boutique jusqu&apos;à la commande finalisée.
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative">
           <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col justify-between">
             <div className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">
-              Step 1 • Store Traffic
+              Étape 1 • Trafic boutique
             </div>
             <div>
               <div className="text-2xl font-black text-slate-900">{d?.uniqueVisitors || 0}</div>
-              <div className="text-xs font-bold text-slate-500 mt-1">Unique Visitors (100%)</div>
+              <div className="text-xs font-bold text-slate-500 mt-1">Visiteurs uniques (100%)</div>
             </div>
             <div className="mt-4 pt-3 border-t border-slate-200/60 text-[11px] text-slate-400">
-              Site entry point
+              Point d&apos;entrée sur le site
             </div>
           </div>
 
           <div className="p-5 rounded-2xl bg-emerald-50/50 border border-emerald-100 flex flex-col justify-between">
             <div className="text-[11px] font-black uppercase tracking-wider text-emerald-600 mb-2">
-              Step 2 • Added to Cart
+              Étape 2 • Ajout au panier
             </div>
             <div>
               <div className="text-2xl font-black text-slate-900">{d?.cartSessions || 0}</div>
               <div className="text-xs font-bold text-emerald-700 mt-1">
-                {d?.cartConversionRate || 0}% add-to-cart rate
+                {d?.cartConversionRate || 0}% taux d&apos;ajout au panier
               </div>
             </div>
             <div className="mt-4 pt-3 border-t border-emerald-200/60 text-[11px] text-emerald-600/80">
-              Active buyer intent
+              Intention d&apos;achat active
             </div>
           </div>
 
           <div className="p-5 rounded-2xl bg-sky-50/50 border border-sky-100 flex flex-col justify-between">
             <div className="text-[11px] font-black uppercase tracking-wider text-sky-600 mb-2">
-              Step 3 • Checkout Initiated
+              Étape 3 • Paiement initié
             </div>
             <div>
               <div className="text-2xl font-black text-slate-900">{d?.checkoutSessions || 0}</div>
               <div className="text-xs font-bold text-sky-700 mt-1">
-                {d?.checkoutConversionRate || 0}% checkout rate
+                {d?.checkoutConversionRate || 0}% taux de passage en caisse
               </div>
             </div>
             <div className="mt-4 pt-3 border-t border-sky-200/60 text-[11px] text-sky-600/80">
-              Entered delivery details
+              Coordonnées de livraison saisies
             </div>
           </div>
 
           <div className="p-5 rounded-2xl bg-amber-50/50 border border-amber-100 flex flex-col justify-between">
             <div className="text-[11px] font-black uppercase tracking-wider text-amber-600 mb-2">
-              Step 4 • Orders Completed
+              Étape 4 • Commandes finalisées
             </div>
             <div>
               <div className="text-2xl font-black text-slate-900">{d?.completedOrders || 0}</div>
               <div className="text-xs font-bold text-amber-700 mt-1">
-                {d?.orderConversionRate || 0}% final conversion
+                {d?.orderConversionRate || 0}% conversion finale
               </div>
             </div>
             <div className="mt-4 pt-3 border-t border-amber-200/60 text-[11px] text-amber-600/80">
-              Confirmed orders
+              Commandes confirmées
             </div>
           </div>
         </div>
@@ -386,9 +386,9 @@ export default function AdminAnalyticsPage() {
               <div className="w-8 h-8 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center">
                 <Smartphone size={18} />
               </div>
-              <h2 className="text-lg font-black text-slate-900">Devices Used</h2>
+              <h2 className="text-lg font-black text-slate-900">Appareils utilisés</h2>
             </div>
-            <p className="text-xs text-slate-500 mb-5">Visitor distribution by hardware category.</p>
+            <p className="text-xs text-slate-500 mb-5">Répartition des visiteurs par type d&apos;appareil.</p>
 
             <div className="space-y-4">
               <div>
@@ -399,7 +399,7 @@ export default function AdminAnalyticsPage() {
                   <div className="flex items-center gap-3">
                     <span className="text-[12px] font-black text-slate-900">
                       {d?.devices.mobile || 0}{' '}
-                      <span className="text-[9px] font-bold text-slate-400 tracking-wider">UNIQUE</span>
+                      <span className="text-[9px] font-bold text-slate-400 tracking-wider">UNIQUES</span>
                     </span>
                     <span className="font-black text-slate-900 bg-slate-100 px-2 rounded-md">
                       {mobilePct}%
@@ -414,12 +414,12 @@ export default function AdminAnalyticsPage() {
               <div>
                 <div className="flex items-center justify-between text-xs font-bold mb-1.5">
                   <span className="flex items-center gap-2 text-slate-800">
-                    <Monitor size={15} className="text-blue-600" /> Desktop / Laptop
+                    <Monitor size={15} className="text-blue-600" /> Ordinateur / Portable
                   </span>
                   <div className="flex items-center gap-3">
                     <span className="text-[12px] font-black text-slate-900">
                       {d?.devices.desktop || 0}{' '}
-                      <span className="text-[9px] font-bold text-slate-400 tracking-wider">UNIQUE</span>
+                      <span className="text-[9px] font-bold text-slate-400 tracking-wider">UNIQUES</span>
                     </span>
                     <span className="font-black text-slate-900 bg-slate-100 px-2 rounded-md">
                       {desktopPct}%
@@ -434,12 +434,12 @@ export default function AdminAnalyticsPage() {
               <div>
                 <div className="flex items-center justify-between text-xs font-bold mb-1.5">
                   <span className="flex items-center gap-2 text-slate-800">
-                    <Tablet size={15} className="text-purple-600" /> Tablet (iPad / Android)
+                    <Tablet size={15} className="text-purple-600" /> Tablette (iPad / Android)
                   </span>
                   <div className="flex items-center gap-3">
                     <span className="text-[12px] font-black text-slate-900">
                       {d?.devices.tablet || 0}{' '}
-                      <span className="text-[9px] font-bold text-slate-400 tracking-wider">UNIQUE</span>
+                      <span className="text-[9px] font-bold text-slate-400 tracking-wider">UNIQUES</span>
                     </span>
                     <span className="font-black text-slate-900 bg-slate-100 px-2 rounded-md">
                       {tabletPct}%
@@ -454,8 +454,8 @@ export default function AdminAnalyticsPage() {
           </div>
 
           <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-            <span>Optimized for mobile commerce</span>
-            <span className="font-bold text-emerald-600">Mobile-First Ready</span>
+            <span>Optimisé pour le commerce mobile</span>
+            <span className="font-bold text-emerald-600">Prêt pour le mobile</span>
           </div>
         </div>
 
@@ -465,18 +465,18 @@ export default function AdminAnalyticsPage() {
               <div className="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
                 <Compass size={18} />
               </div>
-              <h2 className="text-lg font-black text-slate-900">Traffic Acquisition Channels</h2>
+              <h2 className="text-lg font-black text-slate-900">Canaux d&apos;acquisition de trafic</h2>
             </div>
             <p className="text-xs text-slate-500 mb-5">
-              How visitors reach the WeVino cellar storefront.
+              Comment les visiteurs accèdent à la cave en ligne WeVino.
             </p>
 
             <div className="space-y-3.5">
               {[
-                { label: 'Direct Traffic (wevino.be)', val: d?.sources.direct || 0, pct: directPct, Icon: ArrowUpRight, cls: 'bg-emerald-100 text-emerald-700' },
-                { label: 'Google Organic & Search', val: d?.sources.google || 0, pct: googlePct, Icon: Search, cls: 'bg-blue-100 text-blue-700' },
-                { label: 'Social Networks (Instagram, Facebook)', val: d?.sources.social || 0, pct: socialPct, Icon: Share2, cls: 'bg-pink-100 text-pink-700' },
-                { label: 'Email Newsletter & Campaigns', val: d?.sources.email || 0, pct: emailPct, Icon: Mail, cls: 'bg-amber-100 text-amber-700' },
+                { label: 'Trafic direct (wevino.be)', val: d?.sources.direct || 0, pct: directPct, Icon: ArrowUpRight, cls: 'bg-emerald-100 text-emerald-700' },
+                { label: 'Recherche organique Google', val: d?.sources.google || 0, pct: googlePct, Icon: Search, cls: 'bg-blue-100 text-blue-700' },
+                { label: 'Réseaux sociaux (Instagram, Facebook)', val: d?.sources.social || 0, pct: socialPct, Icon: Share2, cls: 'bg-pink-100 text-pink-700' },
+                { label: 'Newsletter & campagnes e-mail', val: d?.sources.email || 0, pct: emailPct, Icon: Mail, cls: 'bg-amber-100 text-amber-700' },
               ].map((row) => (
                 <div key={row.label} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                   <div className="flex items-center gap-2.5 text-xs font-bold text-slate-800">
@@ -488,7 +488,7 @@ export default function AdminAnalyticsPage() {
                   <div className="flex items-center gap-4">
                     <div className="text-right">
                       <div className="text-[13px] font-black text-slate-900">{row.val}</div>
-                      <div className="text-[9px] uppercase font-bold text-slate-400 tracking-wider">unique</div>
+                      <div className="text-[9px] uppercase font-bold text-slate-400 tracking-wider">uniques</div>
                     </div>
                     <span className="text-xs font-bold text-slate-500 bg-slate-200/60 px-2 py-0.5 rounded-md w-12 text-center">
                       {row.pct}%
@@ -500,8 +500,8 @@ export default function AdminAnalyticsPage() {
           </div>
 
           <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
-            <span>Last server sync: {d?.lastUpdated}</span>
-            <span className="text-emerald-600 font-bold">Data Synced</span>
+            <span>Dernière synchronisation serveur : {d?.lastUpdated}</span>
+            <span className="text-emerald-600 font-bold">Données synchronisées</span>
           </div>
         </div>
       </div>

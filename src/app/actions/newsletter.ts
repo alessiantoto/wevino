@@ -92,8 +92,18 @@ export async function subscribeToNewsletter(
       }
     }
 
-    // 3. Trigger Welcome Email via Resend
-    if (!skipEmail) {
+    // 3. Fetch dynamic coupon and PDF URL before deciding whether to send welcome email
+    const { data: popupSetting } = await supabaseAdmin
+      .from('store_settings')
+      .select('value')
+      .eq('key', 'popup_config')
+      .maybeSingle();
+
+    const couponCode = String(popupSetting?.value?.coupon_code || '').trim();
+    const pdfUrl = popupSetting?.value?.pdf_url || '/api/wine-list';
+
+    // 4. Trigger Welcome Email via Resend only if a coupon is configured
+    if (!skipEmail && Boolean(couponCode)) {
       console.log("📧 [NEWSLETTER ACTION] Triggering welcome email...");
       try {
         await sendWelcomeEmail(cleanEmail, displayName, validLocale);
@@ -102,16 +112,6 @@ export async function subscribeToNewsletter(
         console.error("⚠️ [NEWSLETTER ACTION] Email sending error:", emailErr);
       }
     }
-
-    // Fetch dynamic coupon and PDF URL to return to client
-    const { data: popupSetting } = await supabaseAdmin
-      .from('store_settings')
-      .select('value')
-      .eq('key', 'popup_config')
-      .maybeSingle();
-
-    const couponCode = popupSetting?.value?.coupon_code || '';
-    const pdfUrl = popupSetting?.value?.pdf_url || '/api/wine-list';
 
     return { 
       success: true,

@@ -36,7 +36,7 @@ function classifySubject(rawSubject: string) {
   if (s.includes('support') || s.includes('claim') || s.includes('issue') || s.includes('help') || s.includes('tech')) {
     return {
       category: 'support' as const,
-      displayLabel: 'Customer Support',
+      displayLabel: 'Support client',
       badgeClass: 'bg-amber-50 text-amber-800 border-amber-200/80',
     };
   }
@@ -44,7 +44,7 @@ function classifySubject(rawSubject: string) {
   if (s.includes('shipping') || s.includes('delivery') || s.includes('livraison') || s.includes('order') || s.includes('commande')) {
     return {
       category: 'shipping' as const,
-      displayLabel: 'Orders & Delivery',
+      displayLabel: 'Commandes & livraison',
       badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
     };
   }
@@ -60,14 +60,14 @@ function classifySubject(rawSubject: string) {
   if (s.includes('general') || s.includes('inquiry') || s.includes('question')) {
     return {
       category: 'general' as const,
-      displayLabel: 'General Inquiry',
+      displayLabel: 'Demande générale',
       badgeClass: 'bg-blue-50 text-blue-700 border-blue-200/80',
     };
   }
 
   return {
     category: 'other' as const,
-    displayLabel: rawSubject ? `Other: ${rawSubject}` : 'Other',
+    displayLabel: rawSubject ? `Autre : ${rawSubject}` : 'Autre',
     customDetail: rawSubject || null,
     badgeClass: 'bg-rose-50 text-rose-800 border-rose-200/80',
   };
@@ -90,7 +90,7 @@ export default function LeadsPage() {
   const handleCopy = (text: string, key: string, label: string) => {
     navigator.clipboard.writeText(text);
     setCopiedKey(key);
-    toast.success(`${label} copied!`);
+    toast.success(`${label} copié !`);
     setTimeout(() => setCopiedKey(null), 2000);
   };
 
@@ -98,7 +98,7 @@ export default function LeadsPage() {
     if (!subscribers.length) return;
     const emails = subscribers.map(s => s.email).join(', ');
     navigator.clipboard.writeText(emails);
-    toast.success(`${subscribers.length} email addresses copied!`);
+    toast.success(`${subscribers.length} adresses e-mail copiées !`);
   };
 
   const fetchLeads = async () => {
@@ -107,8 +107,20 @@ export default function LeadsPage() {
       
       const parsedContacts = (data.contactMessages || []).map((item: any) => {
         const rawMsg = item.message || '';
+        const msgLower = rawMsg.trimStart().toLowerCase();
+        const itemSubjectLower = (item.subject || '').trimStart().toLowerCase();
+        const isOrderLog =
+          [
+            '[commande wevino',
+            '[wevino order',
+            '[mollie',
+            '[stripe',
+            '[alerte stock',
+          ].some((prefix) => msgLower.startsWith(prefix)) ||
+          itemSubjectLower.startsWith('commande wevino');
+
         const subjectMatch = rawMsg.match(/^\[(?:Subject|Subiect|Sujet):\s*(.*?)\]\s*\n*/i);
-        let subject = 'General Inquiry';
+        let subject = 'Demande générale';
         let body = rawMsg;
         if (subjectMatch) {
           subject = subjectMatch[1].trim();
@@ -125,8 +137,9 @@ export default function LeadsPage() {
 
         return {
           id: item.id,
+          isOrderLog,
           isAffiliate,
-          name: decodeHtml(item.name || 'Visitor'),
+          name: decodeHtml(item.name || 'Visiteur'),
           email: item.email || '',
           rawSubject: decodeHtml(subject),
           subject: classification.displayLabel,
@@ -134,7 +147,7 @@ export default function LeadsPage() {
           badgeClass: classification.badgeClass,
           message: decodeHtml(body),
           created_at: item.created_at,
-          date: new Date(item.created_at || new Date()).toLocaleDateString('en-GB', { 
+          date: new Date(item.created_at || new Date()).toLocaleDateString('fr-FR', { 
             day: 'numeric', 
             month: 'short', 
             year: 'numeric',
@@ -142,13 +155,13 @@ export default function LeadsPage() {
             minute: '2-digit'
           })
         };
-      }).filter((c: any) => !c.isAffiliate);
+      }).filter((c: any) => !c.isOrderLog && !c.isAffiliate);
 
       const parsedSubscribers = (data.subscribers || []).map((item: any) => ({
         id: item.id,
         email: item.email,
         source: item.source || 'Newsletter',
-        date: new Date(item.subscribed_at || new Date()).toLocaleDateString('en-GB', { 
+        date: new Date(item.subscribed_at || new Date()).toLocaleDateString('fr-FR', { 
           day: 'numeric', 
           month: 'short', 
           year: 'numeric' 
@@ -159,7 +172,7 @@ export default function LeadsPage() {
       setSubscribers(parsedSubscribers);
     } catch (err) {
       console.error(err);
-      toast.error('Error loading leads.');
+      toast.error('Erreur lors du chargement des contacts.');
     } finally {
       setLoading(false);
     }
@@ -174,28 +187,28 @@ export default function LeadsPage() {
   }, [searchQuery, activeTab, subjectFilter]);
 
   const handleDeleteContact = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to delete the message from ${name}?`)) return;
+    if (!confirm(`Êtes-vous sûr de vouloir supprimer le message de ${name} ?`)) return;
     setDeletingId(id);
     try {
       await deleteContactMessage(id);
       setContacts(prev => prev.filter(c => c.id !== id));
-      toast.success('Message deleted!');
+      toast.success('Message supprimé !');
     } catch (e: any) {
-      toast.error('Error deleting message.');
+      toast.error('Erreur lors de la suppression du message.');
     } finally {
       setDeletingId(null);
     }
   };
 
   const handleDeleteSubscriber = async (id: string, email: string) => {
-    if (!confirm(`Are you sure you want to delete subscriber ${email}?`)) return;
+    if (!confirm(`Êtes-vous sûr de vouloir supprimer l’abonné ${email} ?`)) return;
     setDeletingId(id);
     try {
       await deleteSubscriber(id);
       setSubscribers(prev => prev.filter(s => s.id !== id));
-      toast.success('Subscriber removed!');
+      toast.success('Abonné supprimé !');
     } catch (e: any) {
-      toast.error('Error deleting subscriber.');
+      toast.error('Erreur lors de la suppression de l’abonné.');
     } finally {
       setDeletingId(null);
     }
@@ -241,9 +254,9 @@ export default function LeadsPage() {
     <div className="animate-in fade-in duration-500 pb-16 text-slate-900 max-w-6xl mx-auto space-y-6 sm:space-y-8 p-3.5 sm:p-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl tracking-tight font-black text-slate-900">Contacts & Leads</h1>
+          <h1 className="text-xl sm:text-2xl tracking-tight font-black text-slate-900">Contacts &amp; Prospects</h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-            Manage contact form inquiries, Horeca quotes, and newsletter subscribers.
+            Gérez les demandes du formulaire de contact, les devis Horeca et les abonnés à la newsletter.
           </p>
         </div>
 
@@ -253,7 +266,7 @@ export default function LeadsPage() {
             className="w-full sm:w-auto h-10 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-98"
           >
             <Download size={14} className="text-[#5E1724]" />
-            <span>Copy All Emails ({subscribers.length})</span>
+            <span>Copier tous les e-mails ({subscribers.length})</span>
           </button>
         )}
       </div>
@@ -268,7 +281,7 @@ export default function LeadsPage() {
           }`}
         >
           <MessageSquare size={16} className={activeTab === 'contact' ? 'text-[#5E1724]' : 'text-slate-400'} />
-          <span>Contact Messages</span>
+          <span>Messages de contact</span>
           <span className={`px-2 py-0.5 text-[10px] rounded-full font-black ${
             activeTab === 'contact' ? 'bg-[#5E1724]/15 text-[#5E1724]' : 'bg-slate-200 text-slate-600'
           }`}>
@@ -285,7 +298,7 @@ export default function LeadsPage() {
           }`}
         >
           <Mail size={16} className={activeTab === 'subscribers' ? 'text-[#5E1724]' : 'text-slate-400'} />
-          <span>Newsletter Subscribers</span>
+          <span>Abonnés newsletter</span>
           <span className={`px-2 py-0.5 text-[10px] rounded-full font-black ${
             activeTab === 'subscribers' ? 'bg-[#5E1724]/15 text-[#5E1724]' : 'bg-slate-200 text-slate-600'
           }`}>
@@ -298,7 +311,7 @@ export default function LeadsPage() {
         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
         <input 
           type="text" 
-          placeholder={activeTab === 'contact' ? "Search by name, email or message..." : "Search subscriber email..."} 
+          placeholder={activeTab === 'contact' ? "Rechercher par nom, e-mail ou message..." : "Rechercher l'e-mail d'un abonné..."} 
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="w-full bg-white border border-slate-200 rounded-2xl py-3 pl-10 pr-9 text-base sm:text-sm font-medium focus:outline-none focus:border-[#5E1724] shadow-2xs transition-colors"
@@ -323,7 +336,7 @@ export default function LeadsPage() {
                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
             }`}
           >
-            <span>All</span>
+            <span>Tous</span>
             <span className={`px-1.5 py-0.2 rounded-md text-[10px] ${subjectFilter === 'all' ? 'bg-white/20' : 'bg-slate-100 text-slate-700'}`}>
               {categoryCounts.all}
             </span>
@@ -337,7 +350,7 @@ export default function LeadsPage() {
                 : 'bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200/80'
             }`}
           >
-            <span>General Inquiry</span>
+            <span>Demande générale</span>
             <span className={`px-1.5 py-0.2 rounded-md text-[10px] ${subjectFilter === 'general' ? 'bg-white/20' : 'bg-blue-200/80 text-blue-900'}`}>
               {categoryCounts.general}
             </span>
@@ -351,7 +364,7 @@ export default function LeadsPage() {
                 : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200/80'
             }`}
           >
-            <span>Customer Support</span>
+            <span>Support client</span>
             <span className={`px-1.5 py-0.2 rounded-md text-[10px] ${subjectFilter === 'support' ? 'bg-white/20' : 'bg-amber-200/80 text-amber-900'}`}>
               {categoryCounts.support}
             </span>
@@ -365,7 +378,7 @@ export default function LeadsPage() {
                 : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200/80'
             }`}
           >
-            <span>Orders & Delivery</span>
+            <span>Commandes &amp; livraison</span>
             <span className={`px-1.5 py-0.2 rounded-md text-[10px] ${subjectFilter === 'shipping' ? 'bg-white/20' : 'bg-emerald-200/80 text-emerald-900'}`}>
               {categoryCounts.shipping}
             </span>
@@ -393,7 +406,7 @@ export default function LeadsPage() {
                 : 'bg-rose-50 text-rose-800 hover:bg-rose-100 border border-rose-200/80'
             }`}
           >
-            <span>Other / Custom</span>
+            <span>Autre / Personnalisé</span>
             <span className={`px-1.5 py-0.2 rounded-md text-[10px] ${subjectFilter === 'other' ? 'bg-white/20' : 'bg-rose-200/80 text-rose-900'}`}>
               {categoryCounts.other}
             </span>
@@ -404,7 +417,7 @@ export default function LeadsPage() {
       {loading ? (
         <div className="p-12 flex flex-col items-center justify-center gap-3">
           <Loader2 className="w-8 h-8 animate-spin text-[#5E1724]" />
-          <p className="text-xs font-bold text-slate-400">Loading data...</p>
+          <p className="text-xs font-bold text-slate-400">Chargement des données...</p>
         </div>
       ) : (
         <>
@@ -412,7 +425,7 @@ export default function LeadsPage() {
             <div className="space-y-4">
               {paginatedData.length === 0 ? (
                 <div className="bg-white border border-slate-200 rounded-3xl p-10 text-center text-slate-400 text-sm font-bold shadow-sm">
-                  {searchQuery || subjectFilter !== 'all' ? 'No messages match the selected filters.' : 'No contact messages received yet.'}
+                  {searchQuery || subjectFilter !== 'all' ? 'Aucun message ne correspond aux filtres sélectionnés.' : 'Aucun message de contact reçu pour le moment.'}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-4">
@@ -439,9 +452,9 @@ export default function LeadsPage() {
                             <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5 font-medium">
                               <span className="break-all">{contact.email}</span>
                               <button
-                                onClick={() => handleCopy(contact.email, `email-${contact.id}`, 'Email')}
+                                onClick={() => handleCopy(contact.email, `email-${contact.id}`, 'E-mail')}
                                 className="text-slate-400 hover:text-slate-900 cursor-pointer p-0.5 shrink-0"
-                                title="Copy email"
+                                title="Copier l'e-mail"
                               >
                                 {copiedKey === `email-${contact.id}` ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
                               </button>
@@ -466,7 +479,7 @@ export default function LeadsPage() {
                             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors shadow-2xs"
                           >
                             <Send size={13} className="text-[#5E1724]" />
-                            <span>Reply via Email</span>
+                            <span>Répondre par e-mail</span>
                           </a>
 
                           <button
@@ -475,7 +488,7 @@ export default function LeadsPage() {
                             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
                           >
                             {copiedKey === `msg-${contact.id}` ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
-                            <span>Copy Text</span>
+                            <span>Copier le texte</span>
                           </button>
                         </div>
 
@@ -485,10 +498,10 @@ export default function LeadsPage() {
                             onClick={() => handleDeleteContact(contact.id, contact.name)}
                             disabled={deletingId === contact.id}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-red-600 hover:text-red-700 bg-red-50/70 hover:bg-red-100 border border-red-200/60 transition-all cursor-pointer disabled:opacity-50"
-                            title="Delete message"
+                            title="Supprimer le message"
                           >
                             {deletingId === contact.id ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
-                            <span>Delete</span>
+                            <span>Supprimer</span>
                           </button>
                         </div>
                       </div>
@@ -503,7 +516,7 @@ export default function LeadsPage() {
             <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-3xl shadow-sm overflow-hidden">
               {paginatedData.length === 0 ? (
                 <div className="p-10 text-center text-slate-400 text-sm font-bold">
-                  {searchQuery ? 'No subscribers match your search.' : 'No subscribers registered yet.'}
+                  {searchQuery ? 'Aucun abonné ne correspond à votre recherche.' : 'Aucun abonné enregistré pour le moment.'}
                 </div>
               ) : (
                 <div className="divide-y divide-slate-100">
@@ -521,7 +534,7 @@ export default function LeadsPage() {
                             {sub.email}
                           </span>
                           <span className="text-[11px] text-slate-400 font-medium">
-                            Subscribed on {sub.date}
+                            Inscrit le {sub.date}
                           </span>
                         </div>
                       </div>
@@ -532,9 +545,9 @@ export default function LeadsPage() {
                         </span>
 
                         <button
-                          onClick={() => handleCopy(sub.email, `sub-${sub.id}`, 'Email')}
+                          onClick={() => handleCopy(sub.email, `sub-${sub.id}`, 'E-mail')}
                           className="p-2 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-                          title="Copy email"
+                          title="Copier l'e-mail"
                         >
                           {copiedKey === `sub-${sub.id}` ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
                         </button>
@@ -543,7 +556,7 @@ export default function LeadsPage() {
                           onClick={() => handleDeleteSubscriber(sub.id, sub.email)}
                           disabled={deletingId === sub.id}
                           className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
-                          title="Delete subscriber"
+                          title="Supprimer l'abonné"
                         >
                           {deletingId === sub.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
                         </button>
@@ -558,7 +571,7 @@ export default function LeadsPage() {
           {totalPages > 1 && (
             <div className="flex items-center justify-between p-4 bg-white border border-slate-200 rounded-2xl shadow-2xs">
               <span className="text-xs font-bold text-slate-500">
-                Page <span className="font-black text-slate-900">{currentPage}</span> of <span className="font-black text-slate-900">{totalPages}</span>
+                Page <span className="font-black text-slate-900">{currentPage}</span> sur <span className="font-black text-slate-900">{totalPages}</span>
               </span>
               <div className="flex gap-2">
                 <button 
@@ -566,14 +579,14 @@ export default function LeadsPage() {
                   onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                   className="px-3.5 py-2 text-xs font-bold bg-white border border-slate-200 rounded-xl text-slate-700 disabled:opacity-40 hover:bg-slate-50 transition-colors cursor-pointer"
                 >
-                  Previous
+                  Précédent
                 </button>
                 <button 
                   disabled={currentPage === totalPages}
                   onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                   className="px-3.5 py-2 text-xs font-bold bg-white border border-slate-200 rounded-xl text-slate-700 disabled:opacity-40 hover:bg-slate-50 transition-colors cursor-pointer"
                 >
-                  Next
+                  Suivant
                 </button>
               </div>
             </div>

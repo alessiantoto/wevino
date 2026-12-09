@@ -24,7 +24,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
           "p-2 rounded-lg text-slate-500 hover:bg-slate-200 transition-colors",
           editor.isActive('heading', { level: 2 }) && "bg-slate-200 text-slate-900"
         )}
-        title="Heading"
+        title="Titre"
       >
         <Heading2 size={16} />
       </button>
@@ -35,7 +35,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
           "p-2 rounded-lg text-slate-500 hover:bg-slate-200 transition-colors",
           editor.isActive('bold') && "bg-slate-200 text-slate-900"
         )}
-        title="Bold"
+        title="Gras"
       >
         <Bold size={16} />
       </button>
@@ -45,7 +45,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
           "p-2 rounded-lg text-slate-500 hover:bg-slate-200 transition-colors",
           editor.isActive('italic') && "bg-slate-200 text-slate-900"
         )}
-        title="Italic"
+        title="Italique"
       >
         <Italic size={16} />
       </button>
@@ -56,7 +56,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
           "p-2 rounded-lg text-slate-500 hover:bg-slate-200 transition-colors",
           editor.isActive('bulletList') && "bg-slate-200 text-slate-900"
         )}
-        title="Bullet List"
+        title="Liste à puces"
       >
         <List size={16} />
       </button>
@@ -66,7 +66,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
           "p-2 rounded-lg text-slate-500 hover:bg-slate-200 transition-colors",
           editor.isActive('orderedList') && "bg-slate-200 text-slate-900"
         )}
-        title="Numbered List"
+        title="Liste numérotée"
       >
         <ListOrdered size={16} />
       </button>

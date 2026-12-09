@@ -54,11 +54,11 @@ export default function ProductEditorPage() {
     setSaving(true);
     try {
       await updateProductAdmin(product as any);
-      toast.success("Product updated successfully!");
+      toast.success("Produit mis à jour avec succès !");
       router.refresh();
     } catch (err) {
       console.error(err);
-      toast.error("An error occurred while saving the product.");
+      toast.error("Une erreur est survenue lors de l'enregistrement du produit.");
     } finally {
       setSaving(false);
     }
@@ -75,9 +75,9 @@ export default function ProductEditorPage() {
   if (!product) {
     return (
         <div className="py-20 mt-8 text-center bg-white rounded-3xl border border-slate-100 max-w-lg mx-auto shadow-sm">
-          <p className="text-slate-500 font-bold mb-4">Product not found.</p>
+          <p className="text-slate-500 font-bold mb-4">Produit introuvable.</p>
           <Link href="/admin/products" className="text-[#5E1724] font-black hover:underline">
-            Back to products
+            Retour aux produits
           </Link>
         </div>
     );
@@ -109,7 +109,7 @@ export default function ProductEditorPage() {
             className="h-12 px-6 rounded-xl bg-[#5E1724] text-black font-black flex items-center gap-2 hover:bg-[#3D0E17] transition-all disabled:opacity-50 shadow-sm"
           >
             {saving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
-            Save Changes
+            Enregistrer
           </button>
         </div>
 
@@ -119,21 +119,21 @@ export default function ProductEditorPage() {
             onClick={() => setActiveTab('general')}
             className={`px-6 py-4 text-sm font-black uppercase tracking-wider transition-colors border-b-2 whitespace-nowrap ${activeTab === 'general' ? 'border-[#5E1724] text-[#5E1724]' : 'border-transparent text-slate-400 hover:text-slate-900'}`}
           >
-            General Information
+            Informations générales
           </button>
           {product.variants && (
             <button
               onClick={() => setActiveTab('variants')}
               className={`px-6 py-4 text-sm font-black uppercase tracking-wider transition-colors border-b-2 whitespace-nowrap ${activeTab === 'variants' ? 'border-[#5E1724] text-[#5E1724]' : 'border-transparent text-slate-400 hover:text-slate-900'}`}
             >
-              Variants
+              Variantes
             </button>
           )}
           <button
             onClick={() => setActiveTab('images')}
             className={`px-6 py-4 text-sm font-black uppercase tracking-wider transition-colors border-b-2 whitespace-nowrap ${activeTab === 'images' ? 'border-[#5E1724] text-[#5E1724]' : 'border-transparent text-slate-400 hover:text-slate-900'}`}
           >
-            Imagini
+            Images
           </button>
         </div>
 

@@ -525,6 +525,23 @@ export async function getAdminInvoices() {
   return data || [];
 }
 
+const AUTOMATED_CONTACT_LOG_MESSAGE_PREFIXES = [
+  '[commande wevino',
+  '[wevino order',
+  '[mollie',
+  '[stripe',
+  '[alerte stock',
+];
+
+function isAutomatedContactLog(row: { message?: string | null; subject?: string | null }): boolean {
+  const msg = (row?.message || '').trimStart().toLowerCase();
+  const subject = (row?.subject || '').trimStart().toLowerCase();
+  if (AUTOMATED_CONTACT_LOG_MESSAGE_PREFIXES.some((prefix) => msg.startsWith(prefix))) {
+    return true;
+  }
+  return subject.startsWith('commande wevino');
+}
+
 // Leads (Subscribers, Contact, Scratch)
 export async function getAdminLeads() {
   const isAuthorized = await isAdminAuthorized();
@@ -542,9 +559,13 @@ export async function getAdminLeads() {
     supabase.from('scratch_tickets').select('*').order('created_at', { ascending: false })
   ]);
   
+  const filteredContactMessages = (contactMessages || []).filter(
+    (msg) => !isAutomatedContactLog(msg)
+  );
+
   return {
     subscribers: subscribers || [],
-    contactMessages: contactMessages || [],
+    contactMessages: filteredContactMessages,
     scratchTickets: scratchTickets || []
   };
 }

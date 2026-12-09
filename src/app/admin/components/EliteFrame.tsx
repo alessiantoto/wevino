@@ -81,7 +81,7 @@ export function EliteFrame({ navGroups = ADMIN_NAV_GROUPS }: EliteFrameProps) {
 
       {/* Unified Desktop Sidebar & Mobile Drawer */}
       <aside
-        aria-label="WeVino Admin Navigation"
+        aria-label="Navigation Administration WeVino"
         className={`
           flex flex-col h-dvh bg-white border-r border-slate-200 z-[10001] md:z-30
           fixed top-0 transition-transform duration-300 ease-in-out
@@ -100,7 +100,7 @@ export function EliteFrame({ navGroups = ADMIN_NAV_GROUPS }: EliteFrameProps) {
             <div className="bg-[#FAF6F0] w-10 h-10 sm:w-11 sm:h-11 rounded-[12px] flex items-center justify-center shadow-xs shrink-0 overflow-hidden border border-[#E6DDD0]">
               <Image
                 src="/images/wevino-logo.jpg"
-                alt="WeVino Logo"
+                alt="Logo WeVino"
                 width={44}
                 height={44}
                 className="w-full h-full object-cover hover:scale-105 transition-transform"
@@ -119,7 +119,7 @@ export function EliteFrame({ navGroups = ADMIN_NAV_GROUPS }: EliteFrameProps) {
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
-            aria-label="Close navigation menu"
+            aria-label="Fermer le menu de navigation"
             className="md:hidden w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors active:scale-90 shrink-0 cursor-pointer"
           >
             <X size={18} strokeWidth={2.5} />
@@ -191,7 +191,7 @@ export function EliteFrame({ navGroups = ADMIN_NAV_GROUPS }: EliteFrameProps) {
                 {adminEmail}
               </p>
               <p className="text-[8px] text-slate-500 font-bold uppercase tracking-widest">
-                Cellar Admin
+                Admin de la cave
               </p>
             </div>
             <button
@@ -203,8 +203,8 @@ export function EliteFrame({ navGroups = ADMIN_NAV_GROUPS }: EliteFrameProps) {
                 window.location.href = '/admin/login';
               }}
               className="text-slate-400 hover:text-red-600 transition-colors p-1.5 rounded-lg hover:bg-red-50 cursor-pointer shrink-0"
-              title="Sign Out"
-              aria-label="Sign Out"
+              title="Se déconnecter"
+              aria-label="Se déconnecter"
             >
               <LogOut size={16} />
             </button>

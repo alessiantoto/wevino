@@ -148,7 +148,7 @@ export default function ReviewsPage() {
       }
     } catch (error) {
       console.error("Error fetching data:", error);
-      toast.error("Failed to load reviews.");
+      toast.error("Impossible de charger les avis.");
     } finally {
       setLoading(false);
     }
@@ -160,14 +160,14 @@ export default function ReviewsPage() {
       setReviews(reviews.map(r => r.id === id ? { ...r, status: newStatus } : r));
       toast.success(
         newStatus === 'approved' 
-          ? "Review approved!" 
+          ? "Avis approuvé !" 
           : newStatus === 'rejected' 
-            ? "Review rejected." 
-            : "Status set to Pending."
+            ? "Avis refusé." 
+            : "Statut défini sur En attente."
       );
     } catch (error) {
       console.error("Failed to update status", error);
-      toast.error("An error occurred while updating status.");
+      toast.error("Une erreur est survenue lors de la mise à jour du statut.");
     }
   };
 
@@ -176,17 +176,17 @@ export default function ReviewsPage() {
       await deleteReview(id);
       setReviews(reviews.filter(r => r.id !== id));
       setReviewToDelete(null);
-      toast.success("Review permanently deleted.");
+      toast.success("Avis supprimé définitivement.");
     } catch (error) {
       console.error("Failed to delete", error);
-      toast.error("An error occurred while deleting.");
+      toast.error("Une erreur est survenue lors de la suppression.");
     }
   };
 
   const handleAddSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newReview.product_id || !newReview.customer_name || !newReview.comment) {
-      toast.error("Please fill in all required fields.");
+      toast.error("Veuillez remplir tous les champs obligatoires.");
       return;
     }
     setSubmitting(true);
@@ -216,11 +216,11 @@ export default function ReviewsPage() {
       setImageFile(null);
       setImagePreview(null);
       setIsAddModalOpen(false);
-      toast.success("Review added successfully!");
+      toast.success("Avis ajouté avec succès !");
       fetchData();
     } catch (error) {
       console.error("Failed to add review", error);
-      toast.error("Error adding review.");
+      toast.error("Erreur lors de l'ajout de l'avis.");
     } finally {
       setSubmitting(false);
     }
@@ -229,7 +229,7 @@ export default function ReviewsPage() {
   const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingReview.customer_name || !editingReview.comment) {
-      toast.error("Please fill in all required fields.");
+      toast.error("Veuillez remplir tous les champs obligatoires.");
       return;
     }
     setSubmitting(true);
@@ -250,11 +250,11 @@ export default function ReviewsPage() {
       setEditingReview(null);
       setImageFile(null);
       setImagePreview(null);
-      toast.success("Review updated!");
+      toast.success("Avis mis à jour !");
       fetchData();
     } catch (error) {
       console.error("Failed to edit review", error);
-      toast.error("Error updating review.");
+      toast.error("Erreur lors de la mise à jour de l'avis.");
     } finally {
       setSubmitting(false);
     }
@@ -309,8 +309,8 @@ export default function ReviewsPage() {
             <MessageSquare size={22} className="sm:w-6 sm:h-6" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Customer Reviews</h1>
-            <p className="text-xs sm:text-sm text-slate-500 font-medium">Moderate customer reviews and inspect uploaded tasting photos</p>
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Avis clients</h1>
+            <p className="text-xs sm:text-sm text-slate-500 font-medium">Modérez les avis clients et vérifiez les photos de dégustation publiées</p>
           </div>
         </div>
 
@@ -319,7 +319,7 @@ export default function ReviewsPage() {
           className="w-full sm:w-auto h-11 px-5 bg-secondary hover:bg-[#3B4A1C] active:scale-98 text-slate-950 font-black rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm shadow-[#4A5D23]/20 cursor-pointer text-xs sm:text-sm"
         >
           <Plus size={16} />
-          <span>Add Manually</span>
+          <span>Ajouter manuellement</span>
         </button>
       </div>
 
@@ -332,7 +332,7 @@ export default function ReviewsPage() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             <input 
               type="text" 
-              placeholder="Search by customer, wine, title or review text..." 
+              placeholder="Rechercher par client, vin, titre ou commentaire..." 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 pl-10 pr-10 text-base sm:text-sm font-medium focus:outline-none focus:border-[#4A5D23] transition-colors"
@@ -358,10 +358,10 @@ export default function ReviewsPage() {
                   ? 'bg-white text-slate-900 shadow-2xs' 
                   : 'text-slate-500 hover:text-slate-800'
               }`}
-              title="Display as Cards"
+              title="Afficher en cartes"
             >
               <LayoutGrid size={14} />
-              <span>Cards</span>
+              <span>Cartes</span>
             </button>
             <button
               type="button"
@@ -371,10 +371,10 @@ export default function ReviewsPage() {
                   ? 'bg-white text-slate-900 shadow-2xs' 
                   : 'text-slate-500 hover:text-slate-800'
               }`}
-              title="Display as Table"
+              title="Afficher en tableau"
             >
               <TableIcon size={14} />
-              <span>Table</span>
+              <span>Tableau</span>
             </button>
           </div>
 
@@ -390,7 +390,7 @@ export default function ReviewsPage() {
                 : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200'
             }`}
           >
-            <span>All</span>
+            <span>Tous</span>
             <span className={`px-1.5 py-0.2 rounded-md text-[10px] ${statusFilter === 'all' ? 'bg-white/20' : 'bg-slate-200/80 text-slate-700'}`}>
               {counts.all}
             </span>
@@ -405,7 +405,7 @@ export default function ReviewsPage() {
             }`}
           >
             <Clock size={12} />
-            <span>Pending</span>
+            <span>En attente</span>
             <span className={`px-1.5 py-0.2 rounded-md text-[10px] ${statusFilter === 'pending' ? 'bg-black/20' : 'bg-amber-200/80 text-amber-900'}`}>
               {counts.pending}
             </span>
@@ -420,7 +420,7 @@ export default function ReviewsPage() {
             }`}
           >
             <Check size={12} />
-            <span>Approved</span>
+            <span>Approuvés</span>
             <span className={`px-1.5 py-0.2 rounded-md text-[10px] ${statusFilter === 'approved' ? 'bg-white/20' : 'bg-emerald-200/80 text-emerald-900'}`}>
               {counts.approved}
             </span>
@@ -435,7 +435,7 @@ export default function ReviewsPage() {
             }`}
           >
             <X size={12} />
-            <span>Rejected</span>
+            <span>Refusés</span>
             <span className={`px-1.5 py-0.2 rounded-md text-[10px] ${statusFilter === 'rejected' ? 'bg-white/20' : 'bg-red-200/80 text-red-900'}`}>
               {counts.rejected}
             </span>
@@ -450,7 +450,7 @@ export default function ReviewsPage() {
             }`}
           >
             <ImageIcon size={12} />
-            <span>With Photos</span>
+            <span>Avec photos</span>
             <span className={`px-1.5 py-0.2 rounded-md text-[10px] ${statusFilter === 'with_photos' ? 'bg-black/20' : 'bg-secondary/20 text-[#008ba3]'}`}>
               {counts.withPhotos}
             </span>
@@ -464,7 +464,7 @@ export default function ReviewsPage() {
           <div className="w-10 h-10 rounded-2xl bg-secondary/10 text-[#008ba3] flex items-center justify-center animate-spin">
             <MessageSquare size={20} />
           </div>
-          <p className="text-xs font-bold text-slate-400">Loading reviews...</p>
+          <p className="text-xs font-bold text-slate-400">Chargement des avis...</p>
         </div>
       ) : filteredReviews.length === 0 ? (
         <div className="p-16 bg-white border border-slate-200/80 rounded-3xl text-center flex flex-col items-center justify-center gap-3">
@@ -472,9 +472,9 @@ export default function ReviewsPage() {
             <MessageSquare size={26} />
           </div>
           <div>
-            <h3 className="font-heading font-black text-sm text-slate-800">No reviews found</h3>
+            <h3 className="font-heading font-black text-sm text-slate-800">Aucun avis trouvé</h3>
             <p className="text-xs text-slate-400 mt-1 max-w-sm">
-              {searchQuery ? 'No reviews match your current search query.' : 'There are no reviews in this category yet.'}
+              {searchQuery ? 'Aucun avis ne correspond à votre recherche actuelle.' : 'Aucun avis dans cette catégorie pour le moment.'}
             </p>
           </div>
         </div>
@@ -484,7 +484,7 @@ export default function ReviewsPage() {
           <div className={`${desktopViewMode === 'cards' ? 'grid' : 'grid md:hidden'} grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5`}>
             {filteredReviews.map((rev) => {
               const reviewImages = getReviewImages(rev);
-              const prodName = typeof rev.product?.name === 'string' ? rev.product.name : (rev.product?.name as any)?.fr || (rev.product?.name as any)?.en || (rev.product?.name as any)?.nl || 'Product';
+              const prodName = typeof rev.product?.name === 'string' ? rev.product.name : (rev.product?.name as any)?.fr || (rev.product?.name as any)?.en || (rev.product?.name as any)?.nl || 'Produit';
 
               return (
                 <div 
@@ -513,12 +513,12 @@ export default function ReviewsPage() {
                             {rev.is_verified_buyer && (
                               <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-1.5 py-0.2 rounded-md">
                                 <ShieldCheck size={11} />
-                                <span>Verified</span>
+                                <span>Vérifié</span>
                               </span>
                             )}
                           </div>
                           <span className="text-[11px] font-bold text-slate-400">
-                            {new Date(rev.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                            {new Date(rev.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}
                           </span>
                         </div>
                       </div>
@@ -534,7 +534,7 @@ export default function ReviewsPage() {
                         <span className={`w-1.5 h-1.5 rounded-full ${
                           rev.status === 'approved' ? 'bg-emerald-500' : rev.status === 'rejected' ? 'bg-red-500' : 'bg-amber-500'
                         }`} />
-                        {rev.status === 'approved' ? 'Approved' : rev.status === 'rejected' ? 'Rejected' : 'Pending'}
+                        {rev.status === 'approved' ? 'Approuvé' : rev.status === 'rejected' ? 'Refusé' : 'En attente'}
                       </span>
                     </div>
 
@@ -584,9 +584,9 @@ export default function ReviewsPage() {
                         <div className="flex items-center justify-between">
                           <span className="text-[11px] font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
                             <ImageIcon size={13} className="text-[#008ba3]" />
-                            <span>Attached photos ({reviewImages.length})</span>
+                            <span>Photos jointes ({reviewImages.length})</span>
                           </span>
-                          <span className="text-[10px] text-slate-400 font-bold">Click photo to zoom</span>
+                          <span className="text-[10px] text-slate-400 font-bold">Cliquer pour agrandir</span>
                         </div>
 
                         <div className="flex items-center gap-2.5 overflow-x-auto pb-1 hide-scrollbar">
@@ -595,11 +595,11 @@ export default function ReviewsPage() {
                               key={imgIdx}
                               onClick={() => openLightbox(reviewImages, imgIdx, rev.customer_name, prodName)}
                               className="group/img relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border-2 border-slate-200 hover:border-[#4A5D23] overflow-hidden bg-slate-900 shrink-0 cursor-pointer transition-all shadow-xs hover:shadow-md hover:scale-105 active:scale-95"
-                              title="Click to enlarge photo"
+                              title="Cliquer pour agrandir la photo"
                             >
                               <img 
                                 src={imgUrl} 
-                                alt={`Review photo ${imgIdx + 1}`} 
+                                alt={`Photo de l'avis ${imgIdx + 1}`} 
                                 className="w-full h-full object-cover group-hover/img:opacity-85 transition-opacity" 
                               />
                               <div className="absolute inset-0 bg-black/30 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center">
@@ -614,7 +614,7 @@ export default function ReviewsPage() {
                       </div>
                     ) : (
                       <div className="text-[11px] text-slate-400 italic pt-1">
-                        No photos attached
+                        Aucune photo jointe
                       </div>
                     )}
 
@@ -630,7 +630,7 @@ export default function ReviewsPage() {
                           className="flex-1 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
                         >
                           <CheckCircle2 size={14} />
-                          <span>Approve</span>
+                          <span>Approuver</span>
                         </button>
                       )}
                       
@@ -645,7 +645,7 @@ export default function ReviewsPage() {
                           }`}
                         >
                           <XCircle size={14} />
-                          <span>Reject</span>
+                          <span>Refuser</span>
                         </button>
                       )}
                     </div>
@@ -661,7 +661,7 @@ export default function ReviewsPage() {
                           setImageFile(null);
                         }}
                         className="p-2 text-slate-400 hover:text-[#008ba3] hover:bg-[#4A5D23]/10 rounded-xl transition-colors cursor-pointer"
-                        title="Edit review"
+                        title="Modifier l'avis"
                       >
                         <Edit2 size={16} />
                       </button>
@@ -671,7 +671,7 @@ export default function ReviewsPage() {
                         type="button"
                         onClick={() => setReviewToDelete(rev)}
                         className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors cursor-pointer shrink-0"
-                        title="Delete permanently"
+                        title="Supprimer définitivement"
                       >
                         <Trash2 size={16} />
                       </button>
@@ -689,19 +689,19 @@ export default function ReviewsPage() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/80">
-                    <th className="px-5 py-4 text-[11px] font-black text-slate-500 uppercase tracking-wider">Customer & Date</th>
-                    <th className="px-5 py-4 text-[11px] font-black text-slate-500 uppercase tracking-wider">Rating</th>
-                    <th className="px-5 py-4 text-[11px] font-black text-slate-500 uppercase tracking-wider">Product</th>
-                    <th className="px-5 py-4 text-[11px] font-black text-slate-500 uppercase tracking-wider w-1/4">Comment</th>
-                    <th className="px-5 py-4 text-[11px] font-black text-slate-500 uppercase tracking-wider">Customer Photo</th>
-                    <th className="px-5 py-4 text-[11px] font-black text-slate-500 uppercase tracking-wider">Status</th>
+                    <th className="px-5 py-4 text-[11px] font-black text-slate-500 uppercase tracking-wider">Client &amp; Date</th>
+                    <th className="px-5 py-4 text-[11px] font-black text-slate-500 uppercase tracking-wider">Note</th>
+                    <th className="px-5 py-4 text-[11px] font-black text-slate-500 uppercase tracking-wider">Produit</th>
+                    <th className="px-5 py-4 text-[11px] font-black text-slate-500 uppercase tracking-wider w-1/4">Commentaire</th>
+                    <th className="px-5 py-4 text-[11px] font-black text-slate-500 uppercase tracking-wider">Photo client</th>
+                    <th className="px-5 py-4 text-[11px] font-black text-slate-500 uppercase tracking-wider">Statut</th>
                     <th className="px-5 py-4 text-[11px] font-black text-slate-500 uppercase tracking-wider text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredReviews.map((rev) => {
                     const reviewImages = getReviewImages(rev);
-                    const prodName = typeof rev.product?.name === 'string' ? rev.product.name : (rev.product?.name as any)?.fr || (rev.product?.name as any)?.en || (rev.product?.name as any)?.nl || 'Product';
+                    const prodName = typeof rev.product?.name === 'string' ? rev.product.name : (rev.product?.name as any)?.fr || (rev.product?.name as any)?.en || (rev.product?.name as any)?.nl || 'Produit';
 
                     return (
                       <tr 
@@ -715,11 +715,11 @@ export default function ReviewsPage() {
                           <div className="flex flex-col">
                             <span className="text-sm font-black text-slate-900">{rev.customer_name}</span>
                             <span className="text-[11px] font-bold text-slate-400 mt-0.5">
-                              {new Date(rev.created_at).toLocaleDateString('en-GB')}
+                              {new Date(rev.created_at).toLocaleDateString('fr-FR')}
                             </span>
                             {rev.is_verified_buyer && (
                               <span className="text-[9px] font-bold text-emerald-700 mt-0.5">
-                                ✓ Verified Buyer
+                                ✓ Acheteur vérifié
                               </span>
                             )}
                           </div>
@@ -769,9 +769,9 @@ export default function ReviewsPage() {
                               <div
                                 onClick={() => openLightbox(reviewImages, 0, rev.customer_name, prodName)}
                                 className="relative group/img w-14 h-14 rounded-2xl border-2 border-slate-200 hover:border-[#4A5D23] overflow-hidden bg-slate-900 cursor-pointer shadow-xs hover:shadow-md transition-all shrink-0 hover:scale-105"
-                                title="Click to enlarge photo"
+                                title="Cliquer pour agrandir la photo"
                               >
-                                <img src={reviewImages[0]} alt="Review photo" className="w-full h-full object-cover group-hover/img:opacity-85 transition-opacity" />
+                                <img src={reviewImages[0]} alt="Photo de l'avis" className="w-full h-full object-cover group-hover/img:opacity-85 transition-opacity" />
                                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center">
                                   <Maximize2 size={16} className="text-white drop-shadow" />
                                 </div>
@@ -787,7 +787,7 @@ export default function ReviewsPage() {
                               )}
                             </div>
                           ) : (
-                            <span className="text-xs text-slate-400 italic">No photos</span>
+                            <span className="text-xs text-slate-400 italic">Aucune photo</span>
                           )}
                         </td>
 
@@ -800,7 +800,7 @@ export default function ReviewsPage() {
                                 ? 'bg-red-50 text-red-800 border-red-200' 
                                 : 'bg-amber-50 text-amber-800 border-amber-200'
                           }`}>
-                            {rev.status === 'approved' ? 'Approved' : rev.status === 'rejected' ? 'Rejected' : 'Pending'}
+                            {rev.status === 'approved' ? 'Approuvé' : rev.status === 'rejected' ? 'Refusé' : 'En attente'}
                           </span>
                         </td>
 
@@ -811,7 +811,7 @@ export default function ReviewsPage() {
                               <button 
                                 onClick={() => handleStatusChange(rev.id, 'approved')} 
                                 className="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl transition-colors cursor-pointer" 
-                                title="Approve"
+                                title="Approuver"
                               >
                                 <CheckCircle2 size={18} />
                               </button>
@@ -820,7 +820,7 @@ export default function ReviewsPage() {
                               <button 
                                 onClick={() => handleStatusChange(rev.id, 'rejected')} 
                                 className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors cursor-pointer" 
-                                title="Reject"
+                                title="Refuser"
                               >
                                 <XCircle size={18} />
                               </button>
@@ -833,14 +833,14 @@ export default function ReviewsPage() {
                                 setImageFile(null);
                               }} 
                               className="p-2 text-slate-400 hover:text-[#008ba3] hover:bg-[#4A5D23]/10 rounded-xl transition-colors cursor-pointer" 
-                              title="Edit review"
+                              title="Modifier l'avis"
                             >
                               <Edit2 size={18} />
                             </button>
                             <button 
                               onClick={() => setReviewToDelete(rev)} 
                               className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors cursor-pointer" 
-                              title="Delete permanently"
+                              title="Supprimer définitivement"
                             >
                               <Trash2 size={18} />
                             </button>
@@ -870,10 +870,10 @@ export default function ReviewsPage() {
             <div className="w-full flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-800 bg-slate-950/70 text-white">
               <div className="min-w-0 pr-2">
                 <p className="text-xs sm:text-sm font-black truncate">
-                  Review photo • {lightbox.customerName}
+                  Photo de l&apos;avis • {lightbox.customerName}
                 </p>
                 <p className="text-[11px] text-secondary truncate">
-                  {lightbox.productName} ({lightbox.currentIndex + 1} of {lightbox.images.length})
+                  {lightbox.productName} ({lightbox.currentIndex + 1} sur {lightbox.images.length})
                 </p>
               </div>
 
@@ -883,14 +883,14 @@ export default function ReviewsPage() {
                   target="_blank" 
                   rel="noreferrer" 
                   className="p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-xl transition-colors cursor-pointer"
-                  title="Open full resolution in new tab"
+                  title="Ouvrir en pleine résolution dans un nouvel onglet"
                 >
                   <ExternalLink size={16} />
                 </a>
                 <button
                   onClick={() => setLightbox(null)}
                   className="p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-xl transition-colors cursor-pointer"
-                  title="Close (Esc)"
+                  title="Fermer (Échap)"
                 >
                   <X size={18} />
                 </button>
@@ -907,7 +907,7 @@ export default function ReviewsPage() {
                     currentIndex: (lightbox.currentIndex - 1 + lightbox.images.length) % lightbox.images.length
                   })}
                   className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center transition-colors cursor-pointer border border-white/10 shadow-lg"
-                  title="Previous photo (Left arrow)"
+                  title="Photo précédente (Flèche gauche)"
                 >
                   <ChevronLeft size={22} />
                 </button>
@@ -915,7 +915,7 @@ export default function ReviewsPage() {
 
               <img 
                 src={lightbox.images[lightbox.currentIndex]} 
-                alt="Enlarged review photo" 
+                alt="Photo de l'avis agrandie" 
                 className="max-w-full max-h-[66vh] object-contain rounded-2xl shadow-xl border border-white/5 animate-in zoom-in-95 duration-150" 
               />
 
@@ -927,7 +927,7 @@ export default function ReviewsPage() {
                     currentIndex: (lightbox.currentIndex + 1) % lightbox.images.length
                   })}
                   className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center transition-colors cursor-pointer border border-white/10 shadow-lg"
-                  title="Next photo (Right arrow)"
+                  title="Photo suivante (Flèche droite)"
                 >
                   <ChevronRight size={22} />
                 </button>
@@ -970,9 +970,9 @@ export default function ReviewsPage() {
             </div>
 
             <div>
-              <h3 className="font-heading font-black text-lg text-slate-900">Delete Review</h3>
+              <h3 className="font-heading font-black text-lg text-slate-900">Supprimer l&apos;avis</h3>
               <p className="text-xs sm:text-sm text-slate-500 mt-1 leading-relaxed">
-                Are you sure you want to permanently delete the review submitted by <span className="font-black text-slate-900">{reviewToDelete.customer_name}</span>? This action cannot be undone.
+                Êtes-vous sûr de vouloir supprimer définitivement l&apos;avis publié par <span className="font-black text-slate-900">{reviewToDelete.customer_name}</span> ? Cette action est irréversible.
               </p>
             </div>
 
@@ -982,7 +982,7 @@ export default function ReviewsPage() {
                 onClick={() => setReviewToDelete(null)}
                 className="px-4 py-2.5 font-bold text-xs sm:text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
               >
-                Cancel
+                Annuler
               </button>
               <button
                 type="button"
@@ -990,7 +990,7 @@ export default function ReviewsPage() {
                 className="px-4 py-2.5 font-black text-xs sm:text-sm text-white bg-red-600 hover:bg-red-700 active:scale-95 rounded-xl transition-all flex items-center gap-1.5 shadow-sm shadow-red-500/20 cursor-pointer"
               >
                 <Trash2 size={15} />
-                <span>Delete Permanently</span>
+                <span>Supprimer définitivement</span>
               </button>
             </div>
           </div>
@@ -1007,8 +1007,8 @@ export default function ReviewsPage() {
                   <Star size={20} className="fill-[#008ba3]" />
                 </div>
                 <div>
-                  <h3 className="text-base sm:text-lg font-black text-slate-900">Add Manual Review</h3>
-                  <p className="text-xs text-slate-500">This review will be auto-approved on the storefront.</p>
+                  <h3 className="text-base sm:text-lg font-black text-slate-900">Ajouter un avis manuel</h3>
+                  <p className="text-xs text-slate-500">Cet avis sera automatiquement approuvé sur la boutique.</p>
                 </div>
               </div>
               <button 
@@ -1022,7 +1022,7 @@ export default function ReviewsPage() {
             <form onSubmit={handleAddSubmit} className="p-5 sm:p-6 space-y-4">
               {/* Product Select */}
               <div className="space-y-1.5 relative">
-                <label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Product *</label>
+                <label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Produit *</label>
                 <div className="relative">
                   <div 
                     onClick={() => { setIsProductDropdownOpen(!isProductDropdownOpen); setIsRatingDropdownOpen(false); }}
@@ -1032,9 +1032,9 @@ export default function ReviewsPage() {
                       {newReview.product_id 
                         ? (() => {
                             const p = products.find(p => p.id === newReview.product_id);
-                            return p ? (typeof p.name === 'string' ? p.name : p.name?.fr || p.name?.en || p.name?.nl) : 'Select product';
+                            return p ? (typeof p.name === 'string' ? p.name : p.name?.fr || p.name?.en || p.name?.nl) : 'Sélectionner un produit';
                           })()
-                        : 'Select product'
+                        : 'Sélectionner un produit'
                       }
                     </span>
                     <ChevronDown size={16} className={`text-slate-400 transition-transform ${isProductDropdownOpen ? 'rotate-180 text-secondary' : ''}`} />
@@ -1067,19 +1067,19 @@ export default function ReviewsPage() {
               {/* Customer Name & Rating */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Customer Name *</label>
+                  <label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Nom du client *</label>
                   <input 
                     type="text" 
                     value={newReview.customer_name}
                     onChange={(e) => setNewReview({...newReview, customer_name: e.target.value})}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-base sm:text-sm font-bold text-slate-900 focus:outline-none focus:border-[#4A5D23] transition-colors"
-                    placeholder="e.g. Marc D."
+                    placeholder="Ex : Marc D."
                     required
                   />
                 </div>
 
                 <div className="space-y-1.5 relative">
-                  <label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Rating *</label>
+                  <label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Note *</label>
                   <div className="relative">
                     <div 
                       onClick={() => { setIsRatingDropdownOpen(!isRatingDropdownOpen); setIsProductDropdownOpen(false); }}
@@ -1087,7 +1087,7 @@ export default function ReviewsPage() {
                     >
                       <span className="flex items-center gap-1">
                         <Star size={14} className="fill-amber-400 text-amber-400" />
-                        <span>{newReview.rating} Stars</span>
+                        <span>{newReview.rating} {newReview.rating > 1 ? 'étoiles' : 'étoile'}</span>
                       </span>
                       <ChevronDown size={16} className={`text-slate-400 transition-transform ${isRatingDropdownOpen ? 'rotate-180 text-secondary' : ''}`} />
                     </div>
@@ -1112,7 +1112,7 @@ export default function ReviewsPage() {
                                   <Star key={i} size={13} className="fill-amber-400 text-amber-400" />
                                 ))}
                               </div>
-                              <span>{num} Stars</span>
+                              <span>{num} {num > 1 ? 'étoiles' : 'étoile'}</span>
                             </div>
                           );
                         })}
@@ -1124,28 +1124,28 @@ export default function ReviewsPage() {
 
               {/* Review Title */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Review Title (Optional)</label>
+                <label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Titre de l&apos;avis (optionnel)</label>
                 <input 
                   type="text" 
                   value={newReview.title}
                   onChange={(e) => setNewReview({...newReview, title: e.target.value})}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-base sm:text-sm font-bold text-slate-900 focus:outline-none focus:border-[#4A5D23] transition-colors"
-                  placeholder="e.g. Remarkable depth and finesse!"
+                  placeholder="Ex : Une profondeur et une finesse remarquables !"
                 />
               </div>
 
               {/* Photo Upload with Preview */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Product Photo (Optional)</label>
+                <label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Photo du produit (optionnel)</label>
                 <div className="flex items-center gap-4">
                   <label className="relative group w-20 h-20 rounded-2xl bg-slate-50 overflow-hidden border-2 border-dashed border-slate-300 hover:border-[#4A5D23] shrink-0 cursor-pointer flex items-center justify-center transition-all shadow-2xs">
                     {imagePreview ? (
-                      <img src={imagePreview} alt="Preview" className="w-full h-full object-cover group-hover:opacity-60 transition-opacity" />
+                      <img src={imagePreview} alt="Aperçu" className="w-full h-full object-cover group-hover:opacity-60 transition-opacity" />
                     ) : (
                       <ImageIcon className="text-slate-400 w-6 h-6 group-hover:text-[#008ba3] transition-colors" />
                     )}
                     <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40 backdrop-blur-xs">
-                      <span className="text-[10px] font-black uppercase text-white bg-black/70 px-2 py-1 rounded-md">Upload</span>
+                      <span className="text-[10px] font-black uppercase text-white bg-black/70 px-2 py-1 rounded-md">Importer</span>
                     </div>
                     <input 
                       type="file" 
@@ -1160,20 +1160,20 @@ export default function ReviewsPage() {
                     />
                   </label>
                   <div className="text-xs text-slate-500">
-                    <p className="font-bold text-slate-800">Upload a customer tasting photo</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">JPG, PNG or WebP.</p>
+                    <p className="font-bold text-slate-800">Importer une photo de dégustation client</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">JPG, PNG ou WebP.</p>
                   </div>
                 </div>
               </div>
 
               {/* Comment Textarea */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Comment *</label>
+                <label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Commentaire *</label>
                 <textarea 
                   value={newReview.comment}
                   onChange={(e) => setNewReview({...newReview, comment: e.target.value})}
                   className="w-full h-24 resize-none bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-base sm:text-sm font-medium text-slate-900 focus:outline-none focus:border-[#4A5D23] transition-colors"
-                  placeholder="Write the review comment..."
+                  placeholder="Rédigez le commentaire de l'avis..."
                   required
                 />
               </div>
@@ -1185,7 +1185,7 @@ export default function ReviewsPage() {
                   disabled={submitting}
                   className="w-full h-12 bg-secondary hover:bg-[#3B4A1C] active:scale-98 text-slate-950 font-black rounded-xl transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer shadow-sm shadow-[#4A5D23]/20"
                 >
-                  {submitting ? 'Saving...' : 'Add Review'}
+                  {submitting ? 'Enregistrement...' : 'Ajouter l’avis'}
                 </button>
               </div>
             </form>
@@ -1203,8 +1203,8 @@ export default function ReviewsPage() {
                   <Edit2 size={20} className="text-[#008ba3]" />
                 </div>
                 <div>
-                  <h3 className="text-base sm:text-lg font-black text-slate-900">Edit Review</h3>
-                  <p className="text-xs text-slate-500">Changes will appear on the storefront immediately.</p>
+                  <h3 className="text-base sm:text-lg font-black text-slate-900">Modifier l&apos;avis</h3>
+                  <p className="text-xs text-slate-500">Les modifications apparaîtront immédiatement sur la boutique.</p>
                 </div>
               </div>
               <button 
@@ -1219,7 +1219,7 @@ export default function ReviewsPage() {
               {/* Customer Name & Rating */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Customer Name *</label>
+                  <label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Nom du client *</label>
                   <input 
                     type="text" 
                     value={editingReview.customer_name}
@@ -1230,7 +1230,7 @@ export default function ReviewsPage() {
                 </div>
 
                 <div className="space-y-1.5 relative">
-                  <label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Rating *</label>
+                  <label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Note *</label>
                   <div className="relative">
                     <div 
                       onClick={() => { setIsRatingDropdownOpen(!isRatingDropdownOpen); }}
@@ -1238,7 +1238,7 @@ export default function ReviewsPage() {
                     >
                       <span className="flex items-center gap-1">
                         <Star size={14} className="fill-amber-400 text-amber-400" />
-                        <span>{editingReview.rating} Stars</span>
+                        <span>{editingReview.rating} {editingReview.rating > 1 ? 'étoiles' : 'étoile'}</span>
                       </span>
                       <ChevronDown size={16} className={`text-slate-400 transition-transform ${isRatingDropdownOpen ? 'rotate-180 text-secondary' : ''}`} />
                     </div>
@@ -1263,7 +1263,7 @@ export default function ReviewsPage() {
                                   <Star key={i} size={13} className="fill-amber-400 text-amber-400" />
                                 ))}
                               </div>
-                              <span>{num} Stars</span>
+                              <span>{num} {num > 1 ? 'étoiles' : 'étoile'}</span>
                             </div>
                           );
                         })}
@@ -1275,16 +1275,16 @@ export default function ReviewsPage() {
 
               {/* Photo Upload with Preview */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Product Photo (Optional)</label>
+                <label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Photo du produit (optionnel)</label>
                 <div className="flex items-center gap-4">
                   <label className="relative group w-20 h-20 rounded-2xl bg-slate-50 overflow-hidden border-2 border-dashed border-slate-300 hover:border-[#4A5D23] shrink-0 cursor-pointer flex items-center justify-center transition-all shadow-2xs">
                     {imagePreview ? (
-                      <img src={imagePreview} alt="Preview" className="w-full h-full object-cover group-hover:opacity-60 transition-opacity" />
+                      <img src={imagePreview} alt="Aperçu" className="w-full h-full object-cover group-hover:opacity-60 transition-opacity" />
                     ) : (
                       <ImageIcon className="text-slate-400 w-6 h-6 group-hover:text-[#008ba3] transition-colors" />
                     )}
                     <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40 backdrop-blur-xs">
-                      <span className="text-[10px] font-black uppercase text-white bg-black/70 px-2 py-1 rounded-md">Upload</span>
+                      <span className="text-[10px] font-black uppercase text-white bg-black/70 px-2 py-1 rounded-md">Importer</span>
                     </div>
                     <input 
                       type="file" 
@@ -1299,15 +1299,15 @@ export default function ReviewsPage() {
                     />
                   </label>
                   <div className="text-xs text-slate-500">
-                    <p className="font-bold text-slate-800">Replace or add a customer photo</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">JPG, PNG or WebP.</p>
+                    <p className="font-bold text-slate-800">Remplacer ou ajouter une photo client</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">JPG, PNG ou WebP.</p>
                   </div>
                 </div>
               </div>
 
               {/* Comment Textarea */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Comment *</label>
+                <label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Commentaire *</label>
                 <textarea 
                   value={editingReview.comment}
                   onChange={(e) => setEditingReview({...editingReview, comment: e.target.value})}
@@ -1323,7 +1323,7 @@ export default function ReviewsPage() {
                   disabled={submitting}
                   className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-black rounded-xl transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer shadow-sm shadow-emerald-600/20"
                 >
-                  {submitting ? 'Saving...' : 'Save Changes'}
+                  {submitting ? 'Enregistrement...' : 'Enregistrer les modifications'}
                 </button>
               </div>
             </form>

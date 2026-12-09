@@ -182,8 +182,8 @@ export async function getSamedayAwbStatus(awbNumber: string) {
       if (res.status === 404) {
         // Sameday returns 404 for newly generated AWBs before they sync in their tracking DB
         return {
-          status: 'În procesare',
-          statusText: 'AWB Generat (În procesare la curier)',
+          status: 'En cours de traitement',
+          statusText: 'AWB généré (en cours de prise en charge)',
           delivered: false,
           error: false
         };

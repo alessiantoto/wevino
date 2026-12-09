@@ -10,7 +10,7 @@ export function RefreshButton() {
     <button 
       onClick={() => router.refresh()}
       className="p-2 hover:bg-white/10 rounded-lg transition-colors text-gray-400 hover:text-primary"
-      title="Refresh Dashboard"
+      title="Actualiser le tableau de bord"
     >
       <RefreshCw size={20} />
     </button>

@@ -33,46 +33,46 @@ export interface AdminNavGroup {
 export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   {
     id: 'daily',
-    label: 'Daily',
+    label: 'Quotidien',
     items: [
-      { name: 'Dashboard', path: '/admin', iconKey: 'dashboard' },
-      { name: 'Orders', path: '/admin/orders', iconKey: 'orders' },
-      { name: 'Web Analytics', path: '/admin/analytics', iconKey: 'analytics' },
+      { name: 'Tableau de bord', path: '/admin', iconKey: 'dashboard' },
+      { name: 'Commandes', path: '/admin/orders', iconKey: 'orders' },
+      { name: 'Analytique Web', path: '/admin/analytics', iconKey: 'analytics' },
     ],
   },
   {
     id: 'catalog-logistics',
-    label: 'Cellar & Logistics',
+    label: 'Cave & Logistique',
     items: [
-      { name: 'Products', path: '/admin/products', iconKey: 'products' },
-      { name: 'Abandoned Carts', path: '/admin/abandoned-carts', iconKey: 'abandonedCarts' },
-      { name: 'Shipping & Banner', path: '/admin/shipping', iconKey: 'shipping' },
-      { name: 'Invoices & SEPA', path: '/admin/invoices', iconKey: 'invoices' },
+      { name: 'Produits & Cuvées', path: '/admin/products', iconKey: 'products' },
+      { name: 'Paniers abandonnés', path: '/admin/abandoned-carts', iconKey: 'abandonedCarts' },
+      { name: 'Livraison & Bannière', path: '/admin/shipping', iconKey: 'shipping' },
+      { name: 'Factures & SEPA', path: '/admin/invoices', iconKey: 'invoices' },
     ],
   },
   {
     id: 'customers-content',
-    label: 'Clients & Editorial',
+    label: 'Clients & Éditorial',
     items: [
-      { name: 'Customers', path: '/admin/customers', iconKey: 'customers' },
-      { name: 'Leads & HoReCa', path: '/admin/leads', iconKey: 'leads' },
-      { name: 'Blog Journal', path: '/admin/blog', iconKey: 'blog' },
+      { name: 'Clients', path: '/admin/customers', iconKey: 'customers' },
+      { name: 'Prospects & HoReCa', path: '/admin/leads', iconKey: 'leads' },
+      { name: 'Journal & Blog', path: '/admin/blog', iconKey: 'blog' },
     ],
   },
   {
     id: 'marketing',
     label: 'Marketing',
     items: [
-      { name: 'Campaigns & Subscribers', path: '/admin/marketing/broadcast', iconKey: 'broadcast' },
-      { name: 'Coupons', path: '/admin/coupons', iconKey: 'coupons' },
-      { name: 'Automated Emails', path: '/admin/emails', iconKey: 'emails' },
+      { name: 'Campagnes & Abonnés', path: '/admin/marketing/broadcast', iconKey: 'broadcast' },
+      { name: 'Codes promo', path: '/admin/coupons', iconKey: 'coupons' },
+      { name: 'E-mails automatisés', path: '/admin/emails', iconKey: 'emails' },
     ],
   },
   {
     id: 'system',
-    label: 'System',
+    label: 'Système',
     items: [
-      { name: 'Store Settings', path: '/admin/settings', iconKey: 'settings' },
+      { name: 'Paramètres boutique', path: '/admin/settings', iconKey: 'settings' },
     ],
   },
 ];

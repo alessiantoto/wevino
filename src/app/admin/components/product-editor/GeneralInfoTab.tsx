@@ -51,7 +51,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Product Name (FR)</label>
+          <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Nom du produit (FR)</label>
           <input
             type="text"
             value={nameFR || ''}
@@ -60,7 +60,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
           />
         </div>
         <div>
-          <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Product Name (EN)</label>
+          <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Nom du produit (EN)</label>
           <input
             type="text"
             value={nameEN || ''}
@@ -72,7 +72,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div>
-          <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Selling Price (EUR, incl. VAT)</label>
+          <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Prix de vente (EUR TTC)</label>
           <input
             type="number"
             step="0.01"
@@ -82,7 +82,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
           />
         </div>
         <div>
-          <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Compare-at / Old Price (EUR)</label>
+          <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Ancien prix / Prix barré (EUR)</label>
           <input
             type="number"
             step="0.01"
@@ -92,7 +92,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
           />
         </div>
         <div>
-          <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Estate / Producer</label>
+          <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Domaine / Producteur</label>
           <input
             type="text"
             value={product.brand || product.specs?.producer || ''}
@@ -101,7 +101,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
               onChange("brand", val);
               onChange("specs", { ...(product.specs || {}), producer: val });
             }}
-            placeholder="e.g. Domaine Rémi Jobard"
+            placeholder="ex. Domaine Rémi Jobard"
             className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-[#5E1724]"
           />
         </div>
@@ -109,7 +109,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Short Description (FR)</label>
+          <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Description courte (FR)</label>
           <textarea
             rows={3}
             value={descFR || ''}
@@ -118,7 +118,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
           />
         </div>
         <div>
-          <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Short Description (EN)</label>
+          <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Description courte (EN)</label>
           <textarea
             rows={3}
             value={descEN || ''}
@@ -140,13 +140,13 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
               </div>
               <div>
                 <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
-                  <span>Tasting Notes (3 Interactive Cards)</span>
+                  <span>Notes de dégustation (3 cartes interactives)</span>
                   <span className="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900 text-[9px] font-black uppercase tracking-wider">
-                    Gold Dot
+                    Pastille or
                   </span>
                 </h3>
                 <p className="text-xs text-slate-500 font-medium">
-                  Displayed as 3 refined cards on the product page. Recommended format: <strong className="text-slate-700">Title: Short description (1 sentence)</strong>.
+                  Affichées sous forme de 3 cartes sur la fiche produit. Format recommandé : <strong className="text-slate-700">Titre : Description courte (1 phrase)</strong>.
                 </p>
               </div>
             </div>
@@ -173,10 +173,10 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                 type="button"
                 onClick={() => setNotesRawMode(!notesRawMode)}
                 className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:bg-slate-50 flex items-center gap-1.5"
-                title="Switch between cards and raw text"
+                title="Basculer entre la vue cartes et le texte brut"
               >
                 {notesRawMode ? <Eye size={13} /> : <FileText size={13} />}
-                <span>{notesRawMode ? "Card View" : "Raw Text"}</span>
+                <span>{notesRawMode ? "Vue cartes" : "Texte brut"}</span>
               </button>
             </div>
           </div>
@@ -184,7 +184,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
           {/* Quick Presets Buttons */}
           <div className="flex items-center gap-2 flex-wrap pt-1">
             <span className="text-[10px] font-black uppercase tracking-wider text-amber-800/70 flex items-center gap-1">
-              <Wand2 size={12} /> 1-Click Templates:
+              <Wand2 size={12} /> Modèles en 1 clic :
             </span>
             <button
               type="button"
@@ -206,7 +206,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
               }}
               className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white border border-amber-200 text-amber-900 hover:bg-amber-100 transition-colors"
             >
-              Grand Cru Red
+              Grand Cru Rouge
             </button>
             <button
               type="button"
@@ -228,7 +228,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
               }}
               className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white border border-amber-200 text-amber-900 hover:bg-amber-100 transition-colors"
             >
-              Premier Cru White
+              Premier Cru Blanc
             </button>
             <button
               type="button"
@@ -250,7 +250,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
               }}
               className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white border border-amber-200 text-amber-900 hover:bg-amber-100 transition-colors"
             >
-              Prestige Champagne
+              Champagne de Prestige
             </button>
           </div>
 
@@ -258,7 +258,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
           {notesRawMode ? (
             <div>
               <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">
-                Raw Text ({notesLang.toUpperCase()}) - One entry per line
+                Texte brut ({notesLang.toUpperCase()}) - Une note par ligne
               </label>
               <textarea
                 rows={4}
@@ -269,7 +269,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                   onChange("advantages", { ...currentObj, [notesLang]: lines });
                 }}
                 className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:border-[#5E1724]"
-                placeholder="Nose: Aroma description...&#10;Palate: Taste description...&#10;Finish: Aftertaste description..."
+                placeholder="Nez : Description des arômes...&#10;Bouche : Description en bouche...&#10;Finale : Description de la finale..."
               />
             </div>
           ) : (
@@ -322,10 +322,10 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                                 value={item.text}
                                 placeholder={
                                   idx === 0
-                                    ? "e.g. Blackcurrant, cedarwood, and graphite aromatics..."
+                                    ? "ex. Arômes de cassis, bois de cèdre et graphite..."
                                     : idx === 1
-                                    ? "e.g. Velvet-textured tannins with dark plum and cocoa..."
-                                    : "e.g. Long, mineral, and impeccably balanced finish..."
+                                    ? "ex. Tanins veloutés sur des notes de prune noire et cacao..."
+                                    : "ex. Finale longue, minérale et parfaitement équilibrée..."
                                 }
                                 onChange={(e) => {
                                   const updated = [...items];
@@ -358,7 +358,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                                     onChange("advantages", { ...currentObj, [notesLang]: serialized });
                                   }}
                                   className="w-8 h-8 rounded-lg text-red-500 hover:bg-red-50 flex items-center justify-center shrink-0"
-                                  title="Delete this card"
+                                  title="Supprimer cette carte"
                                 >
                                   <Trash2 size={14} />
                                 </button>
@@ -377,7 +377,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                       }}
                       className="text-xs font-bold text-amber-800 hover:text-amber-950 flex items-center gap-1.5 pt-1 cursor-pointer"
                     >
-                      <Plus size={14} /> Add another tasting note
+                      <Plus size={14} /> Ajouter une note de dégustation
                     </button>
                   </>
                 );
@@ -395,13 +395,13 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
               </div>
               <div>
                 <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
-                  <span>Culinary Pairings (4 Gastronomy Cards)</span>
+                  <span>Accords mets &amp; vins (4 cartes gastronomie)</span>
                   <span className="px-2 py-0.5 rounded-full bg-emerald-200/80 text-emerald-900 text-[9px] font-black uppercase tracking-wider">
-                    Green Dot
+                    Pastille verte
                   </span>
                 </h3>
                 <p className="text-xs text-slate-500 font-medium">
-                  Displayed in a balanced 2x2 grid on the storefront. Recommended format: <strong className="text-slate-700">Dish Title: Short pairing note (1 sentence)</strong>.
+                  Affichés en grille 2×2 sur la boutique. Format recommandé : <strong className="text-slate-700">Plat : Courte note d&apos;accord (1 phrase)</strong>.
                 </p>
               </div>
             </div>
@@ -428,10 +428,10 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                 type="button"
                 onClick={() => setPairingsRawMode(!pairingsRawMode)}
                 className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:bg-slate-50 flex items-center gap-1.5"
-                title="Switch between cards and raw text"
+                title="Basculer entre la vue cartes et le texte brut"
               >
                 {pairingsRawMode ? <Eye size={13} /> : <FileText size={13} />}
-                <span>{pairingsRawMode ? "Card View" : "Raw Text"}</span>
+                <span>{pairingsRawMode ? "Vue cartes" : "Texte brut"}</span>
               </button>
             </div>
           </div>
@@ -439,7 +439,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
           {/* Quick Presets Buttons */}
           <div className="flex items-center gap-2 flex-wrap pt-1">
             <span className="text-[10px] font-black uppercase tracking-wider text-emerald-900/70 flex items-center gap-1">
-              <Wand2 size={12} /> 1-Click Templates:
+              <Wand2 size={12} /> Modèles en 1 clic :
             </span>
             <button
               type="button"
@@ -463,7 +463,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
               }}
               className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-900 hover:bg-emerald-100 transition-colors"
             >
-              Red Wine Gastronomy
+              Gastronomie Vin Rouge
             </button>
             <button
               type="button"
@@ -487,7 +487,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
               }}
               className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-900 hover:bg-emerald-100 transition-colors"
             >
-              White Wine & Seafood
+              Vin Blanc &amp; Fruits de mer
             </button>
             <button
               type="button"
@@ -511,7 +511,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
               }}
               className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-900 hover:bg-emerald-100 transition-colors"
             >
-              Champagne & Sparkling
+              Champagne &amp; Effervescents
             </button>
           </div>
 
@@ -519,7 +519,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
           {pairingsRawMode ? (
             <div>
               <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">
-                Raw Text ({pairingsLang.toUpperCase()}) - One pairing per line
+                Texte brut ({pairingsLang.toUpperCase()}) - Un accord par ligne
               </label>
               <textarea
                 rows={5}
@@ -530,7 +530,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                   onChange("usage_signs", { ...currentObj, [pairingsLang]: lines });
                 }}
                 className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:border-[#5E1724]"
-                placeholder="Beef & Ribeye: Pairing description...&#10;Aged Cheeses: Pairing description..."
+                placeholder="Bœuf & Côte de Bœuf : Description de l'accord...&#10;Fromages Affinés : Description de l'accord..."
               />
             </div>
           ) : (
@@ -554,7 +554,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                   <>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {items.map((item, idx) => {
-                        const displayTitle = item.title || defaultTitles[idx] || `Pairing ${idx + 1}`;
+                        const displayTitle = item.title || defaultTitles[idx] || `Accord ${idx + 1}`;
                         return (
                           <div key={idx} className="bg-white border border-emerald-200/80 rounded-2xl p-3 flex flex-col gap-2 shadow-2xs">
                             <div className="flex items-center justify-between gap-2">
@@ -569,7 +569,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                                     updated[idx] = { ...updated[idx], title: e.target.value };
                                     const serialized = updated
                                       .map((it, i) => {
-                                        const t = it.title.trim() || defaultTitles[i] || `Pairing ${i + 1}`;
+                                        const t = it.title.trim() || defaultTitles[i] || `Accord ${i + 1}`;
                                         const tx = it.text.trim();
                                         return tx ? `${t}: ${tx}` : '';
                                       })
@@ -587,7 +587,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                                     const next = items.filter((_, i) => i !== idx);
                                     const serialized = next
                                       .map((it, i) => {
-                                        const t = it.title.trim() || defaultTitles[i] || `Pairing ${i + 1}`;
+                                        const t = it.title.trim() || defaultTitles[i] || `Accord ${i + 1}`;
                                         const tx = it.text.trim();
                                         return tx ? `${t}: ${tx}` : '';
                                       })
@@ -596,7 +596,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                                     onChange("usage_signs", { ...currentObj, [pairingsLang]: serialized });
                                   }}
                                   className="w-7 h-7 rounded-lg text-red-500 hover:bg-red-50 flex items-center justify-center shrink-0"
-                                  title="Delete this pairing"
+                                  title="Supprimer cet accord"
                                 >
                                   <Trash2 size={13} />
                                 </button>
@@ -605,13 +605,13 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                             <textarea
                               rows={2}
                               value={item.text}
-                              placeholder="e.g. Ideal with roasted lamb rack or aged Comté..."
+                              placeholder="ex. Idéal avec un carré d'agneau rôti ou un Comté affiné..."
                               onChange={(e) => {
                                 const updated = [...items];
                                 updated[idx] = { ...updated[idx], text: e.target.value };
                                 const serialized = updated
                                   .map((it, i) => {
-                                    const t = it.title.trim() || defaultTitles[i] || `Pairing ${i + 1}`;
+                                    const t = it.title.trim() || defaultTitles[i] || `Accord ${i + 1}`;
                                     const tx = it.text.trim();
                                     return tx ? `${t}: ${tx}` : '';
                                   })
@@ -628,13 +628,13 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                     <button
                       type="button"
                       onClick={() => {
-                        const next = [...rawList, `Pairing ${rawList.length + 1}: `];
+                        const next = [...rawList, `Accord ${rawList.length + 1} : `];
                         const currentObj = product.usage_signs || {};
                         onChange("usage_signs", { ...currentObj, [pairingsLang]: next });
                       }}
                       className="text-xs font-bold text-emerald-800 hover:text-emerald-950 flex items-center gap-1.5 pt-1 cursor-pointer"
                     >
-                      <Plus size={14} /> Add another culinary pairing
+                      <Plus size={14} /> Ajouter un accord culinaire
                     </button>
                   </>
                 );
@@ -648,23 +648,23 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
           <div className="flex items-center gap-2 mb-3">
             <Eye size={15} className="text-[#5E1724]" />
             <span className="text-xs font-black uppercase tracking-wider text-slate-800">
-              Live Storefront Preview (Customer View)
+              Aperçu en direct de la boutique (Vue client)
             </span>
           </div>
 
           <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#5E1724]/15 space-y-4">
             <div>
               <span className="text-[10px] font-black uppercase tracking-widest text-[#8A714A] block mb-2">
-                Tasting Notes:
+                Notes de dégustation :
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {((product.advantages as any)?.['en'] || (product.advantages as any)?.['fr'] || [
-                  "Nose: Intense dark fruit and fine oak aromatics.",
-                  "Palate: Velvety texture and balanced structure.",
-                  "Finish: Long, mineral, and refined."
+                {((product.advantages as any)?.['fr'] || (product.advantages as any)?.['en'] || [
+                  "Nez : Fruits noirs intenses et fines notes boisées.",
+                  "Bouche : Texture veloutée et structure équilibrée.",
+                  "Finale : Longue, minérale et raffinée."
                 ]).slice(0, 3).map((n: string, i: number) => {
                   const cIdx = n.indexOf(':');
-                  const t = cIdx > 0 ? n.substring(0, cIdx).trim() : (i === 0 ? 'Nose' : i === 1 ? 'Palate' : 'Finish');
+                  const t = cIdx > 0 ? n.substring(0, cIdx).trim() : (i === 0 ? 'Nez' : i === 1 ? 'Bouche' : 'Finale');
                   const tx = cIdx > 0 ? n.substring(cIdx + 1).trim() : n;
                   return (
                     <div key={i} className="p-2.5 rounded-xl bg-white border border-[#5E1724]/10 shadow-2xs flex flex-col gap-0.5">
@@ -673,7 +673,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                         {t}
                       </span>
                       <p className="text-[11px] text-[#5E1724] font-medium leading-tight line-clamp-2">
-                        {tx || "Complete description..."}
+                        {tx || "Compléter la description..."}
                       </p>
                     </div>
                   );
@@ -683,15 +683,15 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
 
             <div>
               <span className="text-[10px] font-black uppercase tracking-widest text-[#5E1724] block mb-2">
-                Culinary Pairings:
+                Accords mets &amp; vins :
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {((product.usage_signs as any)?.['en'] || (product.usage_signs as any)?.['fr'] || [
-                  "Meats & Game: Ideal alongside roasted lamb or duck.",
-                  "Aged Cheeses: Elevates 24-month aged Comté."
+                {((product.usage_signs as any)?.['fr'] || (product.usage_signs as any)?.['en'] || [
+                  "Viandes & Gibier : Idéal avec un agneau rôti ou un magret de canard.",
+                  "Fromages Affinés : Sublime un Comté affiné 24 mois."
                 ]).slice(0, 4).map((p: string, i: number) => {
                   const cIdx = p.indexOf(':');
-                  const t = cIdx > 0 ? p.substring(0, cIdx).trim() : `Pairing ${i + 1}`;
+                  const t = cIdx > 0 ? p.substring(0, cIdx).trim() : `Accord ${i + 1}`;
                   const tx = cIdx > 0 ? p.substring(cIdx + 1).trim() : p;
                   return (
                     <div key={i} className="p-2.5 rounded-xl bg-white border border-[#5E1724]/10 shadow-2xs flex flex-col gap-0.5">
@@ -700,7 +700,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                         {t}
                       </span>
                       <p className="text-[11px] text-[#5E1724] font-medium leading-tight line-clamp-2">
-                        {tx || "Complete pairing..."}
+                        {tx || "Compléter l'accord..."}
                       </p>
                     </div>
                   );
@@ -723,7 +723,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
           />
         </div>
         <div>
-          <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Weight (in kg, e.g. 1.35 per bottle)</label>
+          <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Poids (en kg, ex. 1,35 par bouteille)</label>
           <input
             type="number"
             step="0.05"
@@ -738,7 +738,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
             type="text"
             value={product.badge || ''}
             onChange={(e) => onChange("badge", e.target.value)}
-            placeholder="e.g. GRAND CRU · RARE, PREORDER, NEW"
+            placeholder="ex. GRAND CRU · RARE, PRÉCOMMANDE, NOUVEAU"
             className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-[#5E1724]"
           />
         </div>
@@ -753,21 +753,21 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
             </div>
             <div>
               <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
-                <span>Body &amp; Intensity Scale (0 - 10)</span>
+                <span>Échelle de puissance et de corps (0 - 10)</span>
                 {currentIntensity > 0 && (
                   <span className="px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black tracking-wider uppercase shadow-xs">
-                    {currentIntensity}/10 · {currentIntensity >= 8 ? 'Full-Bodied' : currentIntensity >= 5 ? 'Medium-Bodied' : 'Light & Crisp'}
+                    {currentIntensity}/10 · {currentIntensity >= 8 ? 'Corsé' : currentIntensity >= 5 ? 'Équilibré' : 'Léger & Vif'}
                   </span>
                 )}
               </h3>
               <p className="text-xs text-slate-500 font-medium">
-                Set the structural intensity level for this cuvée. Displays as a visual bar on the product page.
+                Définissez le niveau d&apos;intensité structurelle de cette cuvée. S&apos;affiche sous forme de jauge visuelle sur la fiche produit.
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 self-start sm:self-auto">
-            <span className="text-xs font-bold text-slate-600">Direct value:</span>
+            <span className="text-xs font-bold text-slate-600">Valeur directe :</span>
             <input
               type="number"
               min="0"
@@ -789,17 +789,17 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
         {/* Quick selection buttons 0 - 10 */}
         <div className="flex flex-wrap items-center gap-1.5 pt-1">
           {[
-            { level: 0, label: "None (0)" },
-            { level: 1, label: "1 · Delicate" },
+            { level: 0, label: "Aucun (0)" },
+            { level: 1, label: "1 · Délicat" },
             { level: 2, label: "2" },
             { level: 3, label: "3" },
             { level: 4, label: "4" },
-            { level: 5, label: "5 · Medium" },
+            { level: 5, label: "5 · Moyen" },
             { level: 6, label: "6" },
             { level: 7, label: "7" },
-            { level: 8, label: "8 · Rich" },
+            { level: 8, label: "8 · Riche" },
             { level: 9, label: "9" },
-            { level: 10, label: "10 · Powerful" }
+            { level: 10, label: "10 · Puissant" }
           ].map(({ level, label }) => {
             const isSelected = currentIntensity === level;
             return (
@@ -836,10 +836,10 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
             <div className="flex items-center justify-between text-[11px] font-bold text-red-900">
               <span className="flex items-center gap-1.5">
                 <Flame size={14} className="text-red-600" />
-                <span>Intensity Bar Preview on Product Page:</span>
+                <span>Aperçu de la jauge d&apos;intensité sur la fiche produit :</span>
               </span>
               <span className="text-[10px] uppercase tracking-wider text-red-600 font-black">
-                {currentIntensity}/10 · {currentIntensity >= 8 ? 'Full-Bodied' : currentIntensity >= 5 ? 'Medium-Bodied' : 'Light & Crisp'}
+                {currentIntensity}/10 · {currentIntensity >= 8 ? 'Corsé' : currentIntensity >= 5 ? 'Équilibré' : 'Léger & Vif'}
               </span>
             </div>
             <div className="grid grid-cols-10 gap-1.5 h-2.5 w-full">
@@ -876,14 +876,14 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
             </div>
             <div>
               <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
-                <span>Preorder Availability</span>
+                <span>Disponibilité en précommande</span>
                 {isPreorder && (
                   <span className="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black tracking-wider uppercase">
-                    Active
+                    Actif
                   </span>
                 )}
               </h3>
-              <p className="text-xs text-slate-500 font-medium">Enable if this allocation or vintage is not in immediate cellar stock and available for preorder</p>
+              <p className="text-xs text-slate-500 font-medium">Activez si cette allocation ou ce millésime n&apos;est pas immédiatement en stock en cave et est disponible en précommande</p>
             </div>
           </div>
           <button
@@ -894,7 +894,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
               onChange("metadata", {
                 ...meta,
                 is_preorder: nextPreorder,
-                preorder_note: meta.preorder_note || "Estimated cellar dispatch in 1–2 weeks"
+                preorder_note: meta.preorder_note || "Expédition estimée depuis la cave sous 1 à 2 semaines"
               });
               if (nextPreorder && (!product.badge || product.badge === '')) {
                 onChange("badge", "PREORDER");
@@ -908,7 +908,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                 : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
             }`}
           >
-            {isPreorder ? "✓ Preorder Active" : "+ Enable Preorder"}
+            {isPreorder ? "✓ Précommande active" : "+ Activer la précommande"}
           </button>
         </div>
 
@@ -916,7 +916,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
           <div className="pt-4 mt-4 border-t border-amber-200/60 grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="text-[10px] font-black uppercase text-amber-900 mb-1 block">
-                Preorder Note / Estimated Delivery
+                Note de précommande / Livraison estimée
               </label>
               <input
                 type="text"
@@ -928,12 +928,12 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                     preorder_note: e.target.value
                   });
                 }}
-                placeholder="e.g. Estimated dispatch starting October 20"
+                placeholder="ex. Expédition estimée à partir du 20 octobre"
                 className="w-full h-10 px-3 bg-white border border-amber-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-amber-500"
               />
             </div>
             <div className="flex items-center text-xs text-amber-800/80 font-medium">
-              The product page will display the PREORDER badge, the &quot;Preorder&quot; CTA, and your estimated dispatch note.
+              La fiche produit affichera le badge PREORDER, le bouton &laquo;&nbsp;Précommander&nbsp;&raquo; et votre note d&apos;expédition estimée.
             </div>
           </div>
         )}
@@ -947,8 +947,8 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
               <Gift size={22} />
             </div>
             <div>
-              <h3 className="text-base font-black text-slate-900">Collection / Discovery Case Configuration</h3>
-              <p className="text-xs text-slate-500 font-medium">Enable if this product is a curated multi-bottle case or special cellar collection</p>
+              <h3 className="text-base font-black text-slate-900">Configuration Coffret / Collection</h3>
+              <p className="text-xs text-slate-500 font-medium">Activez si ce produit est un coffret multi-bouteilles ou une collection spéciale de cave</p>
             </div>
           </div>
           <button
@@ -969,7 +969,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                 : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
             }`}
           >
-            {(product.metadata?.is_collection || product.slug?.startsWith('set-')) ? "✓ Is Collection / Case" : "+ Mark as Collection"}
+            {(product.metadata?.is_collection || product.slug?.startsWith('set-')) ? "✓ Coffret / Collection" : "+ Définir comme coffret"}
           </button>
         </div>
 
@@ -985,15 +985,15 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                 </div>
                 <div>
                   <h4 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                    <span>Featured on Homepage (Collections)</span>
+                    <span>Mis en avant sur l&apos;accueil (Collections)</span>
                     {product.metadata?.featured_on_home && (
                       <span className="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[9px] font-black uppercase tracking-wider">
-                        Featured
+                        En vedette
                       </span>
                     )}
                   </h4>
                   <p className="text-xs text-slate-500 font-medium">
-                    Choose whether this case appears in the featured collections section on the homepage
+                    Choisissez si ce coffret apparaît dans la section des collections mises en avant sur la page d&apos;accueil
                   </p>
                 </div>
               </div>
@@ -1013,7 +1013,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                     : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
                 }`}
               >
-                {product.metadata?.featured_on_home ? "✓ Featured on Home" : "+ Feature on Home"}
+                {product.metadata?.featured_on_home ? "✓ Affiché sur l'accueil" : "+ Mettre en avant"}
               </button>
             </div>
 
@@ -1027,15 +1027,15 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                 </div>
                 <div>
                   <h4 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                    <span>Complimentary Shipping Included</span>
+                    <span>Livraison offerte incluse</span>
                     {product.metadata?.free_shipping && (
                       <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-black uppercase tracking-wider">
-                        Enabled
+                        Activé
                       </span>
                     )}
                   </h4>
                   <p className="text-xs text-slate-500 font-medium">
-                    Enable if this collection always ships free regardless of cart total. Otherwise standard free-shipping thresholds apply.
+                    Activez si ce coffret bénéficie toujours de la livraison gratuite quel que soit le montant du panier. Sinon, les seuils standards s&apos;appliquent.
                   </p>
                 </div>
               </div>
@@ -1054,7 +1054,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                     : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
                 }`}
               >
-                {product.metadata?.free_shipping ? "✓ Free Shipping Active" : "+ Enable Free Shipping"}
+                {product.metadata?.free_shipping ? "✓ Livraison gratuite active" : "+ Offrir la livraison"}
               </button>
             </div>
 
@@ -1068,15 +1068,15 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                 </div>
                 <div>
                   <h4 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                    <span>Original Wooden Case (OWC) Included</span>
+                    <span>Caisse bois d&apos;origine (CBO) incluse</span>
                     {product.metadata?.wooden_stand_included !== false && (
                       <span className="px-2 py-0.5 rounded-full bg-[#5E1724] text-white text-[9px] font-black uppercase tracking-wider">
-                        Included
+                        Inclus
                       </span>
                     )}
                   </h4>
                   <p className="text-xs text-slate-500 font-medium">
-                    Displays the &quot;+ OWC&quot; presentation badge on the product card and wooden case details on the product page.
+                    Affiche le badge &laquo;&nbsp;+ CBO&nbsp;&raquo; sur la carte produit et les détails de la caisse bois sur la fiche produit.
                   </p>
                 </div>
               </div>
@@ -1096,14 +1096,14 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                     : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
                 }`}
               >
-                {product.metadata?.wooden_stand_included !== false ? "✓ Wooden Case Included" : "Without Wooden Case"}
+                {product.metadata?.wooden_stand_included !== false ? "✓ Caisse bois incluse" : "Sans caisse bois"}
               </button>
             </div>
 
             {/* Collection Subtitles */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Collection Subtitle (FR)</label>
+                <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Sous-titre du coffret (FR)</label>
                 <input
                   type="text"
                   value={product.metadata?.subtitle?.fr || product.metadata?.subtitle?.ro || ''}
@@ -1114,12 +1114,12 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                       subtitle: { ...meta.subtitle, fr: e.target.value }
                     });
                   }}
-                  placeholder="e.g. Coffret dégustation · 6 bouteilles × 750 ml"
+                  placeholder="ex. Coffret dégustation · 6 bouteilles × 750 ml"
                   className="w-full h-10 px-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-[#5E1724]"
                 />
               </div>
               <div>
-                <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Collection Subtitle (EN)</label>
+                <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Sous-titre du coffret (EN)</label>
                 <input
                   type="text"
                   value={product.metadata?.subtitle?.en || ''}
@@ -1130,7 +1130,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                       subtitle: { ...meta.subtitle, en: e.target.value }
                     });
                   }}
-                  placeholder="e.g. Discovery case · 6 bottles × 750 ml"
+                  placeholder="ex. Discovery case · 6 bottles × 750 ml"
                   className="w-full h-10 px-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-[#5E1724]"
                 />
               </div>
@@ -1140,9 +1140,9 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
             <div>
               <div className="flex items-center justify-between mb-2.5">
                 <label className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-2">
-                  <span>Bottles / Wines Included in this Case</span>
+                  <span>Bouteilles / Vins inclus dans ce coffret</span>
                   <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black">
-                    {(product.metadata?.included_product_slugs || []).length} selected (card displays: {(product.metadata?.included_product_slugs || []).length} × 750 ml)
+                    {(product.metadata?.included_product_slugs || []).length} sélectionné(s) (la carte affiche : {(product.metadata?.included_product_slugs || []).length} × 750 ml)
                   </span>
                 </label>
                 {(product.metadata?.included_product_slugs || []).length > 0 && (
@@ -1154,7 +1154,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                     }}
                     className="text-[11px] font-bold text-red-500 hover:underline"
                   >
-                    Deselect all
+                    Tout désélectionner
                   </button>
                 )}
               </div>
@@ -1236,15 +1236,15 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
           </div>
           <div>
             <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
-              <span>Cellar Specifications &amp; Blend Composition</span>
+              <span>Spécifications de cave &amp; Assemblage</span>
               {currentIntensity > 0 && (
                 <span className="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black tracking-wider uppercase">
-                  {currentIntensity}/10 Body
+                  {currentIntensity}/10 Corps
                 </span>
               )}
             </h3>
             <p className="text-xs text-slate-500 font-medium">
-              Configure visual body scale, grape blend composition, and varietal swatch metadata
+              Configurez l&apos;échelle visuelle de puissance, l&apos;assemblage des cépages et la pastille de style
             </p>
           </div>
         </div>
@@ -1254,17 +1254,17 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
           <div className="flex items-center gap-2">
             <Utensils size={16} className="text-[#5E1724]" />
             <h4 className="text-xs font-black uppercase tracking-wider text-slate-800">
-              Grape Blend &amp; Technical Notes (For Technical Accordion)
+              Assemblage &amp; Notes techniques (Pour l&apos;accordéon technique)
             </h4>
           </div>
           <p className="text-xs text-slate-500">
-            If left blank, the storefront defaults to &quot;100% Estate-bottled fine wine&quot;. For specific cuvées, enter the exact blend and élevage details below:
+            Si ce champ est vide, la boutique affiche par défaut &laquo;&nbsp;100 % vin de domaine mis en bouteille au château&nbsp;&raquo;. Pour les cuvées spécifiques, indiquez l&apos;assemblage et l&apos;élevage ci-dessous :
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="text-[10px] font-black uppercase text-slate-500 mb-1 block">
-                Blend / Composition (FR)
+                Assemblage / Composition (FR)
               </label>
               <textarea
                 rows={3}
@@ -1278,13 +1278,13 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                     }
                   });
                 }}
-                placeholder="e.g. 75% Cabernet Sauvignon, 20% Merlot, 5% Petit Verdot · 18 mois en fûts de chêne français..."
+                placeholder="ex. 75 % Cabernet Sauvignon, 20 % Merlot, 5 % Petit Verdot · 18 mois en fûts de chêne français..."
                 className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:border-[#5E1724] resize-none"
               />
             </div>
             <div>
               <label className="text-[10px] font-black uppercase text-slate-500 mb-1 block">
-                Blend / Composition (EN)
+                Assemblage / Composition (EN)
               </label>
               <textarea
                 rows={3}
@@ -1298,7 +1298,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                     }
                   });
                 }}
-                placeholder="e.g. 75% Cabernet Sauvignon, 20% Merlot, 5% Petit Verdot · Aged 18 months in French oak..."
+                placeholder="ex. 75% Cabernet Sauvignon, 20% Merlot, 5% Petit Verdot · Aged 18 months in French oak..."
                 className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:border-[#5E1724] resize-none"
               />
             </div>
@@ -1310,13 +1310,13 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
           <div className="flex items-center gap-2">
             <Palette size={16} className="text-[#C9A875]" />
             <h4 className="text-xs font-black uppercase tracking-wider text-slate-800">
-              Wine Style &amp; Swatch Selector (For Varietal Badges)
+              Style de vin &amp; Couleur de pastille (Pour les badges cépages)
             </h4>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="text-[10px] font-black uppercase text-slate-500 mb-1 block">
-                Style / Varietal Label (for swatches)
+                Libellé du style / cépage (pour les pastilles)
               </label>
               <input
                 type="text"
@@ -1327,13 +1327,13 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                     flavor_name: e.target.value
                   });
                 }}
-                placeholder="e.g. Pinot Noir, Chardonnay, Brut Nature, Barolo"
+                placeholder="ex. Pinot Noir, Chardonnay, Brut Nature, Barolo"
                 className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-[#5E1724]"
               />
             </div>
             <div>
               <label className="text-[10px] font-black uppercase text-slate-500 mb-1 block">
-                Swatch Accent Color (Hex)
+                Couleur d&apos;accentuation de la pastille (Hex)
               </label>
               <div className="flex items-center gap-3">
                 <input
@@ -1367,25 +1367,25 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
 
       {/* Origin & Viticulture Details */}
       <div className="pt-6 border-t border-slate-200 mt-6">
-        <h3 className="text-sm font-black text-slate-900 mb-4 uppercase tracking-wider">Origin &amp; Appellation Details (Specs)</h3>
+        <h3 className="text-sm font-black text-slate-900 mb-4 uppercase tracking-wider">Origine &amp; Détails d&apos;appellation (Caractéristiques)</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
           <div>
-            <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Vinification / Method (FR)</label>
+            <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Vinification / Méthode (FR)</label>
             <input
               type="text"
               value={product.specs?.method?.fr || product.specs?.method?.ro || ''}
               onChange={(e) => onChange("specs", { ...product.specs, method: { ...product.specs?.method, fr: e.target.value } })}
-              placeholder="e.g. Élevage en fûts de chêne français (18 mois)"
+              placeholder="ex. Élevage en fûts de chêne français (18 mois)"
               className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:border-[#5E1724]"
             />
           </div>
           <div>
-            <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Vinification / Method (EN)</label>
+            <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Vinification / Méthode (EN)</label>
             <input
               type="text"
               value={product.specs?.method?.en || ''}
               onChange={(e) => onChange("specs", { ...product.specs, method: { ...product.specs?.method, en: e.target.value } })}
-              placeholder="e.g. Aged 18 months in French oak barrels"
+              placeholder="ex. Aged 18 months in French oak barrels"
               className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:border-[#5E1724]"
             />
           </div>
@@ -1393,22 +1393,22 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
           <div>
-            <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Appellation / Origin (FR)</label>
+            <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Appellation / Origine (FR)</label>
             <input
               type="text"
               value={product.specs?.origin?.fr || product.specs?.origin?.ro || ''}
               onChange={(e) => onChange("specs", { ...product.specs, origin: { ...product.specs?.origin, fr: e.target.value } })}
-              placeholder="e.g. Meursault 1er Cru, Bourgogne, France"
+              placeholder="ex. Meursault 1er Cru, Bourgogne, France"
               className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:border-[#5E1724]"
             />
           </div>
           <div>
-            <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Appellation / Origin (EN)</label>
+            <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Appellation / Origine (EN)</label>
             <input
               type="text"
               value={product.specs?.origin?.en || ''}
               onChange={(e) => onChange("specs", { ...product.specs, origin: { ...product.specs?.origin, en: e.target.value } })}
-              placeholder="e.g. Meursault 1er Cru, Burgundy, France"
+              placeholder="ex. Meursault 1er Cru, Burgundy, France"
               className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:border-[#5E1724]"
             />
           </div>
@@ -1416,7 +1416,7 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div>
-            <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Estate / Producer</label>
+            <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Domaine / Producteur</label>
             <input
               type="text"
               value={product.specs?.producer || product.brand || ''}
@@ -1425,27 +1425,27 @@ export function GeneralInfoTab({ product, allProducts = [], onChange }: GeneralI
                 onChange("brand", val);
                 onChange("specs", { ...(product.specs || {}), producer: val });
               }}
-              placeholder="e.g. Domaine Rémi Jobard"
+              placeholder="ex. Domaine Rémi Jobard"
               className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:border-[#5E1724]"
             />
           </div>
           <div>
-            <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">ABV / Serving Temp</label>
+            <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Degré d&apos;alcool / Temp. de service</label>
             <input
               type="text"
               value={product.specs?.acidity || product.specs?.serving_temp || ''}
               onChange={(e) => onChange("specs", { ...product.specs, acidity: e.target.value })}
-              placeholder="e.g. 13.5% ABV · 16–18°C"
+              placeholder="ex. 13,5 % vol. · 16–18 °C"
               className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:border-[#5E1724]"
             />
           </div>
           <div>
-            <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Grape Varietals</label>
+            <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Cépages</label>
             <input
               type="text"
               value={product.specs?.variety || product.specs?.grapes || ''}
               onChange={(e) => onChange("specs", { ...product.specs, variety: e.target.value })}
-              placeholder="e.g. 100% Chardonnay"
+              placeholder="ex. 100 % Chardonnay"
               className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:border-[#5E1724]"
             />
           </div>

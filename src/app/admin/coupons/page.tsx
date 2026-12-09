@@ -47,7 +47,7 @@ import {
   addDays, 
   isValid 
 } from 'date-fns';
-import { enGB } from 'date-fns/locale';
+import { fr } from 'date-fns/locale';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   getCoupons, 
@@ -138,15 +138,15 @@ function ModernCouponDatePicker({
   };
 
   const getRemainingInfo = () => {
-    if (!selectedDate) return { text: 'Permanent (No expiry)', isPast: false, isPermanent: true };
+    if (!selectedDate) return { text: 'Permanent (Sans expiration)', isPast: false, isPermanent: true };
     const diff = selectedDate.getTime() - Date.now();
-    if (diff <= 0) return { text: 'Expired', isPast: true, isPermanent: false };
+    if (diff <= 0) return { text: 'Expiré', isPast: true, isPermanent: false };
     const daysLeft = Math.floor(diff / (1000 * 60 * 60 * 24));
     const hoursLeft = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
     const minsLeft = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-    if (daysLeft > 0) return { text: `Expires in ${daysLeft}d ${hoursLeft}h`, isPast: false, isPermanent: false };
-    if (hoursLeft > 0) return { text: `Expires in ${hoursLeft}h ${minsLeft}m`, isPast: false, isPermanent: false };
-    return { text: `Expires in ${minsLeft}m`, isPast: false, isPermanent: false };
+    if (daysLeft > 0) return { text: `Expire dans ${daysLeft}j ${hoursLeft}h`, isPast: false, isPermanent: false };
+    if (hoursLeft > 0) return { text: `Expire dans ${hoursLeft}h ${minsLeft}m`, isPast: false, isPermanent: false };
+    return { text: `Expire dans ${minsLeft}m`, isPast: false, isPermanent: false };
   };
 
   const remaining = getRemainingInfo();
@@ -156,7 +156,7 @@ function ModernCouponDatePicker({
       <div className="flex items-center justify-between">
         <label className="text-[11px] font-black uppercase text-slate-500 tracking-wider flex items-center gap-1.5">
           <Calendar size={13} className="text-[#5E1724]" />
-          <span>Expiry Date & Time</span>
+          <span>Date et heure d&apos;expiration</span>
         </label>
         {value && (
           <button
@@ -168,7 +168,7 @@ function ModernCouponDatePicker({
             className="text-[11px] font-bold text-slate-400 hover:text-red-500 transition-colors flex items-center gap-1 cursor-pointer"
           >
             <X size={11} />
-            <span>No expiry</span>
+            <span>Sans expiration</span>
           </button>
         )}
       </div>
@@ -187,9 +187,9 @@ function ModernCouponDatePicker({
           <div className="min-w-0">
             <p className="text-xs sm:text-sm font-black text-slate-900 truncate capitalize">
               {selectedDate ? (
-                format(selectedDate, "EEEE, d MMMM yyyy, 'at' HH:mm", { locale: enGB })
+                format(selectedDate, "EEEE d MMMM yyyy 'à' HH:mm", { locale: fr })
               ) : (
-                <span className="text-slate-500 font-bold">Valid Permanently (No expiry set)</span>
+                <span className="text-slate-500 font-bold">Valide en permanence (aucune expiration)</span>
               )}
             </p>
             <div className="flex items-center gap-2 mt-0.5">
@@ -206,7 +206,7 @@ function ModernCouponDatePicker({
                 {remaining.text}
               </span>
               <span className="text-[10px] text-slate-400 font-medium hidden sm:inline">
-                {selectedDate ? 'Click to change' : 'Click to set date and time'}
+                {selectedDate ? 'Cliquer pour modifier' : 'Cliquer pour définir la date et l\'heure'}
               </span>
             </div>
           </div>
@@ -232,7 +232,7 @@ function ModernCouponDatePicker({
           >
             {/* Quick Presets */}
             <div>
-              <p className="text-[10px] font-black uppercase text-slate-400 tracking-wider mb-2">Quick Presets</p>
+              <p className="text-[10px] font-black uppercase text-slate-400 tracking-wider mb-2">Raccourcis rapides</p>
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
                 <button
                   type="button"
@@ -250,28 +250,28 @@ function ModernCouponDatePicker({
                   onClick={() => applyPreset(1, 23, 59)}
                   className="px-2 py-1.5 rounded-xl text-[11px] font-bold bg-slate-50 hover:bg-[#5E1724]/15 hover:text-[#5E1724] text-slate-700 border border-slate-200 transition-all cursor-pointer text-center"
                 >
-                  +24 Hours
+                  +24 Heures
                 </button>
                 <button
                   type="button"
                   onClick={() => applyPreset(7, 23, 59)}
                   className="px-2 py-1.5 rounded-xl text-[11px] font-bold bg-slate-50 hover:bg-[#5E1724]/15 hover:text-[#5E1724] text-slate-700 border border-slate-200 transition-all cursor-pointer text-center"
                 >
-                  +7 Days
+                  +7 Jours
                 </button>
                 <button
                   type="button"
                   onClick={() => applyPreset(30, 23, 59)}
                   className="px-2 py-1.5 rounded-xl text-[11px] font-bold bg-slate-50 hover:bg-[#5E1724]/15 hover:text-[#5E1724] text-slate-700 border border-slate-200 transition-all cursor-pointer text-center"
                 >
-                  +30 Days
+                  +30 Jours
                 </button>
                 <button
                   type="button"
                   onClick={() => applyPreset(90, 23, 59)}
                   className="px-2 py-1.5 rounded-xl text-[11px] font-bold bg-slate-50 hover:bg-[#5E1724]/15 hover:text-[#5E1724] text-slate-700 border border-slate-200 transition-all cursor-pointer text-center"
                 >
-                  +3 Months
+                  +3 Mois
                 </button>
                 <button
                   type="button"
@@ -283,7 +283,7 @@ function ModernCouponDatePicker({
                   }}
                   className="px-2 py-1.5 rounded-xl text-[11px] font-bold bg-slate-50 hover:bg-[#5E1724]/15 hover:text-[#5E1724] text-slate-700 border border-slate-200 transition-all cursor-pointer text-center"
                 >
-                  Year End
+                  Fin d&apos;année
                 </button>
               </div>
             </div>
@@ -291,14 +291,14 @@ function ModernCouponDatePicker({
             {/* Calendar Header */}
             <div className="flex items-center justify-between pt-1 border-t border-slate-100">
               <h4 className="text-xs sm:text-sm font-black text-slate-800 capitalize">
-                {format(currentMonth, 'MMMM yyyy', { locale: enGB })}
+                {format(currentMonth, 'MMMM yyyy', { locale: fr })}
               </h4>
               <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => setCurrentMonth(prev => new Date(prev.getFullYear(), prev.getMonth() - 1, 1))}
                   className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors cursor-pointer"
-                  title="Previous month"
+                  title="Mois précédent"
                 >
                   <ChevronLeft size={16} />
                 </button>
@@ -306,15 +306,15 @@ function ModernCouponDatePicker({
                   type="button"
                   onClick={() => setCurrentMonth(new Date())}
                   className="px-2.5 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 transition-colors cursor-pointer"
-                  title="Current month"
+                  title="Mois en cours"
                 >
-                  Today
+                  Aujourd&apos;hui
                 </button>
                 <button
                   type="button"
                   onClick={() => setCurrentMonth(prev => new Date(prev.getFullYear(), prev.getMonth() + 1, 1))}
                   className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors cursor-pointer"
-                  title="Next month"
+                  title="Mois suivant"
                 >
                   <ChevronRight size={16} />
                 </button>
@@ -323,7 +323,7 @@ function ModernCouponDatePicker({
 
             {/* Days of Week */}
             <div className="grid grid-cols-7 gap-1 text-center">
-              {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => (
+              {['Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa', 'Di'].map((d) => (
                 <div key={d} className="text-[10px] font-black text-slate-400 py-1 uppercase">
                   {d}
                 </div>
@@ -366,7 +366,7 @@ function ModernCouponDatePicker({
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider flex items-center gap-1">
                   <Clock size={12} className="text-[#5E1724]" />
-                  <span>Expiry Hour & Minute</span>
+                  <span>Heure et minute d&apos;expiration</span>
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
@@ -407,7 +407,7 @@ function ModernCouponDatePicker({
                     <span className="text-sm font-black text-slate-900 font-mono">
                       {String(hours).padStart(2, '0')}
                     </span>
-                    <span className="text-[9px] block text-slate-400 font-bold uppercase">Hr</span>
+                    <span className="text-[9px] block text-slate-400 font-bold uppercase">H</span>
                   </div>
                   <button
                     type="button"
@@ -454,7 +454,7 @@ function ModernCouponDatePicker({
                 className="w-full sm:w-auto px-5 py-2 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
               >
                 <Check size={14} className="text-[#5E1724]" />
-                <span>Done, Confirm Date</span>
+                <span>Terminé, confirmer la date</span>
               </button>
             </div>
           </motion.div>
@@ -510,7 +510,7 @@ export default function CouponsPage() {
   const handleCopyCode = (code: string) => {
     navigator.clipboard.writeText(code);
     setCopiedCode(code);
-    toast.success(`Code ${code} copied!`, { id: `copy-${code}` });
+    toast.success(`Code ${code} copié !`, { id: `copy-${code}` });
     setTimeout(() => {
       setCopiedCode(null);
     }, 2000);
@@ -522,9 +522,9 @@ export default function CouponsPage() {
       // Optimistic update
       setCoupons(prev => prev.map(c => c.id === coupon.id ? { ...c, is_active: !current } : c));
       await toggleCouponStatus(coupon.id, current);
-      toast.success(current ? `Coupon ${coupon.code} deactivated.` : `Coupon ${coupon.code} is now active!`);
+      toast.success(current ? `Coupon ${coupon.code} désactivé.` : `Coupon ${coupon.code} désormais actif !`);
     } catch (err) {
-      toast.error("Could not update coupon status.");
+      toast.error("Impossible de mettre à jour le statut du coupon.");
       fetchCoupons();
     }
   };
@@ -532,7 +532,7 @@ export default function CouponsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.code.trim()) {
-      toast.error("Please enter a coupon code.");
+      toast.error("Veuillez saisir un code promo.");
       return;
     }
 
@@ -559,12 +559,12 @@ export default function CouponsPage() {
         setSelectedAffiliateId('');
         setFormData({ code: '', type: 'percentage', value: 10, usage_limit: '', expiry_date: '' });
         await fetchCoupons();
-        toast.success(editingCouponId ? "Coupon updated!" : "Coupon created successfully!");
+        toast.success(editingCouponId ? "Coupon mis à jour !" : "Coupon créé avec succès !");
       } else {
-        toast.error("Error: " + res.error);
+        toast.error("Erreur : " + res.error);
       }
     } catch (err) {
-      toast.error("An error occurred while saving the coupon.");
+      toast.error("Une erreur est survenue lors de l'enregistrement du coupon.");
     } finally {
       setIsSubmitting(false);
     }
@@ -603,14 +603,14 @@ export default function CouponsPage() {
     try {
       const res = await deleteCoupon(couponToDelete.id);
       if (res.success) {
-        toast.success(`Coupon ${couponToDelete.code} deleted.`);
+        toast.success(`Coupon ${couponToDelete.code} supprimé.`);
         setCoupons(prev => prev.filter(c => c.id !== couponToDelete.id));
         setCouponToDelete(null);
       } else {
-        toast.error(res.error || "Delete error.");
+        toast.error(res.error || "Erreur lors de la suppression.");
       }
     } catch (err) {
-      toast.error("An error occurred while deleting the coupon.");
+      toast.error("Une erreur est survenue lors de la suppression du coupon.");
     } finally {
       setIsDeleting(false);
     }
@@ -688,10 +688,10 @@ export default function CouponsPage() {
 
   const getDiscountLabel = (coupon: any) => {
     switch(coupon.type) {
-      case 'percentage': return `${coupon.value}% Off`;
-      case 'fixed_amount': return `${coupon.value} EUR Off`;
-      case 'free_shipping': return `Free Shipping`;
-      default: return `${coupon.value}% Off`;
+      case 'percentage': return `-${coupon.value}%`;
+      case 'fixed_amount': return `-${coupon.value} EUR`;
+      case 'free_shipping': return `Livraison gratuite`;
+      default: return `-${coupon.value}%`;
     }
   };
 
@@ -710,8 +710,8 @@ export default function CouponsPage() {
               <Ticket size={22} />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl tracking-tight font-black text-slate-900">Promotional Coupons</h1>
-              <p className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">Manage discounts, marketing campaigns, and affiliate codes.</p>
+              <h1 className="text-xl sm:text-2xl tracking-tight font-black text-slate-900">Codes promo &amp; Coupons</h1>
+              <p className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">Gérez les remises, campagnes marketing et codes affiliés.</p>
             </div>
           </div>
         </div>
@@ -721,7 +721,7 @@ export default function CouponsPage() {
           className="h-11 px-5 bg-[#5E1724] hover:bg-[#7A1E30] active:scale-98 text-black rounded-2xl text-xs sm:text-sm font-black transition-all flex items-center justify-center gap-2 shadow-md shadow-[#5E1724]/20 w-full sm:w-auto cursor-pointer"
         >
           <Plus size={18} />
-          <span>Add New Coupon</span>
+          <span>Nouveau coupon</span>
         </button>
       </div>
 
@@ -732,7 +732,7 @@ export default function CouponsPage() {
             <Tag size={18} />
           </div>
           <div className="min-w-0">
-            <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block truncate">Total Coupons</span>
+            <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block truncate">Total des coupons</span>
             <span className="text-lg sm:text-xl font-black text-slate-900">{stats.total}</span>
           </div>
         </div>
@@ -742,7 +742,7 @@ export default function CouponsPage() {
             <CheckCircle2 size={18} />
           </div>
           <div className="min-w-0">
-            <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block truncate">Active Now</span>
+            <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block truncate">Actifs</span>
             <span className="text-lg sm:text-xl font-black text-emerald-600">{stats.active}</span>
           </div>
         </div>
@@ -752,7 +752,7 @@ export default function CouponsPage() {
             <TrendingUp size={18} />
           </div>
           <div className="min-w-0">
-            <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block truncate">Total Redemptions</span>
+            <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block truncate">Utilisations totales</span>
             <span className="text-lg sm:text-xl font-black text-slate-900">{stats.usages}</span>
           </div>
         </div>
@@ -762,7 +762,7 @@ export default function CouponsPage() {
             <AlertCircle size={18} />
           </div>
           <div className="min-w-0">
-            <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block truncate">Expired</span>
+            <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block truncate">Expirés</span>
             <span className="text-lg sm:text-xl font-black text-red-500">{stats.expired}</span>
           </div>
         </div>
@@ -780,7 +780,7 @@ export default function CouponsPage() {
                 : 'text-slate-500 hover:text-slate-900'
             }`}
           >
-            <span>Manual</span>
+            <span>Manuels</span>
             <span className={`text-[10px] px-2 py-0.5 rounded-full font-black ${activeTab === 'manual' ? 'bg-[#5E1724]/20 text-[#5E1724]' : 'bg-slate-200 text-slate-600'}`}>
               {manualCount}
             </span>
@@ -793,8 +793,8 @@ export default function CouponsPage() {
                 : 'text-slate-500 hover:text-slate-900'
             }`}
           >
-            <span>Automated</span>
-            <span className="text-[11px] text-slate-400 font-medium hidden sm:inline">(Welcome / Reviews)</span>
+            <span>Automatisés</span>
+            <span className="text-[11px] text-slate-400 font-medium hidden sm:inline">(Bienvenue / Avis)</span>
             <span className={`text-[10px] px-2 py-0.5 rounded-full font-black ${activeTab === 'auto' ? 'bg-[#5E1724]/20 text-[#5E1724]' : 'bg-slate-200 text-slate-600'}`}>
               {autoCount}
             </span>
@@ -811,7 +811,7 @@ export default function CouponsPage() {
                 : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
             }`}
           >
-            All
+            Tous
           </button>
           <button
             onClick={() => setStatusFilter('active')}
@@ -821,7 +821,7 @@ export default function CouponsPage() {
                 : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
             }`}
           >
-            Active Only
+            Actifs uniquement
           </button>
           <button
             onClick={() => setStatusFilter('expired')}
@@ -831,7 +831,7 @@ export default function CouponsPage() {
                 : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
             }`}
           >
-            Expired Only
+            Expirés uniquement
           </button>
         </div>
       </div>
@@ -845,7 +845,7 @@ export default function CouponsPage() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             <input 
               type="text" 
-              placeholder="Search by code (e.g. WEVINO10) or affiliate name..." 
+              placeholder="Rechercher par code (ex. WEVINO10) ou nom d'affilié..." 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-white border border-slate-200 rounded-2xl py-2 pl-10 pr-9 text-xs sm:text-sm font-medium focus:outline-none focus:border-[#5E1724] focus:ring-2 focus:ring-[#5E1724]/15 transition-all placeholder:text-slate-400"
@@ -861,7 +861,7 @@ export default function CouponsPage() {
           </div>
 
           <span className="text-xs font-bold text-slate-500 shrink-0">
-            {filteredCoupons.length} {filteredCoupons.length === 1 ? 'coupon' : 'coupons'}
+            {filteredCoupons.length} {filteredCoupons.length <= 1 ? 'coupon' : 'coupons'}
           </span>
         </div>
 
@@ -878,8 +878,8 @@ export default function CouponsPage() {
           ) : filteredCoupons.length === 0 ? (
             <div className="p-10 text-center text-slate-500">
               <Ticket size={36} className="mx-auto text-slate-300 mb-2" />
-              <p className="text-sm font-bold">No coupons found.</p>
-              <p className="text-xs text-slate-400 mt-1">Click "Add New Coupon" to get started.</p>
+              <p className="text-sm font-bold">Aucun coupon trouvé.</p>
+              <p className="text-xs text-slate-400 mt-1">Cliquez sur &laquo; Nouveau coupon &raquo; pour commencer.</p>
             </div>
           ) : (
             filteredCoupons.map((coupon) => {
@@ -908,7 +908,7 @@ export default function CouponsPage() {
                         <button
                           onClick={() => handleCopyCode(coupon.code)}
                           className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer shrink-0"
-                          title="Copy code"
+                          title="Copier le code"
                         >
                           {copiedCode === coupon.code ? <CheckCheck size={15} className="text-emerald-500" /> : <Copy size={15} />}
                         </button>
@@ -919,20 +919,20 @@ export default function CouponsPage() {
                     <div className="shrink-0">
                       {isExpired ? (
                         <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-red-100 text-red-700 border border-red-200">
-                          EXPIRED
+                          EXPIRÉ
                         </span>
                       ) : limitReached ? (
                         <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-200">
-                          LIMIT REACHED
+                          LIMITE ATTEINTE
                         </span>
                       ) : isActive ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-200">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                          ACTIVE
+                          ACTIF
                         </span>
                       ) : (
                         <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-slate-100 text-slate-600 border border-slate-200">
-                          INACTIVE
+                          INACTIF
                         </span>
                       )}
                     </div>
@@ -942,7 +942,7 @@ export default function CouponsPage() {
                   {aff && (
                     <div className="flex items-center gap-2 bg-purple-50/80 border border-purple-100 px-3 py-1.5 rounded-xl text-xs font-bold text-purple-900">
                       <UserCheck size={14} className="text-purple-600 shrink-0" />
-                      <span className="truncate">Affiliate: {aff.name} ({aff.email})</span>
+                      <span className="truncate">Affilié : {aff.name} ({aff.email})</span>
                     </div>
                   )}
 
@@ -950,7 +950,7 @@ export default function CouponsPage() {
                   <div className="grid grid-cols-3 gap-2 bg-slate-50/80 p-3 rounded-2xl border border-slate-100 text-xs">
                     {/* Discount */}
                     <div className="flex flex-col">
-                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider mb-0.5">Discount</span>
+                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider mb-0.5">Remise</span>
                       <span className="font-black text-slate-900 text-xs truncate">
                         {getDiscountLabel(coupon)}
                       </span>
@@ -958,10 +958,10 @@ export default function CouponsPage() {
 
                     {/* Expiration */}
                     <div className="flex flex-col">
-                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider mb-0.5">Expiry</span>
+                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider mb-0.5">Expiration</span>
                       <span className={`font-bold text-xs truncate ${isExpired ? 'text-red-500' : 'text-slate-700'}`}>
                         {hasExpiry ? (
-                          format(new Date(expiry), 'd MMM yyyy, HH:mm', { locale: enGB })
+                          format(new Date(expiry), 'd MMM yyyy, HH:mm', { locale: fr })
                         ) : (
                           'Permanent'
                         )}
@@ -970,7 +970,7 @@ export default function CouponsPage() {
 
                     {/* Usage */}
                     <div className="flex flex-col">
-                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider mb-0.5">Uses</span>
+                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider mb-0.5">Utilisations</span>
                       <span className="font-black text-slate-900 text-xs">
                         {usedCount} {limit ? `/ ${limit}` : ''}
                       </span>
@@ -990,7 +990,7 @@ export default function CouponsPage() {
                       }`}
                     >
                       <span className={`w-2 h-2 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-                      <span>{isActive ? 'Deactivate' : 'Activate'}</span>
+                      <span>{isActive ? 'Désactiver' : 'Activer'}</span>
                     </button>
 
                     <div className="flex items-center gap-1.5">
@@ -999,12 +999,12 @@ export default function CouponsPage() {
                         className="h-8 px-3 text-xs font-bold text-slate-700 hover:text-[#5E1724] bg-slate-100 hover:bg-[#5E1724]/15 rounded-xl transition-colors flex items-center gap-1 cursor-pointer"
                       >
                         <Edit2 size={13} />
-                        <span>Edit</span>
+                        <span>Modifier</span>
                       </button>
                       <button 
                         onClick={() => setCouponToDelete({ id: coupon.id, code: coupon.code })}
                         className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors flex items-center justify-center cursor-pointer"
-                        title="Delete"
+                        title="Supprimer"
                       >
                         <Trash2 size={14} />
                       </button>
@@ -1022,11 +1022,11 @@ export default function CouponsPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-black text-slate-400 uppercase tracking-wider">
-                <th className="px-6 py-4">Coupon Code & Affiliate</th>
-                <th className="px-6 py-4">Discount Type & Value</th>
-                <th className="px-6 py-4">Usage / Limit</th>
-                <th className="px-6 py-4">Expiry Date & Time</th>
-                <th className="px-6 py-4 text-center">Status</th>
+                <th className="px-6 py-4">Code promo &amp; Affilié</th>
+                <th className="px-6 py-4">Type &amp; Valeur de remise</th>
+                <th className="px-6 py-4">Utilisations / Limite</th>
+                <th className="px-6 py-4">Date et heure d&apos;expiration</th>
+                <th className="px-6 py-4 text-center">Statut</th>
                 <th className="px-6 py-4 text-right">Actions</th>
               </tr>
             </thead>
@@ -1043,7 +1043,7 @@ export default function CouponsPage() {
                 <tr>
                   <td colSpan={6} className="px-6 py-16 text-center text-slate-500 text-sm font-bold">
                     <Ticket size={36} className="mx-auto text-slate-300 mb-2" />
-                    No coupons match your selected filters.
+                    Aucun coupon ne correspond aux filtres sélectionnés.
                   </td>
                 </tr>
               ) : (
@@ -1073,7 +1073,7 @@ export default function CouponsPage() {
                               <button
                                 onClick={() => handleCopyCode(coupon.code)}
                                 className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-                                title="Copy code"
+                                title="Copier le code"
                               >
                                 {copiedCode === coupon.code ? <CheckCheck size={13} className="text-emerald-500" /> : <Copy size={13} />}
                               </button>
@@ -1083,7 +1083,7 @@ export default function CouponsPage() {
                                 <UserCheck size={11} /> {aff.name} ({aff.email})
                               </p>
                             ) : (
-                              <p className="text-[11px] text-slate-400 font-medium mt-0.5">General store coupon</p>
+                              <p className="text-[11px] text-slate-400 font-medium mt-0.5">Coupon boutique général</p>
                             )}
                           </div>
                         </div>
@@ -1103,7 +1103,7 @@ export default function CouponsPage() {
                           <div className="flex items-center gap-1.5">
                             <span className="text-sm font-black text-slate-900">{usedCount}</span>
                             <span className="text-xs font-bold text-slate-400">
-                              {limit ? `/ ${limit} uses` : 'uses'}
+                              {limit ? `/ ${limit} utilisations` : 'utilisations'}
                             </span>
                           </div>
                           {limit && (
@@ -1124,11 +1124,11 @@ export default function CouponsPage() {
                             <div className="flex items-center gap-1.5 text-slate-700 text-xs font-bold">
                               <Clock size={12} className={isExpired ? 'text-red-500' : 'text-[#5E1724]'} />
                               <span className={isExpired ? 'text-red-600 font-black' : ''}>
-                                {format(new Date(expiry), "d MMMM yyyy, 'at' HH:mm", { locale: enGB })}
+                                {format(new Date(expiry), "d MMMM yyyy 'à' HH:mm", { locale: fr })}
                               </span>
                             </div>
                             <span className={`text-[10px] font-extrabold ${isExpired ? 'text-red-500' : 'text-slate-400'}`}>
-                              {isExpired ? 'Expired' : 'Valid'}
+                              {isExpired ? 'Expiré' : 'Valide'}
                             </span>
                           </div>
                         ) : (
@@ -1153,7 +1153,7 @@ export default function CouponsPage() {
                           }`}
                         >
                           <span className={`w-2 h-2 rounded-full ${isExpired ? 'bg-red-500' : isActive ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-                          <span>{isExpired ? 'Expired' : isActive ? 'Active' : 'Inactive'}</span>
+                          <span>{isExpired ? 'Expiré' : isActive ? 'Actif' : 'Inactif'}</span>
                         </button>
                       </td>
 
@@ -1163,14 +1163,14 @@ export default function CouponsPage() {
                           <button 
                             onClick={() => openEditModal(coupon)}
                             className="p-2 text-slate-400 hover:text-[#5E1724] hover:bg-[#5E1724]/10 rounded-xl transition-colors cursor-pointer"
-                            title="Edit"
+                            title="Modifier"
                           >
                             <Edit2 size={16} />
                           </button>
                           <button 
                             onClick={() => setCouponToDelete({ id: coupon.id, code: coupon.code })}
                             className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors cursor-pointer"
-                            title="Delete"
+                            title="Supprimer"
                           >
                             <Trash2 size={16} />
                           </button>
@@ -1204,10 +1204,10 @@ export default function CouponsPage() {
                   </div>
                   <div>
                     <h3 className="text-base sm:text-lg font-black text-slate-900">
-                      {editingCouponId ? 'Edit Coupon' : 'Create New Coupon'}
+                      {editingCouponId ? 'Modifier le coupon' : 'Créer un nouveau coupon'}
                     </h3>
                     <p className="text-[11px] sm:text-xs font-medium text-slate-500">
-                      {editingCouponId ? 'Modify parameters, discount value, and expiry.' : 'Configure a promotional code or affiliate coupon.'}
+                      {editingCouponId ? 'Modifiez les paramètres, la valeur de remise et l\'expiration.' : 'Configurez un code promotionnel ou un coupon affilié.'}
                     </p>
                   </div>
                 </div>
@@ -1227,10 +1227,10 @@ export default function CouponsPage() {
                   <div className="flex items-center justify-between mb-2">
                     <label className="text-[10px] text-slate-500 font-black uppercase tracking-wider flex items-center gap-1.5">
                       <UserCheck size={12} className="text-purple-600" />
-                      <span>Link to Affiliate (Optional)</span>
+                      <span>Associer à un affilié (Optionnel)</span>
                     </label>
                     <span className="text-[10px] font-black text-[#5E1724] bg-[#5E1724]/10 px-2 py-0.5 rounded-full">
-                      {affiliates.length} affiliates
+                      {affiliates.length} affiliés
                     </span>
                   </div>
                   <select
@@ -1252,10 +1252,10 @@ export default function CouponsPage() {
                     }}
                     className="w-full bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-2xl p-3 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-[#5E1724] focus:ring-2 focus:ring-[#5E1724]/15 transition-all cursor-pointer"
                   >
-                    <option value="">-- No affiliate (General store coupon) --</option>
+                    <option value="">-- Aucun affilié (Coupon boutique général) --</option>
                     {affiliates.map((a) => (
                       <option key={a.id} value={a.id}>
-                        {a.name} ({a.email}) {a.code && a.code !== 'N/A' ? `— Code: ${a.code}` : ''}
+                        {a.name} ({a.email}) {a.code && a.code !== 'N/A' ? `— Code : ${a.code}` : ''}
                       </option>
                     ))}
                   </select>
@@ -1265,7 +1265,7 @@ export default function CouponsPage() {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <label className="text-[10px] text-slate-500 font-black uppercase tracking-wider block">
-                      Coupon Code *
+                      Code promo *
                     </label>
                     <button
                       type="button"
@@ -1275,13 +1275,13 @@ export default function CouponsPage() {
                       }}
                       className="text-[10px] font-black text-[#5E1724] hover:underline flex items-center gap-1 cursor-pointer"
                     >
-                      <Sparkles size={11} /> Generate Code
+                      <Sparkles size={11} /> Générer un code
                     </button>
                   </div>
                   <input 
                     required
                     type="text"
-                    placeholder="E.G. WEVINO20, VIP15, etc."
+                    placeholder="EX. WEVINO20, VIP15, etc."
                     value={formData.code}
                     onChange={(e) => setFormData({...formData, code: e.target.value.toUpperCase()})}
                     className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-sm sm:text-base text-slate-900 focus:outline-none focus:border-[#5E1724] focus:ring-2 focus:ring-[#5E1724]/15 transition-all font-mono font-black tracking-widest uppercase placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400"
@@ -1291,7 +1291,7 @@ export default function CouponsPage() {
                 {/* Discount Type Selector */}
                 <div>
                   <label className="text-[10px] text-slate-500 font-black uppercase tracking-wider block mb-2">
-                    Discount Type
+                    Type de remise
                   </label>
                   <div className="grid grid-cols-3 gap-2">
                     <button
@@ -1304,7 +1304,7 @@ export default function CouponsPage() {
                       }`}
                     >
                       <Percent size={16} />
-                      <span>Percentage (%)</span>
+                      <span>Pourcentage (%)</span>
                     </button>
                     <button
                       type="button"
@@ -1316,7 +1316,7 @@ export default function CouponsPage() {
                       }`}
                     >
                       <DollarSign size={16} />
-                      <span>Fixed Amount (EUR)</span>
+                      <span>Montant fixe (EUR)</span>
                     </button>
                     <button
                       type="button"
@@ -1328,7 +1328,7 @@ export default function CouponsPage() {
                       }`}
                     >
                       <Truck size={16} />
-                      <span>Free Shipping</span>
+                      <span>Livraison gratuite</span>
                     </button>
                   </div>
                 </div>
@@ -1338,7 +1338,7 @@ export default function CouponsPage() {
                   <div>
                     <div className="flex items-center justify-between mb-2">
                       <label className="text-[10px] text-slate-500 font-black uppercase tracking-wider block">
-                        Discount Value * ({formData.type === 'percentage' ? '%' : 'EUR'})
+                        Valeur de la remise * ({formData.type === 'percentage' ? '%' : 'EUR'})
                       </label>
                       <div className="flex items-center gap-1">
                         {(formData.type === 'percentage' ? [5, 10, 15, 20] : [10, 20, 30, 50]).map(val => (
@@ -1374,7 +1374,7 @@ export default function CouponsPage() {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <label className="text-[10px] text-slate-500 font-black uppercase tracking-wider block">
-                      Usage Limit
+                      Limite d&apos;utilisations
                     </label>
                     <div className="flex items-center gap-1">
                       <button
@@ -1382,14 +1382,14 @@ export default function CouponsPage() {
                         onClick={() => setFormData({ ...formData, usage_limit: '' })}
                         className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
                       >
-                        Unlimited
+                        Illimité
                       </button>
                       <button
                         type="button"
                         onClick={() => setFormData({ ...formData, usage_limit: '1' })}
                         className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
                       >
-                        1 (Single use)
+                        1 (Usage unique)
                       </button>
                       <button
                         type="button"
@@ -1403,7 +1403,7 @@ export default function CouponsPage() {
                   <input 
                     type="number"
                     min="1"
-                    placeholder="Unlimited (leave blank for unlimited redemptions)"
+                    placeholder="Illimité (laisser vide pour des utilisations illimitées)"
                     value={formData.usage_limit}
                     onChange={(e) => setFormData({...formData, usage_limit: e.target.value})}
                     className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:border-[#5E1724] focus:ring-2 focus:ring-[#5E1724]/15 transition-all placeholder:font-normal placeholder:text-slate-400"
@@ -1424,7 +1424,7 @@ export default function CouponsPage() {
                   onClick={() => setIsModalOpen(false)}
                   className="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-200/80 transition-all cursor-pointer"
                 >
-                  Cancel
+                  Annuler
                 </button>
                 <button
                   onClick={handleSubmit}
@@ -1432,9 +1432,9 @@ export default function CouponsPage() {
                   className="px-6 py-2.5 bg-[#5E1724] hover:bg-[#7A1E30] active:scale-98 text-black font-black text-xs sm:text-sm rounded-2xl transition-all flex items-center justify-center gap-2 shadow-md shadow-[#5E1724]/20 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
                   {isSubmitting ? (
-                    <><Loader2 size={16} className="animate-spin" /> Saving...</>
+                    <><Loader2 size={16} className="animate-spin" /> Enregistrement...</>
                   ) : (
-                    <><Save size={16} /> {editingCouponId ? 'Save Changes' : 'Create Coupon'}</>
+                    <><Save size={16} /> {editingCouponId ? 'Enregistrer les modifications' : 'Créer le coupon'}</>
                   )}
                 </button>
               </div>
@@ -1457,9 +1457,9 @@ export default function CouponsPage() {
                 <AlertTriangle size={24} />
               </div>
               <div>
-                <h4 className="text-base font-black text-slate-900">Delete Coupon?</h4>
+                <h4 className="text-base font-black text-slate-900">Supprimer le coupon ?</h4>
                 <p className="text-xs text-slate-500 mt-1">
-                  Are you sure you want to permanently delete the coupon <span className="font-mono font-black text-slate-900">{couponToDelete.code}</span>? This action cannot be undone.
+                  Êtes-vous sûr de vouloir supprimer définitivement le coupon <span className="font-mono font-black text-slate-900">{couponToDelete.code}</span> ? Cette action est irréversible.
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-2 pt-2">
@@ -1469,7 +1469,7 @@ export default function CouponsPage() {
                   disabled={isDeleting}
                   className="px-4 py-2.5 rounded-xl border border-slate-200 font-bold text-xs text-slate-700 hover:bg-slate-100 cursor-pointer"
                 >
-                  Cancel
+                  Annuler
                 </button>
                 <button
                   type="button"
@@ -1478,7 +1478,7 @@ export default function CouponsPage() {
                   className="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   {isDeleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
-                  <span>Delete</span>
+                  <span>Supprimer</span>
                 </button>
               </div>
             </motion.div>

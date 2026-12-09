@@ -31,8 +31,8 @@ const lora = Lora({
 });
 
 export const metadata: Metadata = {
-  title: "WeVino | Admin Console",
-  description: "WeVino Cellar Management Center",
+  title: "WeVino | Console Admin",
+  description: "Centre de gestion de la cave WeVino",
   robots: {
     index: false,
     follow: false,
@@ -62,14 +62,14 @@ export default async function AdminLayout({
 
   let messages;
   try {
-    messages = (await import(`../../../messages/en.json`)).default;
+    messages = (await import(`../../../messages/fr.json`)).default;
   } catch {
     messages = {};
   }
 
   return (
     <html
-      lang="en"
+      lang="fr"
       className={`${inter.variable} ${oswald.variable} ${lora.variable} h-full antialiased`}
       suppressHydrationWarning
     >
@@ -80,7 +80,7 @@ export default async function AdminLayout({
             : "h-full bg-[#f4f6f8] text-slate-900 font-sans selection:bg-[#5E1724]/20 overflow-hidden"
         }
       >
-        <NextIntlClientProvider messages={messages} locale="en">
+        <NextIntlClientProvider messages={messages} locale="fr">
           <AdminShellProvider>
             {isLoginPage ? (
               <div className="min-h-screen">{children}</div>
@@ -94,10 +94,10 @@ export default async function AdminLayout({
                       <AdminMenuButton />
                       <div className="flex flex-col min-w-0">
                         <span className="text-[11px] sm:text-[12px] font-black uppercase tracking-widest text-[#190D10] truncate leading-tight">
-                          {activeNav ? activeNav.item.name : 'Admin Console'}
+                          {activeNav ? activeNav.item.name : 'Console Admin'}
                         </span>
                         <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 truncate leading-tight mt-0.5">
-                          {activeNav ? `${activeNav.group.label} · WeVino` : 'WeVino Control'}
+                          {activeNav ? `${activeNav.group.label} · WeVino` : 'Gestion WeVino'}
                         </span>
                       </div>
                     </div>
@@ -108,7 +108,7 @@ export default async function AdminLayout({
                           href={pathname === '/admin/emails/history' ? '/admin/emails' : '/admin/emails/history'}
                           className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-[#FAF6F0] text-[11px] font-bold text-[#5E1724] transition-colors"
                         >
-                          {pathname === '/admin/emails/history' ? 'Templates & Rules' : 'Email History'}
+                          {pathname === '/admin/emails/history' ? 'Modèles & Règles' : 'Historique E-mails'}
                         </Link>
                       )}
                       <Link
@@ -116,7 +116,7 @@ export default async function AdminLayout({
                         target="_blank"
                         className="hidden sm:inline-flex px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-[#FAF6F0] text-[11px] font-bold text-slate-700 transition-colors"
                       >
-                        Storefront ↗
+                        Boutique ↗
                       </Link>
                     </div>
                   </header>

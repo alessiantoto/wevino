@@ -27,12 +27,12 @@ export default function CustomersPage() {
       const data = await getAdminCustomers();
       const mapped = data.map((c: any) => ({
         id: c.id,
-        name: `${c.first_name || ''} ${c.last_name || ''}`.trim() || 'Unnamed',
-        email: c.email || 'N/A',
+        name: `${c.first_name || ''} ${c.last_name || ''}`.trim() || 'Sans nom',
+        email: c.email || 'N/D',
         orders: c.orders || 0,
         spent: c.spent > 0 ? `€${c.spent.toFixed(2)}` : '€0.00',
         spentNum: c.spent || 0,
-        lastActive: new Date(c.created_at).toLocaleDateString('en-GB')
+        lastActive: new Date(c.created_at).toLocaleDateString('fr-FR')
       }));
       setCustomers(mapped);
     } catch (err) {
@@ -55,11 +55,11 @@ export default function CustomersPage() {
     setIsDeleting(true);
     try {
       await deleteAdminCustomer(customerToDelete.email);
-      toast.success(`Customer ${customerToDelete.email} has been deleted.`);
+      toast.success(`Le client ${customerToDelete.email} a été supprimé.`);
       setCustomerToDelete(null);
       await fetchCustomers();
     } catch (e: any) {
-      toast.error("Error deleting customer: " + (e?.message || 'Unexpected error'));
+      toast.error("Erreur lors de la suppression du client : " + (e?.message || 'Erreur inattendue'));
     } finally {
       setIsDeleting(false);
     }
@@ -72,13 +72,13 @@ export default function CustomersPage() {
     setIsSubmitting(true);
     try {
       await updateAdminCustomer(originalEmail, editingCustomer);
-      toast.success('Customer details updated!');
+      toast.success('Informations du client mises à jour !');
       setIsEditModalOpen(false);
       setEditingCustomer(null);
       setOriginalEmail(null);
       fetchCustomers();
     } catch (err: any) {
-      toast.error("Error saving changes: " + (err?.message || 'Unknown error'));
+      toast.error("Erreur lors de l’enregistrement des modifications : " + (err?.message || 'Erreur inconnue'));
     } finally {
       setIsSubmitting(false);
     }
@@ -116,8 +116,8 @@ export default function CustomersPage() {
     <div className="animate-in fade-in zoom-in-95 duration-700 pb-12 text-slate-900 max-w-6xl mx-auto space-y-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl tracking-tight font-bold text-slate-900">Customers</h1>
-          <p className="text-sm text-slate-500 mt-1">Manage your customer database and order history.</p>
+          <h1 className="text-2xl tracking-tight font-bold text-slate-900">Clients</h1>
+          <p className="text-sm text-slate-500 mt-1">Gérez votre base de clients et l&apos;historique de leurs commandes.</p>
         </div>
       </div>
 
@@ -127,7 +127,7 @@ export default function CustomersPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             <input 
               type="text" 
-              placeholder="Search customers (name, email)..." 
+              placeholder="Rechercher un client (nom, e-mail)..." 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-10 pr-4 text-sm focus:outline-none focus:border-[#5E1724] transition-colors"
@@ -139,7 +139,7 @@ export default function CustomersPage() {
               onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}
               className={`w-full md:w-auto h-9 px-4 border rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2 ${filterType !== 'all' ? "border-[#5E1724] text-[#5E1724] bg-[#5E1724]/10" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}
             >
-              <Filter size={14} /> Filters
+              <Filter size={14} /> Filtres
             </button>
 
             <AnimatePresence>
@@ -155,19 +155,19 @@ export default function CustomersPage() {
                     onClick={() => { setFilterType('all'); setIsFilterDropdownOpen(false); }}
                     className={`text-left px-3 py-2 text-sm font-bold rounded-lg transition-colors ${filterType === 'all' ? 'bg-[#5E1724]/10 text-[#5E1724]' : 'text-slate-600 hover:bg-slate-50'}`}
                   >
-                    All Customers
+                    Tous les clients
                   </button>
                   <button 
                     onClick={() => { setFilterType('buyers'); setIsFilterDropdownOpen(false); }}
                     className={`text-left px-3 py-2 text-sm font-bold rounded-lg transition-colors ${filterType === 'buyers' ? 'bg-[#5E1724]/10 text-[#5E1724]' : 'text-slate-600 hover:bg-slate-50'}`}
                   >
-                    Customers with Orders
+                    Clients avec commandes
                   </button>
                   <button 
                     onClick={() => { setFilterType('vip'); setIsFilterDropdownOpen(false); }}
                     className={`text-left px-3 py-2 text-sm font-bold rounded-lg transition-colors flex items-center gap-2 ${filterType === 'vip' ? 'bg-[#5E1724]/10 text-[#5E1724]' : 'text-slate-600 hover:bg-slate-50'}`}
                   >
-                    VIP Customers (&gt; €500)
+                    Clients VIP (&gt; 500 €)
                   </button>
                 </motion.div>
               )}
@@ -178,7 +178,7 @@ export default function CustomersPage() {
         {/* MOBILE VIEW */}
         <div className="md:hidden flex flex-col">
           {filteredCustomers.length === 0 ? (
-            <div className="p-8 text-center text-slate-500 text-sm font-bold">No customers found.</div>
+            <div className="p-8 text-center text-slate-500 text-sm font-bold">Aucun client trouvé.</div>
           ) : (
             filteredCustomers.map((customer, i) => (
               <div key={i} className="p-5 flex flex-col gap-4 bg-white border-b-[8px] border-slate-50 last:border-0 hover:bg-slate-50 transition-colors">
@@ -196,14 +196,14 @@ export default function CustomersPage() {
                     <button 
                       onClick={() => openEditModal(customer)}
                       className="p-2 text-slate-400 hover:text-[#5E1724] hover:bg-[#5E1724]/10 rounded-lg transition-colors"
-                      title="Edit Customer"
+                      title="Modifier le client"
                     >
                       <Edit2 size={16} />
                     </button>
                     <button 
                       onClick={() => handleDeleteClick(customer)}
                       className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                      title="Delete Customer"
+                      title="Supprimer le client"
                     >
                       <Trash2 size={16} />
                     </button>
@@ -212,17 +212,17 @@ export default function CustomersPage() {
                 
                 <div className="grid grid-cols-2 gap-4 mt-1">
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Orders</span>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Commandes</span>
                     <span className="text-sm font-black text-slate-700">{customer.orders}</span>
                   </div>
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Last Active</span>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Dernière activité</span>
                     <span className="text-xs font-bold text-slate-500">{customer.lastActive}</span>
                   </div>
                 </div>
                 
                 <div className="flex flex-col mt-2 pt-3 border-t border-slate-50">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Total Spent</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Total dépensé</span>
                   <span className="text-base font-black text-slate-900 leading-none">{customer.spent}</span>
                 </div>
               </div>
@@ -235,18 +235,18 @@ export default function CustomersPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/50">
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Customer</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Email</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Orders</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Spent</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Last Active</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Client</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">E-mail</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Commandes</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total dépensé</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Dernière activité</th>
                 <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredCustomers.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-slate-500 text-sm">No customers found.</td>
+                  <td colSpan={6} className="px-6 py-12 text-center text-slate-500 text-sm">Aucun client trouvé.</td>
                 </tr>
               ) : (
                 filteredCustomers.map((customer, i) => (
@@ -263,7 +263,7 @@ export default function CustomersPage() {
                       <span className="text-sm text-slate-600">{customer.email}</span>
                     </td>
                     <td className="px-6 py-4">
-                      <span className="text-sm font-bold text-slate-700">{customer.orders} orders</span>
+                      <span className="text-sm font-bold text-slate-700">{customer.orders} commande{customer.orders > 1 ? 's' : ''}</span>
                     </td>
                     <td className="px-6 py-4">
                       <span className="text-sm font-black text-slate-900">{customer.spent}</span>
@@ -276,14 +276,14 @@ export default function CustomersPage() {
                         <button 
                           onClick={() => openEditModal(customer)}
                           className="p-2 text-slate-400 hover:text-[#5E1724] hover:bg-[#5E1724]/10 rounded-lg transition-colors"
-                          title="Edit Customer"
+                          title="Modifier le client"
                         >
                           <Edit2 size={16} />
                         </button>
                         <button 
                           onClick={() => handleDeleteClick(customer)}
                           className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                          title="Delete Customer"
+                          title="Supprimer le client"
                         >
                           <Trash2 size={16} />
                         </button>
@@ -314,8 +314,8 @@ export default function CustomersPage() {
                     <Edit2 size={20} />
                   </div>
                   <div>
-                    <h3 className="text-lg font-black text-slate-900">Edit Customer</h3>
-                    <p className="text-xs font-bold text-slate-500 mt-0.5">Update customer name and email address.</p>
+                    <h3 className="text-lg font-black text-slate-900">Modifier le client</h3>
+                    <p className="text-xs font-bold text-slate-500 mt-0.5">Mettez à jour le nom et l&apos;adresse e-mail du client.</p>
                   </div>
                 </div>
                 <button 
@@ -328,7 +328,7 @@ export default function CustomersPage() {
               
               <form onSubmit={handleEditSubmit} className="p-6 space-y-5">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">Full Name</label>
+                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">Nom complet</label>
                   <input
                     type="text"
                     required
@@ -340,16 +340,16 @@ export default function CustomersPage() {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">Email Address</label>
+                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">Adresse e-mail</label>
                   <input
                     type="email"
                     required
                     value={editingCustomer.email}
                     onChange={(e) => setEditingCustomer({...editingCustomer, email: e.target.value})}
                     className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-[#5E1724] focus:ring-1 focus:ring-[#5E1724] transition-all placeholder:font-normal placeholder:text-slate-400"
-                    placeholder="name@example.be"
+                    placeholder="nom@exemple.be"
                   />
-                  <p className="text-xs text-slate-500 mt-2">Changing the email links past orders to the updated address.</p>
+                  <p className="text-xs text-slate-500 mt-2">La modification de l&apos;e-mail associe les commandes passées à la nouvelle adresse.</p>
                 </div>
 
                 <div className="pt-2">
@@ -359,9 +359,9 @@ export default function CustomersPage() {
                     className="w-full px-6 py-3.5 bg-[#5E1724] text-white font-bold text-sm rounded-xl hover:bg-[#3D0E17] transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isSubmitting ? (
-                      <><Loader2 size={18} className="animate-spin" /> Saving...</>
+                      <><Loader2 size={18} className="animate-spin" /> Enregistrement...</>
                     ) : (
-                      <><Save size={18} /> Save Changes</>
+                      <><Save size={18} /> Enregistrer les modifications</>
                     )}
                   </button>
                 </div>
@@ -385,9 +385,9 @@ export default function CustomersPage() {
               <div className="w-12 h-12 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center mb-4">
                 <AlertTriangle size={24} />
               </div>
-              <h3 className="text-lg font-black text-slate-900">Delete Customer?</h3>
+              <h3 className="text-lg font-black text-slate-900">Supprimer le client ?</h3>
               <p className="text-sm text-slate-500 mt-2 leading-relaxed">
-                Are you sure you want to delete all data and orders for <span className="font-bold text-slate-800">{customerToDelete.email}</span>? This action is permanent.
+                Êtes-vous sûr de vouloir supprimer toutes les données et commandes de <span className="font-bold text-slate-800">{customerToDelete.email}</span> ? Cette action est définitive.
               </p>
               <div className="mt-6 flex items-center gap-3">
                 <button
@@ -396,7 +396,7 @@ export default function CustomersPage() {
                   disabled={isDeleting}
                   className="flex-1 py-3 px-4 rounded-xl border border-slate-200 text-sm font-bold text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-50"
                 >
-                  Cancel
+                  Annuler
                 </button>
                 <button
                   type="button"
@@ -405,7 +405,7 @@ export default function CustomersPage() {
                   className="flex-1 py-3 px-4 rounded-xl bg-red-600 text-white text-sm font-bold hover:bg-red-700 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {isDeleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
-                  Delete Permanently
+                  Supprimer définitivement
                 </button>
               </div>
             </motion.div>

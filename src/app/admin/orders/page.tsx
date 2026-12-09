@@ -84,7 +84,7 @@ const getCarrierName = (country: string, type: string, carrierId: string) => {
   const c = country || 'BE';
   const countryServices = COUNTRY_SERVICES[c] || COUNTRY_SERVICES['DEFAULT'];
   
-  const fallback = type === 'pudo' ? 'Pickup Point / Locker' : 'Standard Courier';
+  const fallback = type === 'pudo' ? 'Point relais / Locker' : 'Coursier standard';
   
   if (!countryServices) return fallback;
   const services = countryServices[type as 'hd' | 'pudo'] || [];
@@ -94,11 +94,11 @@ const getCarrierName = (country: string, type: string, carrierId: string) => {
 };
 
 function formatTrackingBadge(trackInfo: any): { label: string; tooltip: string; trackingUrl?: string } {
-  if (!trackInfo) return { label: 'Generated', tooltip: 'Shipping label generated - not yet synced' };
+  if (!trackInfo) return { label: 'Généré', tooltip: 'Bordereau AWB généré - pas encore synchronisé' };
   if (trackInfo.error) {
     return { 
-      label: 'Unavailable', 
-      tooltip: trackInfo.statusText || 'Status could not be confirmed by the carrier' 
+      label: 'Indisponible', 
+      tooltip: trackInfo.statusText || "Le statut n'a pas pu être confirmé par le transporteur" 
     };
   }
   
@@ -119,37 +119,37 @@ function formatTrackingBadge(trackInfo: any): { label: string; tooltip: string; 
 
   // Delivered
   if (trackInfo.delivered || code === 7 || lowerText.includes('livrat') || lowerText.includes('delivered')) {
-    return { label: 'Delivered', tooltip: cleanTooltip || 'Parcel delivered to recipient', trackingUrl: trackInfo.trackingUrl };
+    return { label: 'Livré', tooltip: cleanTooltip || 'Colis livré au destinataire', trackingUrl: trackInfo.trackingUrl };
   }
 
   // Cancelled / Returned
   if (trackInfo.failed || [6, 9, 11, 21, 22].includes(code) || lowerText.includes('anulat') || lowerText.includes('returnat') || lowerText.includes('cancel')) {
-    return { label: 'Cancelled / Returned', tooltip: cleanTooltip || 'Parcel was cancelled or returned', trackingUrl: trackInfo.trackingUrl };
+    return { label: 'Annulé / Retourné', tooltip: cleanTooltip || 'Le colis a été annulé ou retourné', trackingUrl: trackInfo.trackingUrl };
   }
 
   // Picked up by courier / Handed to carrier
   if (code === 1 || codeText.includes('received') || lowerText.includes('pregatit') || lowerText.includes('predat')) {
-    return { label: 'Handed to Carrier', tooltip: cleanTooltip || 'Parcel prepared and handed to carrier', trackingUrl: trackInfo.trackingUrl };
+    return { label: 'Remis au transporteur', tooltip: cleanTooltip || 'Colis préparé et remis au transporteur', trackingUrl: trackInfo.trackingUrl };
   }
 
   // Ready for dispatch
   if (code === 2 || lowerText.includes('expediere')) {
-    return { label: 'Ready for Dispatch', tooltip: cleanTooltip || 'Parcel ready for dispatch', trackingUrl: trackInfo.trackingUrl };
+    return { label: 'Prêt pour expédition', tooltip: cleanTooltip || "Colis prêt pour l'expédition", trackingUrl: trackInfo.trackingUrl };
   }
 
   // In Transit
   if (code === 3 || codeText.includes('transit') || lowerText.includes('tranzit')) {
-    return { label: 'In Transit', tooltip: cleanTooltip || 'Parcel is in transit to destination', trackingUrl: trackInfo.trackingUrl };
+    return { label: 'En transit', tooltip: cleanTooltip || 'Colis en transit vers la destination', trackingUrl: trackInfo.trackingUrl };
   }
 
   // Locker / Pick-up Point
   if (code === 4 || lowerText.includes('locker') || lowerText.includes('easybox') || lowerText.includes('cutie')) {
-    return { label: 'At Pick-up Locker', tooltip: cleanTooltip || 'Parcel placed in parcel locker', trackingUrl: trackInfo.trackingUrl };
+    return { label: 'En point relais / locker', tooltip: cleanTooltip || 'Colis déposé en point relais / locker', trackingUrl: trackInfo.trackingUrl };
   }
 
   // Hub / Depot
   if (code === 5 || lowerText.includes('depozit') || lowerText.includes('hub')) {
-    return { label: 'At Hub / Depot', tooltip: cleanTooltip || 'Parcel is at logistics hub', trackingUrl: trackInfo.trackingUrl };
+    return { label: 'Au dépôt', tooltip: cleanTooltip || 'Le colis est au dépôt logistique', trackingUrl: trackInfo.trackingUrl };
   }
 
   // If short clean text
@@ -158,7 +158,7 @@ function formatTrackingBadge(trackInfo: any): { label: string; tooltip: string; 
     return { label: firstSentence.charAt(0).toUpperCase() + firstSentence.slice(1), tooltip: cleanTooltip, trackingUrl: trackInfo.trackingUrl };
   }
 
-  return { label: 'Out for Delivery', tooltip: cleanTooltip || 'Delivery in progress', trackingUrl: trackInfo.trackingUrl };
+  return { label: 'En cours de livraison', tooltip: cleanTooltip || 'Livraison en cours', trackingUrl: trackInfo.trackingUrl };
 }
 
 function CourierDropdown({ 
@@ -177,10 +177,10 @@ function CourierDropdown({
   const [isOpen, setIsOpen] = useState(false);
   const isPudo = type === 'pudo';
   const options = isPudo ? [
-    { value: 'bpost_pudo', label: 'bpost Pick-up Point' },
+    { value: 'bpost_pudo', label: 'bpost Point Relais' },
     { value: 'dpd_pudo', label: 'DPD Pickup' }
   ] : [
-    { value: 'bpost_hd', label: 'bpost Home Delivery' },
+    { value: 'bpost_hd', label: 'bpost Domicile' },
     { value: 'dpd_hd', label: 'DPD Express' }
   ];
   
@@ -199,7 +199,7 @@ function CourierDropdown({
   if (disabled) {
     return (
       <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 border border-slate-200 rounded-xl text-[11px] font-black text-slate-500 cursor-not-allowed">
-        <span className="text-slate-400 font-bold">Carrier:</span> {label}
+        <span className="text-slate-400 font-bold">Transporteur :</span> {label}
       </div>
     );
   }
@@ -210,7 +210,7 @@ function CourierDropdown({
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-black text-slate-700 transition-all shadow-xs"
       >
-        <span className="text-slate-400 font-bold">Carrier:</span> {label}
+        <span className="text-slate-400 font-bold">Transporteur :</span> {label}
         <ChevronDown size={12} className={`transition-transform ml-1 ${isOpen ? 'rotate-180' : ''}`} />
       </button>
       
@@ -299,11 +299,11 @@ export default function OrdersPage() {
     setPopup({ isOpen: true, type: 'alert', title, message });
   };
 
-  const copyToClipboard = (text: string, key: string, label: string = 'Copied') => {
+  const copyToClipboard = (text: string, key: string, label: string = 'Copié') => {
     if (!text || text === 'N/A') return;
     navigator.clipboard.writeText(text);
     setCopiedKey(key);
-    toast.success(`${label} copied to clipboard!`, { duration: 2000 });
+    toast.success(`${label} copié dans le presse-papiers !`, { duration: 2000 });
     setTimeout(() => {
       setCopiedKey(prev => (prev === key ? null : prev));
     }, 2000);
@@ -352,18 +352,18 @@ export default function OrdersPage() {
     e.preventDefault();
     if (!editingOrder) return;
     setSavingShipping(true);
-    const toastId = toast.loading('Updating shipping details...');
+    const toastId = toast.loading('Mise à jour des informations de livraison...');
     try {
       const res = await updateOrderShippingAction(editingOrder.supabaseId || editingOrder.id, editForm);
       if (res.success) {
-        toast.success('Shipping details updated!', { id: toastId });
+        toast.success('Informations de livraison mises à jour !', { id: toastId });
         setEditingOrder(null);
         await fetchOrders();
       } else {
-        toast.error(`Error: ${res.error}`, { id: toastId });
+        toast.error(`Erreur : ${res.error}`, { id: toastId });
       }
     } catch (err: any) {
-      toast.error('An error occurred while saving.', { id: toastId });
+      toast.error("Une erreur est survenue lors de l'enregistrement.", { id: toastId });
     } finally {
       setSavingShipping(false);
     }
@@ -372,21 +372,21 @@ export default function OrdersPage() {
   const handleSyncAllTracking = async () => {
     if (isSyncingAllTracking) return;
     setIsSyncingAllTracking(true);
-    const toastId = toast.loading('Checking and syncing AWB tracking statuses with carriers...');
+    const toastId = toast.loading('Vérification et synchronisation des statuts AWB avec les transporteurs...');
     try {
       const res = await syncAllTrackingAction();
       if (res.success && res.result) {
         const { updatedCount, deliveredCount, totalChecked } = res.result;
         toast.success(
-          `Sync completed: ${totalChecked} checked, ${updatedCount} updated (${deliveredCount} delivered).`,
+          `Synchronisation terminée : ${totalChecked} vérifié(s), ${updatedCount} mis à jour (${deliveredCount} livré(s)).`,
           { id: toastId, duration: 4500 }
         );
         await fetchOrders();
       } else {
-        toast.error(`Error: ${res.error || 'Sync failed'}`, { id: toastId });
+        toast.error(`Erreur : ${res.error || 'Échec de la synchronisation'}`, { id: toastId });
       }
     } catch (err: any) {
-      toast.error('An error occurred while syncing shipments.', { id: toastId });
+      toast.error('Une erreur est survenue lors de la synchronisation des expéditions.', { id: toastId });
     } finally {
       setIsSyncingAllTracking(false);
     }
@@ -397,10 +397,10 @@ export default function OrdersPage() {
       isOpen: true,
       type: 'confirm',
       variant: 'danger',
-      title: `Permanently Delete ${displayId || ''}`.trim() || 'Permanently Delete Order',
-      message: `Are you sure you want to permanently delete order ${displayId || orderId} from the database?\n\nThis action cannot be undone and removes all order records.`,
-      confirmText: 'Yes, delete permanently',
-      cancelText: 'Cancel',
+      title: `Supprimer définitivement ${displayId || ''}`.trim() || 'Supprimer définitivement la commande',
+      message: `Êtes-vous sûr de vouloir supprimer définitivement la commande ${displayId || orderId} de la base de données ?\n\nCette action est irréversible et supprime toutes les données de la commande.`,
+      confirmText: 'Oui, supprimer définitivement',
+      cancelText: 'Annuler',
       onConfirm: () => executeDeleteOrder(orderId)
     });
   };
@@ -410,13 +410,13 @@ export default function OrdersPage() {
     try {
       const res = await deleteOrderAction(orderId);
       if (res.success) {
-        toast.success('Order deleted.');
+        toast.success('Commande supprimée.');
         fetchOrders();
       } else {
-        toast.error(`Error: ${res.error}`);
+        toast.error(`Erreur : ${res.error}`);
       }
     } catch (err) {
-      toast.error('An error occurred while deleting.');
+      toast.error('Une erreur est survenue lors de la suppression.');
     }
   };
 
@@ -425,11 +425,11 @@ export default function OrdersPage() {
       isOpen: true,
       type: 'confirm',
       variant: 'danger',
-      title: 'Cancel Order',
-      message: `Are you sure you want to cancel order ${displayId || orderId}?\n\nThe order will be moved to "Cancelled" status.`,
-      confirmText: 'Yes, cancel order',
-      cancelText: 'Keep active',
-      onConfirm: () => executeUpdateOrderStatus(orderId, 'cancelled', 'Order has been cancelled.')
+      title: 'Annuler la commande',
+      message: `Êtes-vous sûr de vouloir annuler la commande ${displayId || orderId} ?\n\nLa commande passera au statut « Annulée ».`,
+      confirmText: 'Oui, annuler la commande',
+      cancelText: 'Garder active',
+      onConfirm: () => executeUpdateOrderStatus(orderId, 'cancelled', 'La commande a été annulée.')
     });
   };
 
@@ -438,17 +438,17 @@ export default function OrdersPage() {
       isOpen: true,
       type: 'confirm',
       variant: 'primary',
-      title: 'Reactivate Order',
-      message: `Do you want to reactivate order ${displayId || orderId}?\n\nThe order will return to normal processing.`,
-      confirmText: 'Yes, reactivate',
-      cancelText: 'Cancel',
-      onConfirm: () => executeUpdateOrderStatus(orderId, 'processing', 'Order has been reactivated.')
+      title: 'Réactiver la commande',
+      message: `Voulez-vous réactiver la commande ${displayId || orderId} ?\n\nLa commande reviendra en traitement normal.`,
+      confirmText: 'Oui, réactiver',
+      cancelText: 'Annuler',
+      onConfirm: () => executeUpdateOrderStatus(orderId, 'processing', 'La commande a été réactivée.')
     });
   };
 
   const executeUpdateOrderStatus = async (orderId: string, newStatus: string, successMsg: string) => {
     setPopup(p => ({ ...p, isOpen: false }));
-    const toastId = toast.loading('Updating order status...');
+    const toastId = toast.loading('Mise à jour du statut de la commande...');
     try {
       const res = await updateOrderStatusAction(orderId, newStatus);
       if (res.success) {
@@ -460,21 +460,21 @@ export default function OrdersPage() {
           return o;
         }));
       } else {
-        toast.error(`Error: ${res.error}`, { id: toastId });
+        toast.error(`Erreur : ${res.error}`, { id: toastId });
       }
     } catch (err: any) {
-      toast.error('An error occurred while updating the order.', { id: toastId });
+      toast.error('Une erreur est survenue lors de la mise à jour de la commande.', { id: toastId });
     }
   };
 
   const handleEmitOblioFromOrders = async (orderId: string) => {
     setEmittingOblioOrders(prev => ({ ...prev, [orderId]: true }));
-    const toastId = toast.loading('Issuing invoice...');
+    const toastId = toast.loading('Émission de la facture...');
 
     try {
       const res = await emitOblioInvoiceAction(orderId);
       if (res.success) {
-        toast.success(`Invoice ${res.seriesName} ${res.number} issued successfully!`, { id: toastId });
+        toast.success(`Facture ${res.seriesName} ${res.number} émise avec succès !`, { id: toastId });
         setOrders(prev => prev.map(o => {
           if (o.id === orderId || o.supabaseId === orderId) {
             return {
@@ -491,10 +491,10 @@ export default function OrdersPage() {
           return o;
         }));
       } else {
-        toast.error(res.error || 'Failed to issue invoice.', { id: toastId });
+        toast.error(res.error || "Échec de l'émission de la facture.", { id: toastId });
       }
     } catch (err: any) {
-      toast.error(err.message || 'Invoicing connection error.', { id: toastId });
+      toast.error(err.message || 'Erreur de connexion au service de facturation.', { id: toastId });
     } finally {
       setEmittingOblioOrders(prev => ({ ...prev, [orderId]: false }));
     }
@@ -509,8 +509,8 @@ export default function OrdersPage() {
     setPopup({
       isOpen: true,
       type: 'confirm',
-      title: 'Generate Shipping Labels',
-      message: `Generate AWB shipping label(s) for ${resolvedIds.length} order(s)?`,
+      title: "Générer les bordereaux d'expédition",
+      message: `Générer le(s) bordereau(x) AWB pour ${resolvedIds.length} commande(s) ?`,
       onConfirm: () => executeGenerateAwb(resolvedIds)
     });
   };
@@ -518,22 +518,22 @@ export default function OrdersPage() {
   const executeGenerateAwb = async (orderIds: string[]) => {
     setPopup(p => ({ ...p, isOpen: false }));
     setGeneratingAwb(true);
-    const toastId = toast.loading(`Generating ${orderIds.length} shipping label(s)...`);
+    const toastId = toast.loading(`Génération de ${orderIds.length} bordereau(x) AWB...`);
     try {
       const res = await generateManualAwbAction(orderIds);
       if (res.success) {
-        toast.success(`Labels generated successfully (${res.generatedCount})!`, { id: toastId });
+        toast.success(`Bordereaux générés avec succès (${res.generatedCount}) !`, { id: toastId });
         setSelectedOrders([]);
         await fetchOrders();
       } else {
-        toast.error(`Error: ${res.error || 'Generation failed'}`, { id: toastId });
+        toast.error(`Erreur : ${res.error || 'Échec de la génération'}`, { id: toastId });
       }
       if (res.errors && res.errors.length > 0) {
         const errorDetails = res.errors.map((e: any) => `• ${e.id}: ${e.message}`).join('\n');
-        showAlert('Warning', `Some shipping labels could not be generated:\n\n${errorDetails}`);
+        showAlert('Attention', `Certains bordereaux n'ont pas pu être générés :\n\n${errorDetails}`);
       }
     } catch (err) {
-      toast.error('Error calling shipping label generator.', { id: toastId });
+      toast.error("Erreur lors de l'appel au générateur de bordereaux.", { id: toastId });
     } finally {
       setGeneratingAwb(false);
     }
@@ -543,10 +543,10 @@ export default function OrdersPage() {
     setOrders(prev => prev.map(o => (o.id === orderId || o.supabaseId === orderId) ? { ...o, carrierId: newCarrierId } : o));
     const res = await updateOrderCarrierAction(orderId, newCarrierId);
     if (!res.success) {
-      toast.error("Error changing carrier: " + res.error);
+      toast.error("Erreur lors du changement de transporteur : " + res.error);
       fetchOrders(); 
     } else {
-      toast.success("Carrier updated successfully!");
+      toast.success("Transporteur mis à jour avec succès !");
     }
   };
 
@@ -554,8 +554,8 @@ export default function OrdersPage() {
     setPopup({
       isOpen: true,
       type: 'confirm',
-      title: 'Reset Shipping Label',
-      message: 'Are you sure you want to reset this shipping label? This will let you generate a new one.',
+      title: 'Réinitialiser le bordereau AWB',
+      message: "Êtes-vous sûr de vouloir réinitialiser ce bordereau AWB ? Cela vous permettra d'en générer un nouveau.",
       onConfirm: () => executeDeleteAwb(orderId)
     });
   };
@@ -563,17 +563,17 @@ export default function OrdersPage() {
   const executeDeleteAwb = async (orderId: string) => {
     setPopup(p => ({ ...p, isOpen: false }));
     setDeletingAwb(prev => ({ ...prev, [orderId]: true }));
-    const toastId = toast.loading('Resetting AWB...');
+    const toastId = toast.loading("Réinitialisation de l'AWB...");
     try {
       const res = await deleteAwbAction(orderId);
       if (res.success) {
-        toast.success('AWB reset successfully!', { id: toastId });
+        toast.success('AWB réinitialisé avec succès !', { id: toastId });
         await fetchOrders();
       } else {
-        toast.error(`Error: ${res.error}`, { id: toastId });
+        toast.error(`Erreur : ${res.error}`, { id: toastId });
       }
     } catch (err: any) {
-      toast.error('Unexpected error resetting AWB.', { id: toastId });
+      toast.error("Erreur inattendue lors de la réinitialisation de l'AWB.", { id: toastId });
     } finally {
       setDeletingAwb(prev => ({ ...prev, [orderId]: false }));
     }
@@ -639,7 +639,7 @@ export default function OrdersPage() {
         }).catch(err => console.warn('[AUTO SYNC] Background tracking error:', err));
       }
     } catch (err: any) {
-      setError(err.message || 'Failed to load orders');
+      setError(err.message || 'Impossible de charger les commandes');
     } finally {
       setLoading(false);
     }
@@ -662,10 +662,10 @@ export default function OrdersPage() {
           }
           return updated;
         });
-        toast.success(`AWB Status: ${data.statusText || data.status || 'Updated'}`);
+        toast.success(`Statut AWB : ${data.statusText || data.status || 'Mis à jour'}`);
       }
     } catch (err) {
-      toast.error("Error checking tracking status.");
+      toast.error('Erreur lors de la vérification du statut de suivi.');
     } finally {
       setFetchingTracking(prev => ({ ...prev, [orderId]: false }));
     }
@@ -738,12 +738,12 @@ export default function OrdersPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Orders</h1>
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Commandes</h1>
             <span className="text-xs font-black px-2.5 py-1 bg-slate-200/80 text-slate-700 rounded-full">
               {orders.length}
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">Manage orders and shipments.</p>
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">Gérez les commandes et les expéditions.</p>
         </div>
 
         {/* Global actions (Refresh & Expand All) */}
@@ -752,36 +752,36 @@ export default function OrdersPage() {
             onClick={fetchOrders}
             disabled={loading}
             className="h-9 sm:h-10 px-3 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-slate-700 font-bold text-xs flex items-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer"
-            title="Reload orders"
+            title="Recharger les commandes"
           >
             <RotateCcw size={14} className={loading ? 'animate-spin text-[#5E1724]' : ''} />
-            <span className="hidden sm:inline">Refresh</span>
+            <span className="hidden sm:inline">Actualiser</span>
           </button>
 
           <button
             onClick={handleSyncAllTracking}
             disabled={isSyncingAllTracking || loading}
             className="h-9 sm:h-10 px-3 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-slate-700 font-bold text-xs flex items-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer disabled:opacity-50"
-            title="Automatically sync tracking status of all undelivered parcels from bpost and DPD"
+            title="Synchroniser automatiquement le statut de suivi de tous les colis non livrés via bpost et DPD"
           >
             <Truck size={14} className={isSyncingAllTracking ? 'animate-bounce text-[#5E1724]' : 'text-slate-500'} />
-            <span className="hidden sm:inline">{isSyncingAllTracking ? 'Syncing...' : 'Sync AWB'}</span>
+            <span className="hidden sm:inline">{isSyncingAllTracking ? 'Synchronisation...' : 'Synchroniser AWB'}</span>
           </button>
 
           <button
             onClick={toggleExpandAll}
             className="h-9 sm:h-10 px-3 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-slate-700 font-bold text-xs flex items-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer"
-            title={expandedOrders.size === filteredOrders.length ? "Collapse all" : "Expand all"}
+            title={expandedOrders.size === filteredOrders.length ? "Tout réduire" : "Tout développer"}
           >
             {expandedOrders.size === filteredOrders.length && filteredOrders.length > 0 ? (
               <>
                 <Minimize2 size={14} />
-                <span>Collapse All</span>
+                <span>Tout réduire</span>
               </>
             ) : (
               <>
                 <Maximize2 size={14} />
-                <span>Expand All</span>
+                <span>Tout développer</span>
               </>
             )}
           </button>
@@ -792,7 +792,7 @@ export default function OrdersPage() {
       <div className="flex items-center gap-2 bg-slate-200/60 p-1.5 rounded-2xl w-full sm:w-fit overflow-x-auto">
         <div className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-black bg-white text-slate-900 shadow-xs border border-slate-200/50 whitespace-nowrap">
           <ShoppingBag size={14} />
-          <span>Placed Orders</span>
+          <span>Commandes passées</span>
           <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-slate-100 text-slate-700">
             {orders.length}
           </span>
@@ -802,7 +802,7 @@ export default function OrdersPage() {
           className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-white/60 transition-all cursor-pointer whitespace-nowrap"
         >
           <Clock size={14} className="text-amber-600" />
-          <span>Abandoned Carts</span>
+          <span>Paniers abandonnés</span>
         </Link>
       </div>
 
@@ -816,7 +816,7 @@ export default function OrdersPage() {
               : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-xs'
           }`}
         >
-          <span>All</span>
+          <span>Toutes</span>
           <span className={`px-1.5 py-0.5 rounded-md text-[10px] ${statusFilter === 'all' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
             {counts.total}
           </span>
@@ -832,7 +832,7 @@ export default function OrdersPage() {
         >
           <span className="truncate mr-1 flex items-center gap-1">
             <Clock size={12} className="shrink-0" />
-            <span>Pre-orders</span>
+            <span>Précommandes</span>
           </span>
           <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${statusFilter === 'preorders' ? 'bg-white/20 text-white' : 'bg-amber-200 text-amber-900'}`}>
             {counts.preorders}
@@ -847,7 +847,7 @@ export default function OrdersPage() {
               : 'bg-amber-50/80 border border-amber-200 text-amber-900 hover:bg-amber-100 shadow-xs'
           }`}
         >
-          <span className="truncate mr-1">No AWB</span>
+          <span className="truncate mr-1">Sans AWB</span>
           <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${statusFilter === 'pending_awb' ? 'bg-white/20 text-white' : 'bg-amber-200 text-amber-900'}`}>
             {counts.pendingAwb}
           </span>
@@ -861,7 +861,7 @@ export default function OrdersPage() {
               : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-xs'
           }`}
         >
-          <span className="truncate mr-1">With AWB</span>
+          <span className="truncate mr-1">Avec AWB</span>
           <span className={`px-1.5 py-0.5 rounded-md text-[10px] shrink-0 ${statusFilter === 'generated_awb' ? 'bg-black/20 text-black' : 'bg-slate-100 text-slate-600'}`}>
             {counts.generatedAwb}
           </span>
@@ -875,7 +875,7 @@ export default function OrdersPage() {
               : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-xs'
           }`}
         >
-          <span className="truncate mr-1">Delivered</span>
+          <span className="truncate mr-1">Livrées</span>
           <span className={`px-1.5 py-0.5 rounded-md text-[10px] shrink-0 ${statusFilter === 'delivered' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
             {counts.delivered}
           </span>
@@ -889,7 +889,7 @@ export default function OrdersPage() {
               : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-xs'
           }`}
         >
-          <span className="truncate mr-1">Returned</span>
+          <span className="truncate mr-1">Retournées</span>
           <span className={`px-1.5 py-0.5 rounded-md text-[10px] shrink-0 ${statusFilter === 'returned' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
             {counts.returned}
           </span>
@@ -903,7 +903,7 @@ export default function OrdersPage() {
               : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-xs'
           }`}
         >
-          <span className="truncate mr-1">Cancelled</span>
+          <span className="truncate mr-1">Annulées</span>
           <span className={`px-1.5 py-0.5 rounded-md text-[10px] shrink-0 ${statusFilter === 'cancelled' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
             {counts.cancelled}
           </span>
@@ -917,7 +917,7 @@ export default function OrdersPage() {
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
           <input 
             type="text" 
-            placeholder="Search by WEVINO, name, phone, email, AWB..." 
+            placeholder="Rechercher par WEVINO, nom, téléphone, email, AWB..." 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-10 pr-9 text-xs sm:text-sm focus:outline-none focus:border-[#5E1724] focus:bg-white transition-all text-slate-800 placeholder:text-slate-400"
@@ -943,7 +943,7 @@ export default function OrdersPage() {
               <div className="flex items-center gap-1.5 truncate">
                 <Calendar size={13} className="text-slate-400 shrink-0" />
                 <span className="truncate">
-                  {monthFilter === 'all' ? 'All months' : monthFilter === 'Aug' ? 'August' : monthFilter === 'Jul' ? 'July' : 'June'}
+                  {monthFilter === 'all' ? 'Tous les mois' : monthFilter === 'Aug' ? 'Août' : monthFilter === 'Jul' ? 'Juillet' : 'Juin'}
                 </span>
               </div>
               <ChevronDown size={13} className={`text-slate-400 shrink-0 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
@@ -958,10 +958,10 @@ export default function OrdersPage() {
                   className="absolute top-full left-0 sm:left-auto sm:right-0 mt-2 w-48 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 z-50 overflow-hidden"
                 >
                   {[
-                    { value: 'all', label: 'All months' },
-                    { value: 'Aug', label: 'August 2026' },
-                    { value: 'Jul', label: 'July 2026' },
-                    { value: 'Jun', label: 'June 2026' },
+                    { value: 'all', label: 'Tous les mois' },
+                    { value: 'Aug', label: 'Août 2026' },
+                    { value: 'Jul', label: 'Juillet 2026' },
+                    { value: 'Jun', label: 'Juin 2026' },
                   ].map((option) => (
                     <button
                       key={option.value}
@@ -994,7 +994,7 @@ export default function OrdersPage() {
             >
               <div className="flex items-center gap-1.5">
                 <Filter size={13} />
-                <span>Payment</span>
+                <span>Paiement</span>
               </div>
               {paymentFilter !== 'all' && (
                 <span className="w-1.5 h-1.5 rounded-full bg-[#5E1724]" />
@@ -1010,12 +1010,12 @@ export default function OrdersPage() {
                   className="absolute top-full right-0 mt-2 w-60 bg-white border border-slate-200 rounded-xl shadow-xl p-3 z-50 space-y-3"
                 >
                   <div>
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider block mb-1.5">Payment Method</label>
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider block mb-1.5">Mode de paiement</label>
                     <div className="space-y-1">
                       {[
-                        { id: 'all', label: 'All methods' },
-                        { id: 'card', label: 'Stripe Card' },
-                        { id: 'cod', label: 'Cash on Delivery (COD)' },
+                        { id: 'all', label: 'Tous les modes' },
+                        { id: 'card', label: 'Carte Stripe' },
+                        { id: 'cod', label: 'Paiement à la livraison (COD)' },
                       ].map((item) => (
                         <button
                           key={item.id}
@@ -1039,7 +1039,7 @@ export default function OrdersPage() {
                       onClick={() => { setPaymentFilter('all'); setIsFilterDropdownOpen(false); }}
                       className="w-full pt-2 border-t border-slate-100 text-[10px] font-black text-red-500 hover:text-red-700 transition-colors uppercase tracking-wider text-center cursor-pointer"
                     >
-                      Reset Filter
+                      Réinitialiser le filtre
                     </button>
                   )}
                 </motion.div>
@@ -1070,26 +1070,26 @@ export default function OrdersPage() {
         ) : error ? (
           <div className="bg-white rounded-2xl p-10 text-center border border-slate-200 shadow-sm space-y-3">
             <AlertCircle className="text-red-500 mx-auto" size={36} />
-            <h3 className="text-base font-bold text-slate-800">Could not load orders</h3>
+            <h3 className="text-base font-bold text-slate-800">Impossible de charger les commandes</h3>
             <p className="text-xs text-slate-500">{error}</p>
             <button 
               onClick={fetchOrders} 
               className="mt-2 px-5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all cursor-pointer"
             >
-              Retry
+              Réessayer
             </button>
           </div>
         ) : filteredOrders.length === 0 ? (
           <div className="bg-white rounded-2xl p-10 text-center border border-slate-200 shadow-sm space-y-2">
             <ShoppingBag className="text-slate-300 mx-auto" size={38} />
-            <h3 className="text-base font-bold text-slate-700">No orders found</h3>
-            <p className="text-xs text-slate-400">Try adjusting your search query or selected filters.</p>
+            <h3 className="text-base font-bold text-slate-700">Aucune commande trouvée</h3>
+            <p className="text-xs text-slate-400">Essayez de modifier votre recherche ou les filtres sélectionnés.</p>
             {(searchQuery || statusFilter !== 'all' || paymentFilter !== 'all' || monthFilter !== 'all') && (
               <button 
                 onClick={() => { setSearchQuery(''); setStatusFilter('all'); setPaymentFilter('all'); setMonthFilter('all'); }}
                 className="mt-2 text-xs font-bold text-[#00b0ce] hover:underline cursor-pointer"
               >
-                Clear all filters
+                Effacer tous les filtres
               </button>
             )}
           </div>
@@ -1129,7 +1129,7 @@ export default function OrdersPage() {
                       <ModernCheckbox 
                         checked={isSelected}
                         onChange={() => toggleOrderSelection(order.id)}
-                        title="Select order"
+                        title="Sélectionner la commande"
                       />
 
                       {/* Order ID & copy */}
@@ -1138,9 +1138,9 @@ export default function OrdersPage() {
                           {order.id}
                         </span>
                         <button
-                          onClick={() => copyToClipboard(order.id, `id-${order.id}`, 'Order ID')}
+                          onClick={() => copyToClipboard(order.id, `id-${order.id}`, 'ID Commande')}
                           className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded transition-colors shrink-0 cursor-pointer"
-                          title="Copy Order ID"
+                          title="Copier l'ID de commande"
                         >
                           {copiedKey === `id-${order.id}` ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
                         </button>
@@ -1166,10 +1166,10 @@ export default function OrdersPage() {
                       {order.isPreorder && !isCancelled && (
                         <span 
                           className="inline-flex items-center gap-1.5 h-6 px-3 rounded-full text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-amber-600 to-amber-700 text-white shadow-sm ring-2 ring-amber-400/80 shrink-0" 
-                          title="This order contains pre-order items"
+                          title="Cette commande contient des articles en précommande"
                         >
                           <Clock size={11} className="text-white fill-white" />
-                          <span>PRE-ORDER</span>
+                          <span>PRÉCOMMANDE</span>
                         </span>
                       )}
 
@@ -1177,10 +1177,10 @@ export default function OrdersPage() {
                       {order.priorityProcessing && !isCancelled && (
                         <span 
                           className="inline-flex items-center gap-1.5 h-6 px-3 rounded-full text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-amber-500 via-primary to-amber-600 text-white shadow-sm ring-2 ring-amber-300/80 shrink-0" 
-                          title="Order with Priority Express Processing"
+                          title="Commande avec traitement prioritaire express"
                         >
                           <Zap size={11} className="text-white fill-white animate-bounce" />
-                          <span>PRIORITY PROCESSING</span>
+                          <span>TRAITEMENT PRIORITAIRE</span>
                         </span>
                       )}
 
@@ -1195,9 +1195,9 @@ export default function OrdersPage() {
                           target="_blank" 
                           rel="noopener noreferrer" 
                           className="inline-flex items-center gap-1 h-6 px-2.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#635BFF]/10 text-[#635BFF] hover:bg-[#635BFF]/20 border border-[#635BFF]/20 transition-colors shrink-0 cursor-pointer"
-                          title="Open in Stripe"
+                          title="Ouvrir dans Stripe"
                         >
-                          <CreditCard size={11} /> CARD {order.paymentIntentId && <ExternalLink size={9} />}
+                          <CreditCard size={11} /> CARTE {order.paymentIntentId && <ExternalLink size={9} />}
                         </a>
                       )}
 
@@ -1208,7 +1208,7 @@ export default function OrdersPage() {
                             ? 'bg-slate-200 text-slate-700 border border-slate-300'
                             : 'bg-red-50 text-red-700 border border-red-200'
                         }`}>
-                          {isCancelled ? 'Cancelled' : 'Returned'}
+                          {isCancelled ? 'Annulée' : 'Retournée'}
                         </span>
                       )}
 
@@ -1219,20 +1219,20 @@ export default function OrdersPage() {
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}
                         className="inline-flex items-center gap-1 h-6 px-2.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#FAF6F0] hover:bg-[#EFE6D8] text-[#5E1724] border border-[#E6DDD0] transition-colors shrink-0 cursor-pointer"
-                        title="Download legal Belgian VAT PDF Invoice"
+                        title="Télécharger la facture PDF belge avec TVA"
                       >
                         <FileText size={10} className="text-[#5E1724]" />
-                        <span>PDF Invoice</span>
+                        <span>Facture PDF</span>
                       </a>
 
                       {/* 🏷️ Coupon / Discount Badge */}
                       {(order.couponCode || order.couponId || (order.discountTotal > 0)) && (
                         <span 
                           className="inline-flex items-center gap-1 h-6 px-2.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-purple-50 text-purple-700 border border-purple-200 shrink-0" 
-                          title={`Applied coupon: ${order.couponCode || order.couponId || 'Discount'}${order.discountTotal > 0 ? ` (-${Number(order.discountTotal).toFixed(2)} ${order.currency || 'EUR'})` : ''}`}
+                          title={`Code promo appliqué : ${order.couponCode || order.couponId || 'Réduction'}${order.discountTotal > 0 ? ` (-${Number(order.discountTotal).toFixed(2)} ${order.currency || 'EUR'})` : ''}`}
                         >
                           <Tag size={10} className="text-purple-600" />
-                          <span>{order.couponCode || order.couponId || 'COUPON'}</span>
+                          <span>{order.couponCode || order.couponId || 'PROMO'}</span>
                           {order.discountTotal > 0 && (
                             <span className="font-bold text-purple-600">(-{Number(order.discountTotal).toFixed(2)} {order.currency || 'EUR'})</span>
                           )}
@@ -1241,8 +1241,8 @@ export default function OrdersPage() {
 
                       {/* Gift packaging badge */}
                       {order.giftPackaging && (
-                        <span className="inline-flex items-center gap-1 h-6 px-2 rounded-full text-[10px] font-black uppercase bg-pink-50 text-pink-600 border border-pink-200 shrink-0" title="Gift Packaging">
-                          <Gift size={10} /> Gift
+                        <span className="inline-flex items-center gap-1 h-6 px-2 rounded-full text-[10px] font-black uppercase bg-pink-50 text-pink-600 border border-pink-200 shrink-0" title="Emballage cadeau">
+                          <Gift size={10} /> Cadeau
                         </span>
                       )}
                     </div>
@@ -1271,7 +1271,7 @@ export default function OrdersPage() {
                         <button
                           onClick={() => openEditShipping(order)}
                           className="text-slate-400 hover:text-[#00b0ce] p-0.5 transition-colors cursor-pointer shrink-0"
-                          title="Edit shipping details"
+                          title="Modifier les informations de livraison"
                         >
                           <Pencil size={11} />
                         </button>
@@ -1289,9 +1289,9 @@ export default function OrdersPage() {
                               {order.phone}
                             </a>
                             <button
-                              onClick={() => copyToClipboard(order.phone, `tel-${order.id}`, 'Phone')}
+                              onClick={() => copyToClipboard(order.phone, `tel-${order.id}`, 'Téléphone')}
                               className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer shrink-0"
-                              title="Copy phone number"
+                              title="Copier le numéro de téléphone"
                             >
                               {copiedKey === `tel-${order.id}` ? <Check size={10} className="text-emerald-600" /> : <Copy size={10} />}
                             </button>
@@ -1334,10 +1334,10 @@ export default function OrdersPage() {
                             ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200' 
                             : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                         }`}
-                        title={order.oblioInvoice ? `Issued invoice: ${order.oblioInvoice.seriesName} ${order.oblioInvoice.number}` : "View PDF Invoice"}
+                        title={order.oblioInvoice ? `Facture émise : ${order.oblioInvoice.seriesName} ${order.oblioInvoice.number}` : "Voir la facture PDF"}
                       >
                         <FileText size={14} className={order.oblioInvoice ? "text-emerald-600" : "text-slate-500"} />
-                        <span>Invoice</span>
+                        <span>Facture</span>
                       </a>
 
                       {/* Expand/Collapse details button */}
@@ -1350,7 +1350,7 @@ export default function OrdersPage() {
                         }`}
                       >
                         <Eye size={14} />
-                        <span>{order.items?.length || 0} {order.items?.length === 1 ? 'item' : 'items'}</span>
+                        <span>{order.items?.length || 0} {order.items?.length === 1 ? 'article' : 'articles'}</span>
                         {isExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
                       </button>
 
@@ -1359,19 +1359,19 @@ export default function OrdersPage() {
                         <button
                           onClick={() => confirmReactivateOrder(order.supabaseId || order.id, order.id)}
                           className="h-9 px-2.5 sm:px-3 rounded-xl text-xs font-bold transition-all flex items-center gap-1 shrink-0 bg-slate-200 hover:bg-slate-300 text-slate-700 cursor-pointer"
-                          title="Reactivate order (return to active)"
+                          title="Réactiver la commande (remettre en actif)"
                         >
                           <RotateCcw size={13} />
-                          <span>Reactivate</span>
+                          <span>Réactiver</span>
                         </button>
                       ) : (
                         <button
                           onClick={() => confirmCancelOrder(order.supabaseId || order.id, order.id)}
                           className="h-9 px-2.5 sm:px-3 rounded-xl text-xs font-bold transition-all flex items-center gap-1 shrink-0 bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-700 border border-slate-200 hover:border-red-200 cursor-pointer"
-                          title="Cancel order"
+                          title="Annuler la commande"
                         >
                           <X size={13} className="text-red-500" />
-                          <span>Cancel</span>
+                          <span>Annuler</span>
                         </button>
                       )}
 
@@ -1379,7 +1379,7 @@ export default function OrdersPage() {
                       <button
                         onClick={() => confirmDeleteOrder(order.supabaseId || order.id, order.id)}
                         className="h-9 w-9 flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors shrink-0 cursor-pointer"
-                        title="Permanently Delete Order"
+                        title="Supprimer définitivement la commande"
                       >
                         <Trash2 size={15} />
                       </button>
@@ -1398,9 +1398,9 @@ export default function OrdersPage() {
                               {order.trackingNumber}
                             </span>
                             <button
-                              onClick={() => copyToClipboard(order.trackingNumber, `awb-${order.id}`, 'AWB Number')}
+                              onClick={() => copyToClipboard(order.trackingNumber, `awb-${order.id}`, 'Numéro AWB')}
                               className="text-slate-400 hover:text-slate-700 p-0.5 cursor-pointer shrink-0"
-                              title="Copy AWB"
+                              title="Copier le numéro AWB"
                             >
                               {copiedKey === `awb-${order.id}` ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
                             </button>
@@ -1434,7 +1434,7 @@ export default function OrdersPage() {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="text-slate-400 hover:text-[#5E1724] p-1 rounded hover:bg-slate-100 transition-colors cursor-pointer"
-                                    title="Open official carrier tracking page"
+                                    title="Ouvrir la page de suivi officielle du transporteur"
                                   >
                                     <ExternalLink size={11} />
                                   </a>
@@ -1443,7 +1443,7 @@ export default function OrdersPage() {
                             );
                           })() : (
                             <span className="text-[10px] font-bold text-slate-600 bg-slate-200/80 px-2 py-1 rounded-lg shrink-0">
-                              {order.status === 'delivered' ? 'Delivered' : 'Generated'}
+                              {order.status === 'delivered' ? 'Livré' : 'Généré'}
                             </span>
                           )}
                         </div>
@@ -1456,17 +1456,17 @@ export default function OrdersPage() {
                             className="text-[11px] font-bold text-[#00a8c4] hover:text-[#5E1724] flex items-center gap-1.5 transition-colors cursor-pointer bg-white px-2.5 py-1 rounded-lg border border-slate-200 shadow-2xs hover:bg-slate-50"
                           >
                             <RotateCcw size={11} className={(fetchingTracking[order.id] || (order.supabaseId && fetchingTracking[order.supabaseId])) ? 'animate-spin' : ''} /> 
-                            <span>{(fetchingTracking[order.id] || (order.supabaseId && fetchingTracking[order.supabaseId])) ? 'Checking...' : 'Check Status'}</span>
+                            <span>{(fetchingTracking[order.id] || (order.supabaseId && fetchingTracking[order.supabaseId])) ? 'Vérification...' : 'Vérifier le statut'}</span>
                           </button>
 
                           <button
                             type="button"
                             onClick={() => handlePrintAwb(order.supabaseId || order.id, order.id)}
                             className="text-[11px] font-bold text-slate-700 hover:text-slate-900 flex items-center gap-1.5 transition-colors cursor-pointer bg-white px-2.5 py-1 rounded-lg border border-slate-200 shadow-2xs hover:bg-slate-50 active:scale-95"
-                            title="Choose format and print AWB"
+                            title="Choisir le format et imprimer l'AWB"
                           >
                             <Printer size={11} className="text-[#5E1724]" />
-                            <span>Print AWB</span>
+                            <span>Imprimer AWB</span>
                           </button>
 
 
@@ -1474,9 +1474,9 @@ export default function OrdersPage() {
                             onClick={() => confirmDeleteAwb(order.supabaseId || order.id)}
                             disabled={deletingAwb[order.id]}
                             className="text-[11px] font-bold text-slate-400 hover:text-red-500 transition-colors ml-auto sm:ml-0 cursor-pointer px-1.5 py-1"
-                            title="Reset AWB to generate another one"
+                            title="Réinitialiser l'AWB pour en générer un autre"
                           >
-                            Reset
+                            Réinitialiser
                           </button>
                         </div>
                       </div>
@@ -1485,8 +1485,8 @@ export default function OrdersPage() {
                         <div className="flex items-center gap-2">
                           <div className="w-2 h-2 rounded-full bg-amber-400 shrink-0 animate-pulse" />
                           <div>
-                            <p className="text-[11px] font-black text-amber-900 leading-tight">AWB Not Generated</p>
-                            <p className="text-[10px] text-amber-700/80">Order requires shipping</p>
+                            <p className="text-[11px] font-black text-amber-900 leading-tight">AWB non généré</p>
+                            <p className="text-[10px] text-amber-700/80">La commande nécessite une expédition</p>
                           </div>
                         </div>
 
@@ -1513,7 +1513,7 @@ export default function OrdersPage() {
                             className="px-3 py-1.5 bg-[#5E1724] hover:bg-[#7A1E30] active:scale-95 text-slate-950 font-black text-xs rounded-xl transition-all shadow-xs flex items-center gap-1.5 shrink-0 disabled:opacity-50 cursor-pointer"
                           >
                             <Truck size={13} />
-                            <span>+ Generate AWB</span>
+                            <span>+ Générer AWB</span>
                           </button>
                         </div>
                       </div>
@@ -1536,10 +1536,10 @@ export default function OrdersPage() {
                         <div className="lg:col-span-7 space-y-3">
                           <div className="flex items-center justify-between">
                             <h4 className="text-[11px] font-black uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
-                              <ShoppingBag size={13} /> Ordered Items ({order.items?.length || 0})
+                              <ShoppingBag size={13} /> Articles commandés ({order.items?.length || 0})
                             </h4>
                             <span className="text-[11px] font-bold text-slate-500">
-                              Total: {order.total}
+                              Total : {order.total}
                             </span>
                           </div>
 
@@ -1556,14 +1556,14 @@ export default function OrdersPage() {
                                         type="button"
                                         onClick={() => setPreviewImage({ 
                                           url: item.image, 
-                                          title: typeof item.name === 'object' ? (item.name.fr || item.name.en || item.name.nl || 'Product') : (item.name || 'Product') 
+                                          title: typeof item.name === 'object' ? (item.name.fr || item.name.en || item.name.nl || 'Produit') : (item.name || 'Produit') 
                                         })}
                                         className="w-14 h-14 sm:w-16 sm:h-16 p-1 bg-white border border-slate-200 rounded-xl shrink-0 flex items-center justify-center shadow-xs overflow-hidden cursor-pointer group/img relative hover:border-[#5E1724] transition-colors"
-                                        title="Click to enlarge product image"
+                                        title="Cliquer pour agrandir l'image du produit"
                                       >
                                         <img 
                                           src={item.image} 
-                                          alt={typeof item.name === 'object' ? (item.name.fr || item.name.en || item.name.nl || 'Product') : (item.name || 'Product')} 
+                                          alt={typeof item.name === 'object' ? (item.name.fr || item.name.en || item.name.nl || 'Produit') : (item.name || 'Produit')} 
                                           className="w-full h-full object-contain group-hover/img:scale-110 transition-transform duration-200" 
                                         />
                                         <div className="absolute inset-0 bg-black/25 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center rounded-xl">
@@ -1578,16 +1578,16 @@ export default function OrdersPage() {
                                     <div className="min-w-0">
                                       <div className="flex items-center gap-1.5 flex-wrap">
                                         <p className="text-xs sm:text-sm font-bold text-slate-900 truncate">
-                                          {typeof item.name === 'object' ? (item.name.fr || item.name.en || item.name.nl || 'Product') : item.name}
+                                          {typeof item.name === 'object' ? (item.name.fr || item.name.en || item.name.nl || 'Produit') : item.name}
                                         </p>
                                         {item.isPreorder && (
                                           <span className="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[10px] font-black uppercase tracking-wider flex items-center gap-0.5">
-                                            <Clock size={10} /> Pre-order
+                                            <Clock size={10} /> Précommande
                                           </span>
                                         )}
                                       </div>
                                       <p className="text-[11px] font-semibold text-slate-500 mt-0.5">
-                                        {Number(item.price).toFixed(2)} {order.currency || 'EUR'} / unit
+                                        {Number(item.price).toFixed(2)} {order.currency || 'EUR'} / unité
                                       </p>
                                     </div>
                                   </div>
@@ -1604,7 +1604,7 @@ export default function OrdersPage() {
                               ))
                             ) : (
                               <p className="text-xs text-slate-400 italic p-4 bg-white rounded-xl border border-slate-200">
-                                No products recorded for this order.
+                                Aucun produit enregistré pour cette commande.
                               </p>
                             )}
                           </div>
@@ -1612,7 +1612,7 @@ export default function OrdersPage() {
                           {/* 💰 Financial Breakdown Summary */}
                           <div className="mt-3 p-3 bg-white rounded-xl border border-slate-200/80 shadow-2xs space-y-1.5 text-xs">
                             <div className="flex items-center justify-between text-slate-500 font-medium">
-                              <span>Items subtotal:</span>
+                              <span>Sous-total articles :</span>
                               <span className="font-bold text-slate-700">
                                 {(order.subtotalAmount > 0 
                                   ? order.subtotalAmount 
@@ -1625,7 +1625,7 @@ export default function OrdersPage() {
                               <div className="flex items-center justify-between text-purple-700 bg-purple-50/70 px-2.5 py-1 rounded-lg font-semibold border border-purple-100">
                                 <span className="flex items-center gap-1.5">
                                   <Tag size={12} className="text-purple-600" />
-                                  <span>Discount coupon {order.couponCode || order.couponId ? `(${order.couponCode || order.couponId})` : ''}:</span>
+                                  <span>Code promo {order.couponCode || order.couponId ? `(${order.couponCode || order.couponId})` : ''} :</span>
                                 </span>
                                 <span className="font-black text-purple-700">
                                   -{order.discountTotal > 0 ? Number(order.discountTotal).toFixed(2) : '0.00'} {order.currency || 'EUR'}
@@ -1637,7 +1637,7 @@ export default function OrdersPage() {
                               <div className="flex items-center justify-between text-emerald-700 bg-emerald-50/70 px-2.5 py-1 rounded-lg font-semibold border border-emerald-100">
                                 <span className="flex items-center gap-1.5">
                                   <CreditCard size={12} className="text-emerald-600" />
-                                  <span>Card payment discount:</span>
+                                  <span>Remise paiement par carte :</span>
                                 </span>
                                 <span className="font-black text-emerald-700">
                                   -{Number(order.cardDiscount).toFixed(2)} {order.currency || 'EUR'}
@@ -1648,15 +1648,15 @@ export default function OrdersPage() {
                             <div className="flex items-center justify-between text-slate-500 font-medium">
                               <span className="flex items-center gap-1.5">
                                 <Truck size={12} className="text-slate-400" />
-                                <span>Shipping:</span>
+                                <span>Livraison :</span>
                               </span>
                               <span className="font-bold text-slate-700">
-                                {order.shippingAmount > 0 ? `${Number(order.shippingAmount).toFixed(2)} ${order.currency || 'EUR'}` : 'Free'}
+                                {order.shippingAmount > 0 ? `${Number(order.shippingAmount).toFixed(2)} ${order.currency || 'EUR'}` : 'Gratuite'}
                               </span>
                             </div>
 
                             <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-slate-900 font-black text-sm">
-                              <span>Total due:</span>
+                              <span>Total à payer :</span>
                               <span className="text-[#00b0ce] font-black">
                                 {order.total}
                               </span>
@@ -1668,21 +1668,21 @@ export default function OrdersPage() {
                         <div className="lg:col-span-5 space-y-3">
                           <div className="flex items-center justify-between">
                             <h4 className="text-[11px] font-black uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
-                              <MapPin size={13} /> Shipping & Contact Details
+                              <MapPin size={13} /> Livraison & Contact
                             </h4>
                             <div className="flex items-center gap-2">
                               {order.shippingType && (
                                 <span className="text-[10px] font-black uppercase bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md">
-                                  {order.shippingType === 'hd' ? 'Express Courier' : order.shippingType === 'locker' ? 'Pick-up Point' : order.shippingType}
+                                  {order.shippingType === 'hd' ? 'Coursier Express' : order.shippingType === 'locker' ? 'Point Relais' : order.shippingType}
                                 </span>
                               )}
                               <button
                                 onClick={() => openEditShipping(order)}
                                 className="h-7 px-2.5 bg-[#5E1724]/10 hover:bg-[#5E1724]/20 text-[#5E1724] rounded-lg text-[11px] font-black transition-all flex items-center gap-1 cursor-pointer"
-                                title="Edit shipping details"
+                                title="Modifier les informations de livraison"
                               >
                                 <Pencil size={11} />
-                                <span>Edit</span>
+                                <span>Modifier</span>
                               </button>
                             </div>
                           </div>
@@ -1691,13 +1691,13 @@ export default function OrdersPage() {
                             {/* Full Address */}
                             <div className="space-y-1">
                               <div className="flex items-center justify-between">
-                                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Shipping Address</span>
+                                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Adresse de livraison</span>
                                 {order.address && order.address !== 'N/A' && (
                                   <button
-                                    onClick={() => copyToClipboard(order.address, `addr-${order.id}`, 'Address')}
+                                    onClick={() => copyToClipboard(order.address, `addr-${order.id}`, 'Adresse')}
                                     className="text-[11px] font-bold text-[#00b0ce] hover:underline flex items-center gap-1 cursor-pointer"
                                   >
-                                    <Copy size={11} /> Copy address
+                                    <Copy size={11} /> Copier l'adresse
                                   </button>
                                 )}
                               </div>
@@ -1709,7 +1709,7 @@ export default function OrdersPage() {
                             {/* Contact quick links */}
                             <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
                               <div>
-                                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">Phone</span>
+                                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">Téléphone</span>
                                 <a href={`tel:${order.phone}`} className="font-bold text-slate-800 hover:text-[#00b0ce] transition-colors break-all cursor-pointer">
                                   {order.phone || 'N/A'}
                                 </a>
@@ -1726,7 +1726,7 @@ export default function OrdersPage() {
                             {order.priorityProcessing && (
                               <div className="p-2.5 rounded-lg bg-[#5E1724]/10 border border-[#5E1724]/30 flex items-center gap-2 text-[#5E1724]">
                                 <Sparkles size={14} className="shrink-0" />
-                                <span className="text-xs font-black uppercase tracking-wider">Priority Processing Included</span>
+                                <span className="text-xs font-black uppercase tracking-wider">Traitement prioritaire inclus</span>
                               </div>
                             )}
 
@@ -1734,7 +1734,7 @@ export default function OrdersPage() {
                             {order.giftPackaging && (
                               <div className="p-2.5 rounded-lg bg-pink-50 border border-pink-200 space-y-1 text-pink-700">
                                 <div className="flex items-center gap-1.5 font-black text-xs uppercase tracking-wider">
-                                  <Gift size={13} /> Gift Packaging
+                                  <Gift size={13} /> Emballage cadeau
                                 </div>
                                 {order.giftMessage && (
                                   <p className="text-xs italic text-slate-700 bg-white/80 p-2 rounded border border-pink-100 mt-1">
@@ -1749,7 +1749,7 @@ export default function OrdersPage() {
                               <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-between text-emerald-800">
                                 <div className="flex items-center gap-1.5">
                                   <Tag size={13} />
-                                  <span className="text-[11px] font-bold">Applied coupon:</span>
+                                  <span className="text-[11px] font-bold">Code promo appliqué :</span>
                                 </div>
                                 <span className="font-mono text-xs font-black uppercase tracking-wider bg-white px-2 py-0.5 rounded border border-emerald-300">
                                   {order.couponId}
@@ -1793,8 +1793,8 @@ export default function OrdersPage() {
                     <Pencil size={15} />
                   </div>
                   <div>
-                    <h3 className="text-base font-black text-slate-900">Edit Shipping Details</h3>
-                    <p className="text-xs text-slate-500 font-mono">Order #{editingOrder.id}</p>
+                    <h3 className="text-base font-black text-slate-900">Modifier les informations de livraison</h3>
+                    <p className="text-xs text-slate-500 font-mono">Commande #{editingOrder.id}</p>
                   </div>
                 </div>
 
@@ -1813,7 +1813,7 @@ export default function OrdersPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-1">
-                      First Name
+                      Prénom
                     </label>
                     <input 
                       type="text" 
@@ -1826,7 +1826,7 @@ export default function OrdersPage() {
                   </div>
                   <div>
                     <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-1">
-                      Last Name
+                      Nom
                     </label>
                     <input 
                       type="text" 
@@ -1843,7 +1843,7 @@ export default function OrdersPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-1">
-                      Phone
+                      Téléphone
                     </label>
                     <input 
                       type="tel" 
@@ -1862,7 +1862,7 @@ export default function OrdersPage() {
                       type="email" 
                       value={editForm.customerEmail} 
                       onChange={(e) => setEditForm(prev => ({ ...prev, customerEmail: e.target.value }))}
-                      placeholder="customer@email.com"
+                      placeholder="client@email.com"
                       required
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#5E1724] focus:bg-white transition-all"
                     />
@@ -1872,7 +1872,7 @@ export default function OrdersPage() {
                 {/* Address Line 1 */}
                 <div>
                   <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-1">
-                    Address (Street, Number)
+                    Adresse (Rue, Numéro)
                   </label>
                   <input 
                     type="text" 
@@ -1887,7 +1887,7 @@ export default function OrdersPage() {
                 {/* Address Line 2 */}
                 <div>
                   <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-1">
-                    Building / Floor / Apartment (Optional)
+                    Bâtiment / Étage / Appartement (Optionnel)
                   </label>
                   <input 
                     type="text" 
@@ -1902,13 +1902,13 @@ export default function OrdersPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-1">
-                      City / Locality
+                      Ville / Localité
                     </label>
                     <input 
                       type="text" 
                       value={editForm.addrCity} 
                       onChange={(e) => setEditForm(prev => ({ ...prev, addrCity: e.target.value }))}
-                      placeholder="Brussels"
+                      placeholder="Bruxelles"
                       required
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#5E1724] focus:bg-white transition-all"
                     />
@@ -1916,7 +1916,7 @@ export default function OrdersPage() {
 
                   <div>
                     <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-1">
-                      Postal Code {editForm.addrCountry === 'BE' && <span className="text-[9px] text-[#5E1724]">(4 digits)</span>}
+                      Code postal {editForm.addrCountry === 'BE' && <span className="text-[9px] text-[#5E1724]">(4 chiffres)</span>}
                     </label>
                     <input 
                       type="text" 
@@ -1937,25 +1937,25 @@ export default function OrdersPage() {
 
                   <div>
                     <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-1">
-                      Country <span className="text-slate-400 font-normal">(Locked)</span>
+                      Pays <span className="text-slate-400 font-normal">(Verrouillé)</span>
                     </label>
                     <div className="relative">
                       <input
                         type="text"
                         value={
-                          editForm.addrCountry === 'BE' ? 'Belgium (BE)' :
-                          editForm.addrCountry === 'NL' ? 'Netherlands (NL)' :
+                          editForm.addrCountry === 'BE' ? 'Belgique (BE)' :
+                          editForm.addrCountry === 'NL' ? 'Pays-Bas (NL)' :
                           editForm.addrCountry === 'LU' ? 'Luxembourg (LU)' :
                           editForm.addrCountry === 'FR' ? 'France (FR)' :
-                          editForm.addrCountry === 'DE' ? 'Germany (DE)' :
-                          editForm.addrCountry === 'IT' ? 'Italy (IT)' :
-                          editForm.addrCountry === 'ES' ? 'Spain (ES)' :
-                          editForm.addrCountry === 'UK' ? 'United Kingdom (UK)' :
-                          editForm.addrCountry === 'RO' ? 'Romania (RO)' :
-                          editForm.addrCountry === 'MD' ? 'Moldova (MD)' :
-                          editForm.addrCountry === 'HU' ? 'Hungary (HU)' :
-                          editForm.addrCountry === 'BG' ? 'Bulgaria (BG)' :
-                          (editForm.addrCountry || 'Belgium (BE)')
+                          editForm.addrCountry === 'DE' ? 'Allemagne (DE)' :
+                          editForm.addrCountry === 'IT' ? 'Italie (IT)' :
+                          editForm.addrCountry === 'ES' ? 'Espagne (ES)' :
+                          editForm.addrCountry === 'UK' ? 'Royaume-Uni (UK)' :
+                          editForm.addrCountry === 'RO' ? 'Roumanie (RO)' :
+                          editForm.addrCountry === 'MD' ? 'Moldavie (MD)' :
+                          editForm.addrCountry === 'HU' ? 'Hongrie (HU)' :
+                          editForm.addrCountry === 'BG' ? 'Bulgarie (BG)' :
+                          (editForm.addrCountry || 'Belgique (BE)')
                         }
                         readOnly
                         disabled
@@ -1975,7 +1975,7 @@ export default function OrdersPage() {
                     disabled={savingShipping}
                     className="px-4 py-2 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100 transition-colors cursor-pointer"
                   >
-                    Cancel
+                    Annuler
                   </button>
 
                   <button 
@@ -1983,7 +1983,7 @@ export default function OrdersPage() {
                     disabled={savingShipping}
                     className="px-5 py-2 rounded-xl text-xs font-black bg-[#5E1724] text-slate-950 hover:bg-[#7A1E30] shadow-md shadow-[#5E1724]/20 transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
                   >
-                    {savingShipping ? 'Saving...' : 'Save Changes'}
+                    {savingShipping ? 'Enregistrement...' : 'Enregistrer'}
                   </button>
                 </div>
               </form>
@@ -2004,9 +2004,9 @@ export default function OrdersPage() {
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <span className="w-2 h-2 rounded-full bg-[#5E1724] animate-pulse shrink-0" />
               <span className="text-[11px] sm:text-sm font-black whitespace-nowrap">
-                <span className="sm:hidden">{selectedOrders.length} sel.</span>
+                <span className="sm:hidden">{selectedOrders.length} sél.</span>
                 <span className="hidden sm:inline">
-                  {selectedOrders.length} {selectedOrders.length === 1 ? 'order selected' : 'orders selected'}
+                  {selectedOrders.length} {selectedOrders.length === 1 ? 'commande sélectionnée' : 'commandes sélectionnées'}
                 </span>
               </span>
             </div>
@@ -2023,10 +2023,10 @@ export default function OrdersPage() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="h-8 sm:h-9 px-2.5 sm:px-3.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-sm shrink-0 cursor-pointer"
-                title="Print AWBs for selected orders"
+                title="Imprimer les bordereaux AWB des commandes sélectionnées"
               >
                 <Printer size={13} className="sm:w-3.5 sm:h-3.5" /> 
-                <span className="hidden sm:inline">Print AWBs</span>
+                <span className="hidden sm:inline">Impression groupée</span>
               </a>
 
               {/* Bulk Generate AWB */}
@@ -2036,15 +2036,15 @@ export default function OrdersPage() {
                 className="h-8 sm:h-9 px-3 sm:px-4 bg-[#5E1724] hover:bg-[#7A1E30] active:scale-95 text-slate-950 text-[11px] sm:text-xs font-black rounded-xl transition-all flex items-center gap-1.5 whitespace-nowrap shadow-md shadow-[#5E1724]/20 disabled:opacity-50 shrink-0 cursor-pointer"
               >
                 <Truck size={13} className="sm:w-3.5 sm:h-3.5" /> 
-                <span className="sm:hidden">{generatingAwb ? 'Generating...' : `Generate (${selectedOrders.length})`}</span>
-                <span className="hidden sm:inline">{generatingAwb ? 'Generating...' : `Generate AWB (${selectedOrders.length})`}</span>
+                <span className="sm:hidden">{generatingAwb ? 'Génération...' : `Générer (${selectedOrders.length})`}</span>
+                <span className="hidden sm:inline">{generatingAwb ? 'Génération...' : `Générer AWB en lot (${selectedOrders.length})`}</span>
               </button>
 
               {/* Deselect */}
               <button
                 onClick={() => setSelectedOrders([])}
                 className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-                title="Clear selection"
+                title="Effacer la sélection"
               >
                 <X size={14} className="sm:w-4 sm:h-4" />
               </button>
@@ -2092,7 +2092,7 @@ export default function OrdersPage() {
                   onClick={() => setPopup(p => ({ ...p, isOpen: false }))}
                   className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-800 hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
                 >
-                  {popup.cancelText || (popup.type === 'confirm' ? 'Cancel' : 'Close')}
+                  {popup.cancelText || (popup.type === 'confirm' ? 'Annuler' : 'Fermer')}
                 </button>
                 {popup.type === 'confirm' && popup.onConfirm && (
                   <button 
@@ -2104,7 +2104,7 @@ export default function OrdersPage() {
                         : 'bg-[#5E1724] hover:bg-[#7A1E30] text-slate-950 shadow-[#5E1724]/25'
                     }`}
                   >
-                    {popup.confirmText || 'Confirm'}
+                    {popup.confirmText || 'Confirmer'}
                   </button>
                 )}
               </div>
@@ -2137,10 +2137,10 @@ export default function OrdersPage() {
                   </div>
                   <div>
                     <h3 className="text-base font-black text-slate-900 leading-tight">
-                      Print AWB
+                      Imprimer l'AWB
                     </h3>
                     <p className="text-xs text-slate-500 font-medium">
-                      Order #{awbPrintModal.orderDisplayId}
+                      Commande #{awbPrintModal.orderDisplayId}
                     </p>
                   </div>
                 </div>
@@ -2155,7 +2155,7 @@ export default function OrdersPage() {
 
               <div className="space-y-2">
                 <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-                  Select page format:
+                  Sélectionnez le format de page :
                 </p>
 
                 {/* Option 1: A4 Top Half */}
@@ -2170,14 +2170,14 @@ export default function OrdersPage() {
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-[#5E1724]/10 flex flex-col items-center justify-center text-slate-600 group-hover:text-[#5E1724] transition-colors shrink-0">
                       <LayoutTemplate size={18} />
-                      <span className="text-[8px] font-bold uppercase mt-0.5">Top</span>
+                      <span className="text-[8px] font-bold uppercase mt-0.5">Haut</span>
                     </div>
                     <div>
                       <p className="text-xs font-black text-slate-900 group-hover:text-[#5E1724] transition-colors">
-                        TOP Half (A4)
+                        Moitié HAUT (A4)
                       </p>
                       <p className="text-[11px] text-slate-500">
-                        Print on the upper half of an A4 sheet
+                        Imprimer sur la partie supérieure d'une feuille A4
                       </p>
                     </div>
                   </div>
@@ -2196,14 +2196,14 @@ export default function OrdersPage() {
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-[#5E1724]/10 flex flex-col items-center justify-center text-slate-600 group-hover:text-[#5E1724] transition-colors shrink-0">
                       <LayoutTemplate size={18} className="rotate-180" />
-                      <span className="text-[8px] font-bold uppercase mt-0.5">Bottom</span>
+                      <span className="text-[8px] font-bold uppercase mt-0.5">Bas</span>
                     </div>
                     <div>
                       <p className="text-xs font-black text-slate-900 group-hover:text-[#5E1724] transition-colors">
-                        BOTTOM Half (A4)
+                        Moitié BAS (A4)
                       </p>
                       <p className="text-[11px] text-slate-500">
-                        Ideal if the A4 sheet was already half used
+                        Idéal si la feuille A4 a déjà été utilisée à moitié
                       </p>
                     </div>
                   </div>
@@ -2225,10 +2225,10 @@ export default function OrdersPage() {
                     </div>
                     <div>
                       <p className="text-xs font-black text-slate-900 group-hover:text-[#5E1724] transition-colors">
-                        A6 Format (Thermal Printer)
+                        Format A6 (Imprimante thermique)
                       </p>
                       <p className="text-[11px] text-slate-500">
-                        100x150 mm / self-adhesive label rolls
+                        100x150 mm / rouleaux d'étiquettes autocollantes
                       </p>
                     </div>
                   </div>
@@ -2250,10 +2250,10 @@ export default function OrdersPage() {
                     </div>
                     <div>
                       <p className="text-xs font-black text-slate-900 group-hover:text-[#5E1724] transition-colors">
-                        Full Sheet (Centered A4)
+                        Pleine page (A4 centré)
                       </p>
                       <p className="text-[11px] text-slate-500">
-                        Single label centered across the entire page
+                        Une seule étiquette centrée sur toute la page
                       </p>
                     </div>
                   </div>
@@ -2270,7 +2270,7 @@ export default function OrdersPage() {
                   className="w-full flex items-center justify-between p-2.5 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors text-left cursor-pointer"
                 >
                   <span className="text-[11px] font-semibold">
-                    Open original carrier format (unscaled)
+                    Ouvrir le format original du transporteur (sans mise à l'échelle)
                   </span>
                   <ExternalLink size={13} />
                 </button>
@@ -2323,14 +2323,14 @@ export default function OrdersPage() {
 
               <div className="w-full flex items-center justify-between pt-1">
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                  Ordered Product Photo
+                  Photo du produit commandé
                 </span>
                 <button 
                   type="button"
                   onClick={() => setPreviewImage(null)}
                   className="px-4 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
                 >
-                  Close
+                  Fermer
                 </button>
               </div>
             </motion.div>

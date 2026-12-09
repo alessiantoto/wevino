@@ -66,7 +66,7 @@ export function QuantitySelect({
                   value === preset ? "bg-[#C9A875]/20 text-[#1c1c1c] font-black" : "hover:bg-zinc-100 text-zinc-700 font-bold"
                 }`}
               >
-                <span>{preset} Sticle</span>
+                <span>{preset} Bouteilles</span>
               </button>
             ))}
           </div>

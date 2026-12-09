@@ -72,12 +72,12 @@ export async function loginAdmin(
   const ip = getClientIpFromHeaders(headersList);
   const { allowed } = await checkRateLimit(rateLimiters.affiliateLogin, ip, 'adminLogin');
   if (!allowed) {
-    return { error: "Too many login attempts. Please wait a few minutes before retrying." };
+    return { error: "Trop de tentatives de connexion. Veuillez patienter quelques minutes." };
   }
 
   const normalizedEmail = email.trim().toLowerCase();
   if (!normalizedEmail || !password) {
-    return { error: "Please enter both your email address and password." };
+    return { error: "Veuillez saisir votre adresse e-mail et votre mot de passe." };
   }
 
   try {
@@ -89,25 +89,25 @@ export async function loginAdmin(
 
     if (authError) {
       if (authError.message.includes("Invalid login credentials")) {
-        return { error: "Invalid email or password." };
+        return { error: "Adresse e-mail ou mot de passe incorrect." };
       }
       return { error: authError.message };
     }
 
     if (!data?.session || !data.user?.email) {
-      return { error: "Unable to establish an authenticated session." };
+      return { error: "Impossible d'ouvrir une session authentifiée." };
     }
 
     const authorized = await isEmailAuthorizedAdmin(data.user.email);
     if (!authorized) {
       await supabase.auth.signOut();
-      return { error: "This account is not authorized for the WeVino Admin Console." };
+      return { error: "Ce compte n'est pas autorisé à accéder à la Console Admin WeVino." };
     }
 
     return { success: true };
   } catch (error: any) {
     console.error("Admin login error:", error);
-    return { error: error?.message || "Authentication error." };
+    return { error: error?.message || "Erreur d'authentification." };
   }
 }
 
@@ -116,16 +116,16 @@ export async function loginAdmin(
  */
 export async function updateAdminPassword(newPassword: string) {
   const isAuth = await isAdminAuthorized();
-  if (!isAuth) throw new Error("Unauthorized.");
+  if (!isAuth) throw new Error("Non autorisé.");
 
   if (!newPassword || newPassword.length < 8) {
-    throw new Error("Password must be at least 8 characters long.");
+    throw new Error("Le mot de passe doit contenir au moins 8 caractères.");
   }
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || !user.email) {
-    throw new Error("Session expired.");
+    throw new Error("Session expirée.");
   }
 
   const { error: updateErr } = await supabaseAdmin.auth.admin.updateUserById(user.id, {

@@ -41,13 +41,13 @@ export default function EmailHistoryPage() {
 
   const getLogTypeBadge = (type: string) => {
     switch (type) {
-      case 'welcome-discount': return <span className="px-2 py-1 bg-purple-100 text-purple-700 rounded-md text-[10px] font-bold uppercase tracking-wider">Welcome</span>;
-      case 'order-confirmation': return <span className="px-2 py-1 bg-green-100 text-green-700 rounded-md text-[10px] font-bold uppercase tracking-wider">Order</span>;
-      case 'review-request': return <span className="px-2 py-1 bg-amber-100 text-amber-700 rounded-md text-[10px] font-bold uppercase tracking-wider">Review</span>;
-      case 'awb-tracking': return <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded-md text-[10px] font-bold uppercase tracking-wider">Tracking</span>;
-      case 'abandoned-24h': return <span className="px-2 py-1 bg-orange-100 text-orange-700 rounded-md text-[10px] font-bold uppercase tracking-wider">Abandoned 24h</span>;
-      case 'abandoned-72h': return <span className="px-2 py-1 bg-rose-100 text-rose-700 rounded-md text-[10px] font-bold uppercase tracking-wider">Abandoned 72h</span>;
-      case 'broadcast': return <span className="px-2 py-1 bg-pink-100 text-pink-700 rounded-md text-[10px] font-bold uppercase tracking-wider">Broadcast</span>;
+      case 'welcome-discount': return <span className="px-2 py-1 bg-purple-100 text-purple-700 rounded-md text-[10px] font-bold uppercase tracking-wider">Bienvenue</span>;
+      case 'order-confirmation': return <span className="px-2 py-1 bg-green-100 text-green-700 rounded-md text-[10px] font-bold uppercase tracking-wider">Commande</span>;
+      case 'review-request': return <span className="px-2 py-1 bg-amber-100 text-amber-700 rounded-md text-[10px] font-bold uppercase tracking-wider">Avis</span>;
+      case 'awb-tracking': return <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded-md text-[10px] font-bold uppercase tracking-wider">Suivi</span>;
+      case 'abandoned-24h': return <span className="px-2 py-1 bg-orange-100 text-orange-700 rounded-md text-[10px] font-bold uppercase tracking-wider">Abandon 24h</span>;
+      case 'abandoned-72h': return <span className="px-2 py-1 bg-rose-100 text-rose-700 rounded-md text-[10px] font-bold uppercase tracking-wider">Abandon 72h</span>;
+      case 'broadcast': return <span className="px-2 py-1 bg-pink-100 text-pink-700 rounded-md text-[10px] font-bold uppercase tracking-wider">Diffusion</span>;
       default: return <span className="px-2 py-1 bg-slate-100 text-slate-700 rounded-md text-[10px] font-bold uppercase tracking-wider">{type}</span>;
     }
   };
@@ -90,7 +90,7 @@ export default function EmailHistoryPage() {
           return (
             <div className="p-6 text-slate-700 space-y-3">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#5E1724]/10 text-[#5E1724] text-xs font-bold">
-                {log.type === 'abandoned-72h' ? 'Abandoned Cart Recovery (72h + Coupon)' : 'Abandoned Cart Reminder (24h)'}
+                {log.type === 'abandoned-72h' ? 'Relance panier abandonné (72h + Coupon)' : 'Rappel panier abandonné (24h)'}
               </div>
               <p className="text-sm font-bold text-slate-900">{log.subject}</p>
               <pre className="text-left bg-slate-100 p-4 rounded-lg text-xs overflow-auto">
@@ -101,7 +101,7 @@ export default function EmailHistoryPage() {
         case 'order-confirmation':
           return (
             <div className="p-8 text-center text-slate-500">
-              <p className="mb-4">Full order confirmation email preview requires asynchronous invoice generation.</p>
+              <p className="mb-4">L&apos;aperçu complet de l&apos;e-mail de confirmation de commande nécessite la génération asynchrone de la facture.</p>
               <pre className="text-left bg-slate-100 p-4 rounded-lg text-xs overflow-auto">
                 {JSON.stringify(log.metadata, null, 2)}
               </pre>
@@ -117,7 +117,7 @@ export default function EmailHistoryPage() {
           );
       }
     } catch (err) {
-      return <div className="p-8 text-red-500">Error rendering preview. Check raw metadata in console.</div>;
+      return <div className="p-8 text-red-500">Erreur lors du rendu de l&apos;aperçu. Vérifiez les métadonnées brutes dans la console.</div>;
     }
   };
 
@@ -126,8 +126,8 @@ export default function EmailHistoryPage() {
       {/* HEADER */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl tracking-tight font-bold text-slate-900">Email History</h1>
-          <p className="text-sm text-slate-500 mt-1">Complete log of automated and campaign messages sent by WeVino.</p>
+          <h1 className="text-2xl tracking-tight font-bold text-slate-900">Historique des e-mails</h1>
+          <p className="text-sm text-slate-500 mt-1">Journal complet des messages automatisés et campagnes envoyés par WeVino.</p>
         </div>
       </div>
 
@@ -137,7 +137,7 @@ export default function EmailHistoryPage() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
           <input 
             type="text"
-            placeholder="Search by email, subject or type..."
+            placeholder="Rechercher par e-mail, objet ou type..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-sm font-medium focus:outline-none focus:border-[#5E1724] transition-colors"
@@ -151,11 +151,11 @@ export default function EmailHistoryPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/50">
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Date / Time</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Recipient</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Subject</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Date / Heure</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Destinataire</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Objet</th>
                 <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Type</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">Status</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">Statut</th>
               </tr>
             </thead>
             <tbody>
@@ -163,12 +163,12 @@ export default function EmailHistoryPage() {
                 <tr>
                   <td colSpan={5} className="p-8 text-center text-slate-400">
                     <Clock className="w-6 h-6 animate-spin mx-auto mb-2" />
-                    Loading email logs...
+                    Chargement de l&apos;historique des e-mails...
                   </td>
                 </tr>
               ) : filteredLogs.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-slate-500 font-medium">No emails found matching your search.</td>
+                  <td colSpan={5} className="p-8 text-center text-slate-500 font-medium">Aucun e-mail ne correspond à votre recherche.</td>
                 </tr>
               ) : (
                 filteredLogs.map(log => (
@@ -180,7 +180,7 @@ export default function EmailHistoryPage() {
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2 text-sm text-slate-500">
                         <Calendar size={14} />
-                        {new Date(log.created_at).toLocaleString('en-GB')}
+                        {new Date(log.created_at).toLocaleString('fr-BE')}
                       </div>
                     </td>
                     <td className="px-6 py-4">
@@ -198,11 +198,11 @@ export default function EmailHistoryPage() {
                     <td className="px-6 py-4 text-right">
                       {log.status === 'sent' ? (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-green-50 text-green-600 rounded-lg text-xs font-bold">
-                          <CheckCircle2 size={14} /> Sent
+                          <CheckCircle2 size={14} /> Envoyé
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-red-50 text-red-600 rounded-lg text-xs font-bold" title={log.error_message || ''}>
-                          <XCircle size={14} /> Error
+                          <XCircle size={14} /> Erreur
                         </span>
                       )}
                     </td>
@@ -222,9 +222,9 @@ export default function EmailHistoryPage() {
               <div>
                 <h3 className="text-lg font-black text-slate-900">{selectedLog.subject}</h3>
                 <p className="text-sm text-slate-500 mt-1 flex items-center gap-2">
-                  Sent to <strong className="text-slate-700">{selectedLog.recipient}</strong>
+                  Envoyé à <strong className="text-slate-700">{selectedLog.recipient}</strong>
                   <span>•</span>
-                  {new Date(selectedLog.created_at).toLocaleString('en-GB')}
+                  {new Date(selectedLog.created_at).toLocaleString('fr-BE')}
                 </p>
               </div>
               <button 
@@ -244,7 +244,7 @@ export default function EmailHistoryPage() {
             {selectedLog.status === 'failed' && selectedLog.error_message && (
               <div className="p-4 bg-red-50 border-t border-red-100 text-red-600 text-sm font-medium flex items-center gap-2">
                 <XCircle size={16} />
-                Error: {selectedLog.error_message}
+                Erreur : {selectedLog.error_message}
               </div>
             )}
           </div>

@@ -96,8 +96,8 @@ export function ImageCropperModal({
               <CropIcon size={20} />
             </div>
             <div>
-              <h2 className="text-lg font-black text-slate-900">Crop Image</h2>
-              <p className="text-sm text-slate-500 font-medium">Format the image for a clean aspect ratio</p>
+              <h2 className="text-lg font-black text-slate-900">Recadrer l'image</h2>
+              <p className="text-sm text-slate-500 font-medium">Ajustez le cadrage pour un format homogène</p>
             </div>
           </div>
           <button 
@@ -121,7 +121,7 @@ export function ImageCropperModal({
               ref={imgRef}
               src={imageUrl}
               crossOrigin="anonymous"
-              alt="Crop preview"
+              alt="Aperçu du recadrage"
               className="max-h-[50vh] w-auto"
               onLoad={onImageLoad}
             />
@@ -135,13 +135,13 @@ export function ImageCropperModal({
               onClick={() => handleAspectChange(1)} 
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${currentAspect === 1 ? 'bg-[#5E1724] text-white shadow-sm' : 'text-slate-500 bg-slate-100 hover:bg-slate-200'}`}
             >
-              1:1 Square
+              1:1 Carré
             </button>
             <button 
               onClick={() => handleAspectChange(4/5)} 
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${currentAspect === 4/5 ? 'bg-[#5E1724] text-white shadow-sm' : 'text-slate-500 bg-slate-100 hover:bg-slate-200'}`}
             >
-              4:5 Vertical
+              4:5 Portrait
             </button>
           </div>
           <div className="flex items-center gap-2">
@@ -149,7 +149,7 @@ export function ImageCropperModal({
               onClick={onClose}
               className="px-6 py-3 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors"
             >
-              Cancel
+              Annuler
             </button>
             <button
               onClick={handleCropSave}
@@ -157,9 +157,9 @@ export function ImageCropperModal({
               className="px-6 py-3 rounded-xl font-bold text-white bg-[#5E1724] hover:bg-[#3D0E17] transition-colors flex items-center gap-2 disabled:opacity-50"
             >
               {isProcessing ? (
-                <><Loader2 size={18} className="animate-spin" /> Processing...</>
+                <><Loader2 size={18} className="animate-spin" /> Traitement...</>
               ) : (
-                <><Check size={18} /> Apply & Save</>
+                <><Check size={18} /> Appliquer et enregistrer</>
               )}
             </button>
           </div>

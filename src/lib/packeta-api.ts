@@ -179,8 +179,8 @@ export async function createPacketaParcel(params: CreatePacketParams) {
       console.error('❌ [PACKETA API] FAULT RESPONSE:', responseText);
       const faultMatch = responseText.match(/<string>([\s\S]*?)<\/string>/) || responseText.match(/<faultString>([\s\S]*?)<\/faultString>/);
       const detailMatch = responseText.match(/<detail>([\s\S]*?)<\/detail>/);
-      const faultString = faultMatch ? faultMatch[1] : "Eroare validare Packeta";
-      const detailString = detailMatch ? ` (Detalii: ${detailMatch[1].replace(/<[^>]*>?/gm, ' ')})` : "";
+      const faultString = faultMatch ? faultMatch[1] : "Erreur de validation Packeta";
+      const detailString = detailMatch ? ` (Détails : ${detailMatch[1].replace(/<[^>]*>?/gm, ' ')})` : "";
       throw new Error(faultString + detailString);
     }
 
@@ -234,7 +234,7 @@ export async function getPacketStatus(packetId: string) {
 
     if (responseText.includes('<status>fault</status>')) {
       const faultMatch = responseText.match(/<string>([\s\S]*?)<\/string>/) || responseText.match(/<faultString>([\s\S]*?)<\/faultString>/);
-      throw new Error(faultMatch ? faultMatch[1] : "Eroare status Packeta");
+      throw new Error(faultMatch ? faultMatch[1] : "Erreur statut Packeta");
     }
 
     // Extract status info
@@ -319,7 +319,7 @@ export async function cancelPacketaParcel(packetId: string) {
 
     if (responseText.includes('<status>fault</status>')) {
       const faultMatch = responseText.match(/<string>([\s\S]*?)<\/string>/) || responseText.match(/<faultString>([\s\S]*?)<\/faultString>/);
-      console.warn("Packeta Cancel warning:", faultMatch ? faultMatch[1] : "Eroare anulare Packeta");
+      console.warn("Packeta Cancel warning:", faultMatch ? faultMatch[1] : "Erreur annulation Packeta");
       return false; // Don't block local reset
     }
 

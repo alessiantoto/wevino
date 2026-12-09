@@ -100,7 +100,7 @@ export default function AdminAbandonedCartsPage() {
       setCouponConfig(res.couponConfig || null);
     } catch (err: any) {
       console.error('Fetch error:', err);
-      setError(err.message || 'Eroare la încărcarea coșurilor abandonate.');
+      setError(err.message || 'Erreur lors du chargement des paniers abandonnés.');
     } finally {
       setLoading(false);
     }
@@ -110,11 +110,11 @@ export default function AdminAbandonedCartsPage() {
     fetchCarts();
   }, []);
 
-  const copyToClipboard = (text: string, key: string, label: string = 'Copiat') => {
+  const copyToClipboard = (text: string, key: string, label: string = 'Copié') => {
     if (!text || text === 'N/A') return;
     navigator.clipboard.writeText(text);
     setCopiedKey(key);
-    toast.success(`${label} copiat în clipboard!`, { duration: 2000 });
+    toast.success(`${label} copié dans le presse-papiers !`, { duration: 2000 });
     setTimeout(() => {
       setCopiedKey(prev => (prev === key ? null : prev));
     }, 2000);
@@ -133,22 +133,22 @@ export default function AdminAbandonedCartsPage() {
   const handleRunAutomated = async () => {
     if (isRunningAutomated) return;
     setIsRunningAutomated(true);
-    const toastId = toast.loading('Se rulează verificarea automată și trimiterea emailurilor...');
+    const toastId = toast.loading('Exécution de la vérification automatique et envoi des emails...');
     try {
       const res = await runAutomatedAbandonedCartsAction();
       if (res.success && 'totalSent' in res) {
         toast.success(
           res.totalSent > 0 
-            ? `Succes! S-au trimis ${res.totalSent} emailuri (${res.emails24hSent} remindere 24h, ${res.emails72hSent} oferte 72h).`
-            : `Toate coșurile sunt la zi. Nu a fost necesară trimiterea de emailuri noi.`,
+            ? `Succès ! ${res.totalSent} email(s) envoyé(s) (${res.emails24hSent} rappel(s) 24h, ${res.emails72hSent} offre(s) 72h).`
+            : `Tous les paniers sont à jour. Aucun nouvel email nécessaire.`,
           { id: toastId, duration: 4500 }
         );
         await fetchCarts();
       } else {
-        toast.error(`Eroare: ${(!res.success && res.error) || 'Trimiterea automată a eșuat'}`, { id: toastId });
+        toast.error(`Erreur : ${(!res.success && res.error) || "L'envoi automatique a échoué"}`, { id: toastId });
       }
     } catch (err: any) {
-      toast.error('A apărut o eroare la rularea automatizării.', { id: toastId });
+      toast.error("Une erreur est survenue lors de l'exécution de l'automatisation.", { id: toastId });
     } finally {
       setIsRunningAutomated(false);
     }
@@ -158,11 +158,11 @@ export default function AdminAbandonedCartsPage() {
   const handleSelectCoupon = async (code: string) => {
     setUpdatingCoupon(true);
     setIsCouponDropdownOpen(false);
-    const toastId = toast.loading(`Se actualizează cuponul la ${code}...`);
+    const toastId = toast.loading(`Mise à jour du code promo vers ${code}...`);
     try {
       const res = await updateAbandonedCartCouponAction(code);
       if (res.success && res.coupon) {
-        toast.success(`Cuponul pentru coșuri abandonate (3 zile) a fost setat: ${res.coupon.code} (-${res.coupon.value}%)!`, { id: toastId });
+        toast.success(`Code promo paniers abandonnés (3 jours) défini : ${res.coupon.code} (-${res.coupon.value}%) !`, { id: toastId });
         setCouponConfig(prev => prev ? {
           ...prev,
           code: res.coupon.code,
@@ -170,10 +170,10 @@ export default function AdminAbandonedCartsPage() {
           type: res.coupon.type
         } : null);
       } else {
-        toast.error(`Eroare: ${res.error}`, { id: toastId });
+        toast.error(`Erreur : ${res.error}`, { id: toastId });
       }
     } catch {
-      toast.error('A apărut o eroare la schimbarea cuponului.', { id: toastId });
+      toast.error('Une erreur est survenue lors du changement de code promo.', { id: toastId });
     } finally {
       setUpdatingCoupon(false);
     }
@@ -182,17 +182,17 @@ export default function AdminAbandonedCartsPage() {
   // Handle single 24h email send
   const handleSend24h = async (cart: AdminAbandonedCart) => {
     setSending24hId(cart.id);
-    const toastId = toast.loading(`Se trimite reminderul 24h către ${cart.email}...`);
+    const toastId = toast.loading(`Envoi du rappel 24h à ${cart.email}...`);
     try {
       const res = await send24hReminderAction(cart.id);
       if (res.success) {
-        toast.success(res.message || 'Emailul de reminder 24h a fost trimis!', { id: toastId });
+        toast.success(res.message || "L'email de rappel 24h a été envoyé !", { id: toastId });
         setCarts(prev => prev.map(c => c.id === cart.id ? { ...c, email24hSent: true, email24hSentAt: new Date().toISOString() } : c));
       } else {
-        toast.error(`Eroare: ${res.error}`, { id: toastId });
+        toast.error(`Erreur : ${res.error}`, { id: toastId });
       }
     } catch {
-      toast.error('Eroare la trimiterea reminderului.', { id: toastId });
+      toast.error("Erreur lors de l'envoi du rappel.", { id: toastId });
     } finally {
       setSending24hId(null);
     }
@@ -201,17 +201,17 @@ export default function AdminAbandonedCartsPage() {
   // Handle single 72h coupon email send
   const handleSend72h = async (cart: AdminAbandonedCart) => {
     setSending72hId(cart.id);
-    const toastId = toast.loading(`Se trimite oferta cu reducere către ${cart.email}...`);
+    const toastId = toast.loading(`Envoi de l'offre avec réduction à ${cart.email}...`);
     try {
       const res = await send72hCouponAction(cart.id, couponConfig?.code);
       if (res.success) {
-        toast.success(res.message || 'Oferta cu reducere a fost trimisă!', { id: toastId });
+        toast.success(res.message || "L'offre avec réduction a été envoyée !", { id: toastId });
         setCarts(prev => prev.map(c => c.id === cart.id ? { ...c, email72hSent: true, email72hSentAt: new Date().toISOString() } : c));
       } else {
-        toast.error(`Eroare: ${res.error}`, { id: toastId });
+        toast.error(`Erreur : ${res.error}`, { id: toastId });
       }
     } catch {
-      toast.error('Eroare la trimiterea ofertei cu reducere.', { id: toastId });
+      toast.error("Erreur lors de l'envoi de l'offre avec réduction.", { id: toastId });
     } finally {
       setSending72hId(null);
     }
@@ -220,11 +220,11 @@ export default function AdminAbandonedCartsPage() {
   // Export to CSV
   const handleExportCsv = () => {
     if (!filteredCarts.length) {
-      toast.error('Nu există coșuri de exportat.');
+      toast.error('Aucun panier à exporter.');
       return;
     }
 
-    const headers = ['ID', 'Nume Client', 'Email', 'Telefon', 'Oras', 'Judet', 'Tara', 'Nr Produse', 'Produse', 'Total (RON)', 'Status', '24H Trimis', '72H Trimis', 'Data'];
+    const headers = ['ID', 'Nom du client', 'Email', 'Téléphone', 'Ville', 'Région', 'Pays', 'Nb articles', 'Articles', 'Total (EUR)', 'Statut', '24H Envoyé', '72H Envoyé', 'Date'];
     
     const rows = filteredCarts.map(c => {
       const productNames = c.items.map(it => `${it.name} (x${it.quantity})`).join('; ');
@@ -239,9 +239,9 @@ export default function AdminAbandonedCartsPage() {
         c.itemsCount,
         `"${productNames.replace(/"/g, '""')}"`,
         c.totalAmount.toFixed(2),
-        `"${c.status === 'recovered' ? 'Recuperat' : c.isRecentActive ? 'In Curs' : 'Abandonat'}"`,
-        `"${c.email24hSent ? 'Da' : 'Nu'}"`,
-        `"${c.email72hSent ? 'Da' : 'Nu'}"`,
+        `"${c.status === 'recovered' ? 'Récupéré' : c.isRecentActive ? 'En cours' : 'Abandonné'}"`,
+        `"${c.email24hSent ? 'Oui' : 'Non'}"`,
+        `"${c.email72hSent ? 'Oui' : 'Non'}"`,
         `"${c.formattedDate}"`
       ].join(',');
     });
@@ -250,11 +250,11 @@ export default function AdminAbandonedCartsPage() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `cosuri-abandonate-primeratop-${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `paniers-abandonnes-wevino-${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast.success('Fișierul CSV a fost descărcat cu succes!');
+    toast.success('Le fichier CSV a été téléchargé avec succès !');
   };
 
   // WhatsApp Link Builder
@@ -262,9 +262,10 @@ export default function AdminAbandonedCartsPage() {
     if (!cart.phone) return null;
     const clean = cart.phone.replace(/[^0-9]/g, '');
     const phoneWithCountry = clean.startsWith('0') ? '4' + clean : clean;
-    const clientName = cart.firstName || cart.customer.split(' ')[0] || 'Bună ziua';
-    const firstProduct = cart.items[0]?.name || 'produsele selectate';
-    const message = `Bună ziua, ${clientName}! 👋 Vă contactăm din partea magazinului Primera Top. Am observat că ați lăsat în coș ${firstProduct} și dorim să vă întrebăm dacă vă putem ajuta cu finalizarea comenzii sau dacă aveți vreo întrebare. O zi excelentă!`;
+    const clientName = cart.firstName || cart.customer.split(' ')[0] || '';
+    const firstProduct = cart.items[0]?.name || 'les produits sélectionnés';
+    const greeting = clientName ? `Bonjour ${clientName},` : 'Bonjour,';
+    const message = `${greeting} 👋 Nous vous contactons de la part de la boutique WeVino. Nous avons remarqué que vous avez laissé ${firstProduct} dans votre panier et souhaitons savoir si nous pouvons vous aider à finaliser votre commande ou si vous avez la moindre question. Excellente journée !`;
     return `https://wa.me/${phoneWithCountry}?text=${encodeURIComponent(message)}`;
   };
 
@@ -347,37 +348,37 @@ export default function AdminAbandonedCartsPage() {
             </div>
             <div>
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Coșuri Abandonate</h1>
+                <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Paniers Abandonnés</h1>
                 <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-200/60 shadow-2xs">
-                  LIVE TRACKER
+                  SUIVI EN DIRECT
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                Monitorizează clienții care au abandonat coșul și recuperează comenzile prin email automat sau contact direct.
+                Suivez les clients ayant abandonné leur panier et récupérez les commandes par email automatique ou contact direct.
               </p>
             </div>
           </div>
 
           {/* Action buttons (Screenshot 1 top right) */}
           <div className="flex items-center gap-2 flex-wrap">
-            {/* Rulează trimiterea automată */}
+            {/* Lancer l'envoi automatique */}
             <button
               onClick={handleRunAutomated}
               disabled={isRunningAutomated}
               className="h-10 px-4 rounded-xl text-xs font-black bg-[#00b0ce] hover:bg-[#009bb3] text-white shadow-sm flex items-center gap-2 transition-all active:scale-95 cursor-pointer disabled:opacity-50"
-              title="Rulează procesul de trimitere automată a emailurilor de 24h și 72h"
+              title="Exécuter le processus d'envoi automatique des emails de 24h et 72h"
             >
               <Play size={13} className={isRunningAutomated ? "animate-spin" : "fill-white"} />
-              <span>{isRunningAutomated ? "Se procesează..." : "Rulează trimiterea automată"}</span>
+              <span>{isRunningAutomated ? "Traitement en cours..." : "Lancer l'envoi automatique"}</span>
             </button>
 
-            {/* Șabloane Email */}
+            {/* Modèles d'emails */}
             <Link
               href="/admin/emails"
               className="h-10 px-3.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 shadow-2xs flex items-center gap-1.5 transition-all cursor-pointer"
             >
               <Mail size={14} className="text-slate-400" />
-              <span>Șabloane Email</span>
+              <span>Modèles d'emails</span>
             </Link>
 
             {/* Export CSV */}
@@ -386,17 +387,17 @@ export default function AdminAbandonedCartsPage() {
               className="h-10 px-3.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 shadow-2xs flex items-center gap-1.5 transition-all cursor-pointer"
             >
               <Download size={14} className="text-slate-400" />
-              <span>Export CSV</span>
+              <span>Exporter CSV</span>
             </button>
 
-            {/* Reîmprospătează */}
+            {/* Actualiser */}
             <button
               onClick={fetchCarts}
               disabled={loading}
               className="h-10 px-3.5 rounded-xl text-xs font-black bg-slate-900 hover:bg-slate-800 text-white shadow-sm flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
             >
               <RotateCcw size={14} className={loading ? "animate-spin text-amber-400" : ""} />
-              <span>Reîmprospătează</span>
+              <span>Actualiser</span>
             </button>
           </div>
         </div>
@@ -411,11 +412,11 @@ export default function AdminAbandonedCartsPage() {
               <Clock size={16} />
             </div>
             <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900">
-              AUTOMATIZARE RECUPERARE COȘURI (24H &amp; 72H)
+              AUTOMATISATION RÉCUPÉRATION PANIERS (24H &amp; 72H)
             </span>
             <span className="inline-flex items-center gap-1.5 text-[10px] font-black px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-300">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Active Automated Recovery (Daily at 08:00 & 14:00 UTC)
+              Récupération automatique active (Tous les jours à 08:00 &amp; 14:00 UTC)
             </span>
           </div>
 
@@ -423,7 +424,7 @@ export default function AdminAbandonedCartsPage() {
           <div className="flex items-center gap-2 relative flex-wrap sm:flex-nowrap">
             <span className="text-xs font-bold text-purple-950 flex items-center gap-1.5 shrink-0">
               <Ticket size={14} className="text-purple-600" />
-              <span>Cupon Reducere Coș (3 Zile):</span>
+              <span>Code promo panier (3 jours) :</span>
             </span>
 
             {/* Custom Dropdown */}
@@ -447,7 +448,7 @@ export default function AdminAbandonedCartsPage() {
                   <div className="fixed inset-0 z-40" onClick={() => setIsCouponDropdownOpen(false)} />
                   <div className="absolute right-0 top-full mt-1.5 w-56 bg-white border border-slate-200 rounded-2xl shadow-xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
                     <div className="px-3 py-1.5 text-[10px] font-black uppercase text-slate-400 tracking-wider">
-                      Selectează Cupon Activ
+                      Sélectionner un code promo actif
                     </div>
                     {couponConfig?.availableCoupons && couponConfig.availableCoupons.length > 0 ? (
                       couponConfig.availableCoupons.map((c) => {
@@ -471,7 +472,7 @@ export default function AdminAbandonedCartsPage() {
                         );
                       })
                     ) : (
-                      <div className="px-3 py-2 text-xs text-slate-400">Niciun alt cupon găsit</div>
+                      <div className="px-3 py-2 text-xs text-slate-400">Aucun autre code promo trouvé</div>
                     )}
                   </div>
                 </>
@@ -479,14 +480,14 @@ export default function AdminAbandonedCartsPage() {
             </div>
 
             <span className="text-xs text-slate-500 font-medium hidden sm:inline">
-              Folosit automat la 3 zile
+              Utilisé automatiquement à 3 jours
             </span>
           </div>
         </div>
 
         {/* Subtext */}
         <p className="text-xs text-slate-500 font-medium">
-          Trimite automat remindere prietenoase la 24 de ore și oferte speciale cu reducere la 3 zile pentru clienții care nu au finalizat comanda.
+          Envoie automatiquement des rappels conviviaux à 24 heures et des offres spéciales avec réduction à 3 jours aux clients n'ayant pas finalisé leur commande.
         </p>
 
         {/* Two Step Cards Side-by-Side (Matches Screenshot 1) */}
@@ -499,15 +500,15 @@ export default function AdminAbandonedCartsPage() {
                   1
                 </span>
                 <span className="text-xs font-black text-slate-900">
-                  Email la 24h+ (Reminder Prietenos Dimineața)
+                  Email à 24h+ (Rappel convivial du matin)
                 </span>
               </div>
               <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
-                Fără Discount
+                Sans remise
               </span>
             </div>
             <p className="text-[11px] text-slate-500 leading-relaxed font-medium">
-              Trimis dimineața doar dacă au trecut peste 24h de la ultima interacțiune cu coșul. Clientul are la dispoziție o zi întreagă să cumpere liniștit înainte de orice notificare.
+              Envoyé le matin uniquement si plus de 24h se sont écoulées depuis la dernière interaction avec le panier. Le client dispose d'une journée complète pour acheter sereinement avant toute notification.
             </p>
           </div>
 
@@ -519,15 +520,15 @@ export default function AdminAbandonedCartsPage() {
                   2
                 </span>
                 <span className="text-xs font-black text-slate-900">
-                  Email la 72h+ / 3 Zile (Ultima Șansă cu Reducere)
+                  Email à 72h+ / 3 Jours (Dernière chance avec réduction)
                 </span>
               </div>
               <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 border border-purple-200">
-                Cod: {couponConfig?.code || 'PRIMERA5'} (-{couponConfig?.value || 5}%)
+                Code : {couponConfig?.code || 'PRIMERA5'} (-{couponConfig?.value || 5}%)
               </span>
             </div>
             <p className="text-[11px] text-slate-500 leading-relaxed font-medium">
-              Trimis după 3 zile de la abandonare. Oferă reducerea default configurată, iar cuponul este auto-aplicat în coș cu un singur click din email!
+              Envoyé 3 jours après l'abandon. Offre la réduction par défaut configurée, et le code promo est appliqué automatiquement au panier en un clic depuis l'email !
             </p>
           </div>
         </div>
@@ -535,11 +536,11 @@ export default function AdminAbandonedCartsPage() {
 
       {/* 📊 3. KPI CARDS (Matches Screenshot 1) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        {/* Card 1: Coșuri Abandonate */}
+        {/* Card 1: Paniers Abandonnés */}
         <div className="bg-white border border-slate-200/90 rounded-3xl p-5 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-              COȘURI ABANDONATE
+              PANIERS ABANDONNÉS
             </span>
             <div className="w-8 h-8 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center">
               <ShoppingCart size={16} />
@@ -550,16 +551,16 @@ export default function AdminAbandonedCartsPage() {
               {stats?.abandonedCount || counts.abandoned}
             </div>
             <p className="text-xs text-slate-500 mt-1.5 font-medium">
-              {stats?.initiatedTodayCount || 0} inițiate astăzi
+              {stats?.initiatedTodayCount || 0} initié(s) aujourd'hui
             </p>
           </div>
         </div>
 
-        {/* Card 2: Pierdere Potențială */}
+        {/* Card 2: Perte Potentielle */}
         <div className="bg-white border border-slate-200/90 rounded-3xl p-5 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-              PIERDERE POTENȚIALĂ
+              PERTE POTENTIELLE
             </span>
             <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
               <TrendingDown size={16} />
@@ -567,19 +568,19 @@ export default function AdminAbandonedCartsPage() {
           </div>
           <div>
             <div className="text-2xl sm:text-3xl font-black text-slate-900 truncate">
-              {stats?.potentialLostRevenue ? stats.potentialLostRevenue.toLocaleString('ro-RO', { minimumFractionDigits: 2 }) : '0,00'} <span className="text-sm font-bold text-slate-500">RON</span>
+              {stats?.potentialLostRevenue ? stats.potentialLostRevenue.toLocaleString('fr-FR', { minimumFractionDigits: 2 }) : '0,00'} <span className="text-sm font-bold text-slate-500">EUR</span>
             </div>
             <p className="text-xs text-slate-500 mt-1.5 font-medium">
-              Valoarea produselor abandonate
+              Valeur des produits abandonnés
             </p>
           </div>
         </div>
 
-        {/* Card 3: Comenzi Recuperate */}
+        {/* Card 3: Commandes Récupérées */}
         <div className="bg-white border border-slate-200/90 rounded-3xl p-5 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-              COMENZI RECUPERATE
+              COMMANDES RÉCUPÉRÉES
             </span>
             <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <CheckCircle2 size={16} />
@@ -590,16 +591,16 @@ export default function AdminAbandonedCartsPage() {
               {stats?.recoveredCount || counts.recovered}
             </div>
             <p className="text-xs text-slate-500 mt-1.5 font-medium">
-              Valoare: <span className="font-bold text-emerald-700">{stats?.recoveredRevenue ? stats.recoveredRevenue.toLocaleString('ro-RO', { minimumFractionDigits: 2 }) : '0,00'} RON</span>
+              Valeur : <span className="font-bold text-emerald-700">{stats?.recoveredRevenue ? stats.recoveredRevenue.toLocaleString('fr-FR', { minimumFractionDigits: 2 }) : '0,00'} EUR</span>
             </p>
           </div>
         </div>
 
-        {/* Card 4: Rată Recuperare */}
+        {/* Card 4: Taux de Récupération */}
         <div className="bg-white border border-slate-200/90 rounded-3xl p-5 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-              RATĂ RECUPERARE
+              TAUX DE RÉCUPÉRATION
             </span>
             <div className="w-8 h-8 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center">
               <Percent size={16} />
@@ -612,7 +613,7 @@ export default function AdminAbandonedCartsPage() {
                 : '0.0%'}
             </div>
             <p className="text-xs text-slate-500 mt-1.5 font-medium">
-              {stats?.recentActiveCount || counts.recentActive} coșuri active &lt; 30 min
+              {stats?.recentActiveCount || counts.recentActive} panier(s) actif(s) &lt; 30 min
             </p>
           </div>
         </div>
@@ -626,7 +627,7 @@ export default function AdminAbandonedCartsPage() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             <input 
               type="text" 
-              placeholder="Caută după nume, email, telefon, oraș, produs sau ID..." 
+              placeholder="Rechercher par nom, email, téléphone, ville, produit ou ID..." 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-2.5 pl-10 pr-9 text-xs sm:text-sm focus:outline-none focus:border-amber-600 focus:bg-white transition-all text-slate-800 placeholder:text-slate-400"
@@ -642,16 +643,16 @@ export default function AdminAbandonedCartsPage() {
           </div>
 
           <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
-            <span className="text-xs font-bold text-slate-500">Sortare:</span>
+            <span className="text-xs font-bold text-slate-500">Trier :</span>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
               className="h-10 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl px-3 text-xs font-black text-slate-800 cursor-pointer outline-none"
             >
-              <option value="newest">Cele mai recente</option>
-              <option value="oldest">Cele mai vechi</option>
-              <option value="highest_value">Valoare: mare la mică</option>
-              <option value="lowest_value">Valoare: mică la mare</option>
+              <option value="newest">Plus récents</option>
+              <option value="oldest">Plus anciens</option>
+              <option value="highest_value">Valeur : décroissante</option>
+              <option value="lowest_value">Valeur : croissante</option>
             </select>
           </div>
         </div>
@@ -668,7 +669,7 @@ export default function AdminAbandonedCartsPage() {
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
               }`}
             >
-              Toate ({counts.all})
+              Tous ({counts.all})
             </button>
 
             <button
@@ -680,7 +681,7 @@ export default function AdminAbandonedCartsPage() {
               }`}
             >
               <span className="w-2 h-2 rounded-full bg-amber-500" />
-              <span>Abandonate ({counts.abandoned})</span>
+              <span>Abandonnés ({counts.abandoned})</span>
             </button>
 
             <button
@@ -692,7 +693,7 @@ export default function AdminAbandonedCartsPage() {
               }`}
             >
               <Clock size={12} className="text-cyan-600" />
-              <span>În Curs &lt; 30m ({counts.recentActive})</span>
+              <span>En cours &lt; 30m ({counts.recentActive})</span>
             </button>
 
             <button
@@ -704,7 +705,7 @@ export default function AdminAbandonedCartsPage() {
               }`}
             >
               <CheckCircle2 size={12} className="text-emerald-600" />
-              <span>Recuperate ({counts.recovered})</span>
+              <span>Récupérés ({counts.recovered})</span>
             </button>
           </div>
 
@@ -712,10 +713,10 @@ export default function AdminAbandonedCartsPage() {
           <div className="flex items-center gap-2.5 flex-wrap">
             <div className="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-bold text-slate-600">
               {[
-                { id: 'all', label: 'Oricând' },
-                { id: 'today', label: 'Azi' },
-                { id: '7days', label: '7 Zile' },
-                { id: '30days', label: '30 Zile' },
+                { id: 'all', label: 'Tout' },
+                { id: 'today', label: "Aujourd'hui" },
+                { id: '7days', label: '7 jours' },
+                { id: '30days', label: '30 jours' },
               ].map((t) => (
                 <button
                   key={t.id}
@@ -729,7 +730,7 @@ export default function AdminAbandonedCartsPage() {
               ))}
             </div>
 
-            {/* Doar cu contact */}
+            {/* Uniquement avec contact */}
             <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer select-none">
               <input 
                 type="checkbox"
@@ -737,7 +738,7 @@ export default function AdminAbandonedCartsPage() {
                 onChange={(e) => setOnlyWithContact(e.target.checked)}
                 className="w-4 h-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500 cursor-pointer"
               />
-              <span>Doar cu contact</span>
+              <span>Uniquement avec contact</span>
             </label>
           </div>
         </div>
@@ -745,8 +746,8 @@ export default function AdminAbandonedCartsPage() {
 
       {/* 📋 LIST COUNTER SUMMARY */}
       <div className="flex items-center justify-between text-xs text-slate-500 px-1 font-medium">
-        <span>Se afișează {filteredCarts.length} coșuri din {carts.length}</span>
-        <span className="font-bold text-slate-700">Total valoare afișată: {totalFilteredValue.toLocaleString('ro-RO', { minimumFractionDigits: 2 })} RON</span>
+        <span>Affichage de {filteredCarts.length} panier(s) sur {carts.length}</span>
+        <span className="font-bold text-slate-700">Valeur totale affichée : {totalFilteredValue.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} EUR</span>
       </div>
 
       {/* 📦 5. CARTS LIST (Matches Screenshot 2) */}
@@ -754,30 +755,30 @@ export default function AdminAbandonedCartsPage() {
         {loading ? (
           <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 shadow-sm space-y-3">
             <RotateCcw className="animate-spin text-amber-600 mx-auto" size={32} />
-            <h3 className="text-sm font-bold text-slate-700">Se încarcă coșurile abandonate...</h3>
+            <h3 className="text-sm font-bold text-slate-700">Chargement des paniers abandonnés...</h3>
           </div>
         ) : error ? (
           <div className="bg-white rounded-3xl p-10 text-center border border-slate-200 shadow-sm space-y-3">
             <AlertCircle className="text-red-500 mx-auto" size={36} />
-            <h3 className="text-base font-bold text-slate-800">Nu am putut încărca coșurile</h3>
+            <h3 className="text-base font-bold text-slate-800">Impossible de charger les paniers</h3>
             <p className="text-xs text-slate-500">{error}</p>
             <button 
               onClick={fetchCarts} 
               className="mt-2 px-5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all cursor-pointer"
             >
-              Reîncearcă
+              Réessayer
             </button>
           </div>
         ) : filteredCarts.length === 0 ? (
           <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 shadow-sm space-y-2">
             <ShoppingCart className="text-slate-300 mx-auto" size={40} />
-            <h3 className="text-base font-bold text-slate-700">Niciun coș abandonat găsit</h3>
-            <p className="text-xs text-slate-400">Încearcă să ajustezi căutarea sau filtrele selectate.</p>
+            <h3 className="text-base font-bold text-slate-700">Aucun panier abandonné trouvé</h3>
+            <p className="text-xs text-slate-400">Essayez d'ajuster votre recherche ou les filtres sélectionnés.</p>
             <button 
               onClick={() => { setSearchQuery(''); setStatusFilter('all'); setTimeFilter('all'); setOnlyWithContact(false); }}
               className="mt-2 text-xs font-bold text-amber-600 hover:underline cursor-pointer"
             >
-              Șterge toate filtrele
+              Effacer tous les filtres
             </button>
           </div>
         ) : (
@@ -806,17 +807,17 @@ export default function AdminAbandonedCartsPage() {
                     {isRecovered ? (
                       <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300">
                         <Check size={12} strokeWidth={3} className="text-emerald-600" />
-                        <span>Recuperat</span>
+                        <span>Récupéré</span>
                       </span>
                     ) : isRecentActive ? (
                       <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-cyan-50 text-cyan-800 border border-cyan-300">
                         <Clock size={12} className="text-cyan-600" />
-                        <span>În Curs</span>
+                        <span>En cours</span>
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-orange-50 text-orange-800 border border-orange-200">
                         <span className="w-2 h-2 rounded-full bg-orange-500" />
-                        <span>Abandonat</span>
+                        <span>Abandonné</span>
                       </span>
                     )}
 
@@ -836,7 +837,7 @@ export default function AdminAbandonedCartsPage() {
                     {/* Date info snippet */}
                     <span className="text-slate-300 hidden md:inline">•</span>
                     <span className="text-[11px] font-bold text-slate-400 shrink-0">
-                      {cart.relativeTime} • {cart.formattedDate} • ID: <span className="font-mono text-slate-600 cursor-pointer hover:underline" onClick={() => copyToClipboard(cart.id, `id-${cart.id}`, 'ID Coș')}>{cart.id.slice(0, 8)}...</span>
+                      {cart.relativeTime} • {cart.formattedDate} • ID : <span className="font-mono text-slate-600 cursor-pointer hover:underline" onClick={() => copyToClipboard(cart.id, `id-${cart.id}`, 'ID Panier')}>{cart.id.slice(0, 8)}...</span>
                     </span>
                   </div>
 
@@ -847,14 +848,14 @@ export default function AdminAbandonedCartsPage() {
                         {cart.formattedTotal}
                       </div>
                       <div className="text-[11px] text-slate-400 font-medium">
-                        {cart.itemsCount} {cart.itemsCount === 1 ? 'produs' : 'produse'}
+                        {cart.itemsCount} {cart.itemsCount === 1 ? 'article' : 'articles'}
                       </div>
                     </div>
 
                     <button
                       onClick={() => toggleExpand(cart.id)}
                       className="w-8 h-8 rounded-full border border-slate-200 hover:border-slate-300 hover:bg-slate-50 flex items-center justify-center text-slate-500 transition-colors cursor-pointer shrink-0"
-                      title={isExpanded ? "Restrânge detaliile" : "Extinde detaliile"}
+                      title={isExpanded ? "Réduire les détails" : "Afficher les détails"}
                     >
                       {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                     </button>
@@ -879,13 +880,13 @@ export default function AdminAbandonedCartsPage() {
                         <button
                           onClick={() => copyToClipboard(cart.email, `email-${cart.id}`, 'Email')}
                           className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer shrink-0"
-                          title="Copiază emailul"
+                          title="Copier l'email"
                         >
                           {copiedKey === `email-${cart.id}` ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
                         </button>
                       </div>
                     ) : (
-                      <span className="text-slate-400 italic">Fără email</span>
+                      <span className="text-slate-400 italic">Sans email</span>
                     )}
 
                     {/* Phone */}
@@ -898,9 +899,9 @@ export default function AdminAbandonedCartsPage() {
                           {cart.phone}
                         </a>
                         <button
-                          onClick={() => copyToClipboard(cart.phone, `phone-${cart.id}`, 'Telefon')}
+                          onClick={() => copyToClipboard(cart.phone, `phone-${cart.id}`, 'Téléphone')}
                           className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer shrink-0"
-                          title="Copiază telefonul"
+                          title="Copier le téléphone"
                         >
                           {copiedKey === `phone-${cart.id}` ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
                         </button>
@@ -912,7 +913,7 @@ export default function AdminAbandonedCartsPage() {
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-colors cursor-pointer"
-                            title="Deschide WhatsApp cu mesaj gata completat"
+                            title="Ouvrir WhatsApp avec un message pré-rempli"
                           >
                             <MessageCircle size={10} className="text-emerald-600" />
                             <span>WhatsApp</span>
@@ -920,7 +921,7 @@ export default function AdminAbandonedCartsPage() {
                         )}
                       </div>
                     ) : (
-                      <span className="text-slate-400 italic">Fără telefon</span>
+                      <span className="text-slate-400 italic">Sans téléphone</span>
                     )}
 
                     {/* Full Address */}
@@ -932,10 +933,10 @@ export default function AdminAbandonedCartsPage() {
                     ) : null}
                   </div>
 
-                  {/* Column 2 (PRODUSE ÎN COȘ) - 4 cols */}
+                  {/* Column 2 (PRODUITS DANS LE PANIER) - 4 cols */}
                   <div className="lg:col-span-4 min-w-0">
                     <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1.5">
-                      PRODUSE ÎN COȘ:
+                      PRODUITS DANS LE PANIER :
                     </span>
 
                     <div className="flex items-center gap-2.5">
@@ -953,13 +954,13 @@ export default function AdminAbandonedCartsPage() {
                       )}
 
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-bold text-slate-800 truncate" title={cart.items[0]?.name || 'Produs'}>
-                          {cart.items[0]?.name || 'Produs'}
+                        <p className="text-xs font-bold text-slate-800 truncate" title={cart.items[0]?.name || 'Produit'}>
+                          {cart.items[0]?.name || 'Produit'}
                         </p>
                         <p className="text-[11px] text-slate-500 font-medium">
                           x{cart.items[0]?.quantity || 1} • {(cart.items[0]?.price || cart.totalAmount).toFixed(2)} {cart.currency}
                           {cart.items.length > 1 && (
-                            <span className="ml-1 text-slate-400 font-semibold">(+{cart.items.length - 1} altele)</span>
+                            <span className="ml-1 text-slate-400 font-semibold">(+{cart.items.length - 1} autre(s))</span>
                           )}
                         </p>
                       </div>
@@ -976,7 +977,7 @@ export default function AdminAbandonedCartsPage() {
                           ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' 
                           : 'bg-slate-100 text-slate-500 border border-slate-200'
                       }`}>
-                        {cart.email24hSent ? '24H TRIMIS' : '24H NETRIMIS'}
+                        {cart.email24hSent ? '24H ENVOYÉ' : '24H NON ENVOYÉ'}
                       </span>
 
                       {/* 72h Badge */}
@@ -985,7 +986,7 @@ export default function AdminAbandonedCartsPage() {
                           ? 'bg-purple-100 text-purple-800 border border-purple-300' 
                           : 'bg-slate-100 text-slate-500 border border-slate-200'
                       }`}>
-                        {cart.email72hSent ? '72H TRIMIS' : '72H NETRIMIS'}
+                        {cart.email72hSent ? '72H ENVOYÉ' : '72H NON ENVOYÉ'}
                       </span>
                     </div>
 
@@ -993,30 +994,30 @@ export default function AdminAbandonedCartsPage() {
                     {isRecovered ? (
                       <div className="flex items-center gap-1.5 text-xs font-black text-emerald-700">
                         <CheckCircle2 size={14} className="text-emerald-600" />
-                        <span>Comandă finalizată cu succes</span>
+                        <span>Commande finalisée avec succès</span>
                       </div>
                     ) : (
                       <div className="flex items-center gap-2 flex-wrap">
-                        {/* Trimite 24h button */}
+                        {/* Envoyer 24h button */}
                         <button
                           onClick={() => handleSend24h(cart)}
                           disabled={sending24hId === cart.id || !cart.email}
                           className="h-8 px-3 rounded-lg text-xs font-bold text-cyan-800 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 shadow-2xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-                          title="Trimite reminderul de 24h (fără discount)"
+                          title="Envoyer le rappel de 24h (sans remise)"
                         >
                           <Send size={11} className={sending24hId === cart.id ? "animate-spin" : "text-cyan-600"} />
-                          <span>{sending24hId === cart.id ? "Se trimite..." : "Trimite 24h"}</span>
+                          <span>{sending24hId === cart.id ? "Envoi..." : "Envoyer 24h"}</span>
                         </button>
 
-                        {/* Trimite reducere button */}
+                        {/* Envoyer réduction button */}
                         <button
                           onClick={() => handleSend72h(cart)}
                           disabled={sending72hId === cart.id || !cart.email}
                           className="h-8 px-3 rounded-lg text-xs font-bold text-purple-800 bg-purple-50 hover:bg-purple-100 border border-purple-200 shadow-2xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-                          title="Trimite oferta cu reducere de 3 zile"
+                          title="Envoyer l'offre avec réduction de 3 jours"
                         >
                           <Gift size={11} className={sending72hId === cart.id ? "animate-spin" : "text-purple-600"} />
-                          <span>{sending72hId === cart.id ? "Se trimite..." : "Trimite reducere"}</span>
+                          <span>{sending72hId === cart.id ? "Envoi..." : "Envoyer réduction"}</span>
                         </button>
                       </div>
                     )}
@@ -1035,10 +1036,10 @@ export default function AdminAbandonedCartsPage() {
                       <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 sm:p-4 space-y-3">
                         <div className="flex items-center justify-between border-b border-slate-200/60 pb-2">
                           <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">
-                            Toate Produsele din Coș ({cart.items.length})
+                            Tous les articles du panier ({cart.items.length})
                           </span>
                           <span className="text-xs font-mono font-bold text-slate-700">
-                            Subtotal: {cart.formattedTotal}
+                            Sous-total : {cart.formattedTotal}
                           </span>
                         </div>
 

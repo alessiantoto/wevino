@@ -144,7 +144,7 @@ function AffiliatePortalView({
           <div>
             <div className="flex items-center gap-2 text-secondary text-[10px] font-black uppercase tracking-widest mb-1.5">
               <Sparkles size={12} />
-              <span>Partner Affiliate Panel • WeVino</span>
+              <span>Espace Partenaire Affilié • WeVino</span>
             </div>
             <h3 className="text-xl sm:text-2xl font-black tracking-tight">{affiliate.name}</h3>
             <div className="text-xs text-slate-300 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -155,13 +155,13 @@ function AffiliatePortalView({
               {affiliate.activatedAt && (
                 <>
                   <span className="text-slate-500">•</span>
-                  <span className="text-slate-400">Active since: <strong>{affiliate.activatedAt}</strong></span>
+                  <span className="text-slate-400">Actif depuis : <strong>{affiliate.activatedAt}</strong></span>
                 </>
               )}
               {affiliate.requestedAt && (
                 <>
                   <span className="text-slate-500">•</span>
-                  <span className="text-slate-400">Joined: {affiliate.requestedAt}</span>
+                  <span className="text-slate-400">Inscrit le : {affiliate.requestedAt}</span>
                 </>
               )}
             </div>
@@ -175,9 +175,9 @@ function AffiliatePortalView({
               <span className="font-mono text-xs font-black text-white uppercase">{affiliate.code}</span>
               <button
                 type="button"
-                onClick={() => onCopy(affiliate.code, `code-${affiliate.id}`, 'Discount code')}
+                onClick={() => onCopy(affiliate.code, `code-${affiliate.id}`, 'Code promo')}
                 className="text-slate-400 hover:text-white p-0.5 transition-colors cursor-pointer"
-                title="Copy code"
+                title="Copier le code"
               >
                 {copiedKey === `code-${affiliate.id}` ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
               </button>
@@ -185,14 +185,14 @@ function AffiliatePortalView({
 
             {/* Referral link button with 1-click Copy */}
             <div className="flex items-center gap-1.5 bg-white/10 backdrop-blur-md border border-white/15 px-3 py-1.5 rounded-xl">
-              <span className="text-xs font-bold text-slate-300">Link:</span>
+              <span className="text-xs font-bold text-slate-300">Lien :</span>
               <button
                 type="button"
-                onClick={() => onCopy(affiliate.referralLink, `link-${affiliate.id}`, 'Affiliate link')}
+                onClick={() => onCopy(affiliate.referralLink, `link-${affiliate.id}`, "Lien d'affiliation")}
                 className="text-xs font-bold text-secondary hover:underline flex items-center gap-1 cursor-pointer"
-                title="Copy affiliate link"
+                title="Copier le lien d'affiliation"
               >
-                <span>Copy</span>
+                <span>Copier</span>
                 {copiedKey === `link-${affiliate.id}` ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
               </button>
               <a
@@ -200,7 +200,7 @@ function AffiliatePortalView({
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-slate-400 hover:text-white p-0.5"
-                title="Open store with code pre-applied"
+                title="Ouvrir la boutique avec le code pré-appliqué"
               >
                 <ExternalLink size={12} />
               </a>
@@ -208,7 +208,7 @@ function AffiliatePortalView({
 
             {/* Commission badge */}
             <span className="px-3 py-1.5 bg-secondary text-slate-950 rounded-xl text-xs font-black uppercase tracking-wider shadow-sm">
-              {affiliate.commission} Commission
+              Commission {affiliate.commission}
             </span>
           </div>
         </div>
@@ -219,11 +219,11 @@ function AffiliatePortalView({
         {/* Total Sales */}
         <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
           <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[10px] font-black uppercase tracking-wider">Total Sales</span>
+            <span className="text-[10px] font-black uppercase tracking-wider">Ventes totales</span>
             <TrendingUp size={14} className="text-secondary" />
           </div>
           <p className="text-base sm:text-lg font-black text-slate-900">{affiliate.totalSales}</p>
-          <p className="text-[10px] font-bold text-slate-400 mt-0.5">Attributed orders</p>
+          <p className="text-[10px] font-bold text-slate-400 mt-0.5">Commandes attribuées</p>
         </div>
 
         {/* Total Commissions */}
@@ -233,47 +233,47 @@ function AffiliatePortalView({
             <DollarSign size={14} className="text-emerald-600" />
           </div>
           <p className="text-base sm:text-lg font-black text-emerald-600">{affiliate.totalCommissions}</p>
-          <p className="text-[10px] font-bold text-slate-400 mt-0.5">Calculated at {affiliate.commission}</p>
+          <p className="text-[10px] font-bold text-slate-400 mt-0.5">Calculées à {affiliate.commission}</p>
         </div>
 
         {/* Pending Payout */}
         <div className="bg-amber-50/50 p-3.5 rounded-2xl border border-amber-200/80 shadow-2xs">
           <div className="flex items-center justify-between text-amber-700 mb-1">
-            <span className="text-[10px] font-black uppercase tracking-wider">Due Payout</span>
+            <span className="text-[10px] font-black uppercase tracking-wider">Paiement dû</span>
             <Clock size={14} className="text-amber-600" />
           </div>
           <p className="text-base sm:text-lg font-black text-amber-900">{affiliate.pendingPayout}</p>
-          <p className="text-[10px] font-bold text-amber-700 mt-0.5">Unpaid to IBAN</p>
+          <p className="text-[10px] font-bold text-amber-700 mt-0.5">Non versé sur l&apos;IBAN</p>
         </div>
 
         {/* Paid Payout */}
         <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
           <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[10px] font-black uppercase tracking-wider">Paid Out</span>
+            <span className="text-[10px] font-black uppercase tracking-wider">Versé</span>
             <CheckCircle2 size={14} className="text-emerald-500" />
           </div>
           <p className="text-base sm:text-lg font-black text-slate-900">{affiliate.paidPayout}</p>
-          <p className="text-[10px] font-bold text-slate-400 mt-0.5">Transferred</p>
+          <p className="text-[10px] font-bold text-slate-400 mt-0.5">Virements effectués</p>
         </div>
 
         {/* Total Usages / Orders */}
         <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
           <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[10px] font-black uppercase tracking-wider">Orders</span>
+            <span className="text-[10px] font-black uppercase tracking-wider">Commandes</span>
             <ShoppingBag size={14} className="text-blue-500" />
           </div>
           <p className="text-base sm:text-lg font-black text-slate-900">{affiliate.usages}</p>
-          <p className="text-[10px] font-bold text-slate-400 mt-0.5">Code redemptions</p>
+          <p className="text-[10px] font-bold text-slate-400 mt-0.5">Utilisations du code</p>
         </div>
 
         {/* Average Order Value (AOV) */}
         <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
           <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[10px] font-black uppercase tracking-wider">Avg Basket</span>
+            <span className="text-[10px] font-black uppercase tracking-wider">Panier moyen</span>
             <Award size={14} className="text-purple-500" />
           </div>
           <p className="text-base sm:text-lg font-black text-slate-900">{affiliate.aov}</p>
-          <p className="text-[10px] font-bold text-slate-400 mt-0.5">AOV per order</p>
+          <p className="text-[10px] font-bold text-slate-400 mt-0.5">Panier moyen par commande</p>
         </div>
       </div>
 
@@ -285,19 +285,19 @@ function AffiliatePortalView({
               <CreditCard size={16} />
             </div>
             <div>
-              <h4 className="text-xs font-black uppercase tracking-wider text-slate-900">Bank Transfer Details (IBAN)</h4>
-              <p className="text-[11px] text-slate-500">For transferring commission payouts to the partner&apos;s bank account</p>
+              <h4 className="text-xs font-black uppercase tracking-wider text-slate-900">Coordonnées bancaires (IBAN)</h4>
+              <p className="text-[11px] text-slate-500">Pour le versement des commissions sur le compte bancaire du partenaire</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             {affiliate.paymentDetails?.iban ? (
               <span className="text-[10px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                <CheckCircle2 size={11} /> IBAN Configured
+                <CheckCircle2 size={11} /> IBAN configuré
               </span>
             ) : (
               <span className="text-[10px] font-black text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
-                Not set by affiliate
+                Non renseigné par l&apos;affilié
               </span>
             )}
 
@@ -306,10 +306,10 @@ function AffiliatePortalView({
               type="button"
               onClick={() => onRecordPayout(affiliate)}
               className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black transition-all flex items-center gap-1 cursor-pointer active:scale-95 shadow-2xs"
-              title="Record a commission payout transferred to this partner"
+              title="Enregistrer un versement de commission effectué à ce partenaire"
             >
               <Banknote size={13} />
-              <span>Record Payout</span>
+              <span>Enregistrer un versement</span>
             </button>
           </div>
         </div>
@@ -327,23 +327,23 @@ function AffiliatePortalView({
                 className="px-2.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 shadow-2xs shrink-0 cursor-pointer"
               >
                 {copiedKey === `iban-${affiliate.id}` ? <Check size={11} className="text-emerald-500" /> : <Copy size={11} />}
-                <span>{copiedKey === `iban-${affiliate.id}` ? 'Copied' : 'Copy'}</span>
+                <span>{copiedKey === `iban-${affiliate.id}` ? 'Copié' : 'Copier'}</span>
               </button>
             </div>
 
             <div className="p-2.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-              <span className="text-[9px] font-black uppercase tracking-wider text-slate-400 block">Bank</span>
-              <span className="font-bold text-slate-800 text-xs">{affiliate.paymentDetails.bankName || 'Unspecified'}</span>
+              <span className="text-[9px] font-black uppercase tracking-wider text-slate-400 block">Banque</span>
+              <span className="font-bold text-slate-800 text-xs">{affiliate.paymentDetails.bankName || 'Non précisée'}</span>
             </div>
 
             <div className="p-2.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-              <span className="text-[9px] font-black uppercase tracking-wider text-slate-400 block">Account Holder</span>
+              <span className="text-[9px] font-black uppercase tracking-wider text-slate-400 block">Titulaire du compte</span>
               <span className="font-bold text-slate-800 text-xs">{affiliate.paymentDetails.accountHolder || affiliate.name}</span>
             </div>
           </div>
         ) : (
           <p className="text-xs text-amber-800 bg-amber-50/60 p-3 rounded-xl border border-amber-100 mt-3">
-            The affiliate has not added an IBAN in their portal yet. Once submitted, bank details will appear automatically here.
+            L&apos;affilié n&apos;a pas encore renseigné d&apos;IBAN dans son portail. Dès qu&apos;il sera enregistré, ses coordonnées bancaires s&apos;afficheront automatiquement ici.
           </p>
         )}
       </div>
@@ -353,7 +353,7 @@ function AffiliatePortalView({
         <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-2xs space-y-2.5 text-xs">
           {affiliate.socialLinks?.links?.length > 0 && (
             <div>
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1.5">Social Media & Promotion Channels</span>
+              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1.5">Réseaux sociaux &amp; canaux de promotion</span>
               <div className="flex flex-wrap gap-2">
                 {affiliate.socialLinks.links.map((link: string, idx: number) => (
                   <a
@@ -373,7 +373,7 @@ function AffiliatePortalView({
 
           {affiliate.socialLinks?.motivation && (
             <div>
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">Application Note</span>
+              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">Note de candidature</span>
               <p className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-slate-700 italic font-medium">
                 &quot;{affiliate.socialLinks.motivation}&quot;
               </p>
@@ -388,10 +388,10 @@ function AffiliatePortalView({
           <div>
             <h4 className="text-sm font-black uppercase tracking-tight text-slate-900 flex items-center gap-2">
               <ShoppingBag size={16} className="text-[#008ba3]" />
-              <span>Attributed Order History ({ordersCount})</span>
+              <span>Historique des commandes attribuées ({ordersCount})</span>
             </h4>
             <p className="text-[11px] text-slate-500">
-              Orders placed by customers using code <strong className="font-mono text-slate-800">{affiliate.code}</strong> and purchased wines
+              Commandes passées par les clients avec le code <strong className="font-mono text-slate-800">{affiliate.code}</strong> et vins achetés
             </p>
           </div>
 
@@ -401,7 +401,7 @@ function AffiliatePortalView({
                 type="text"
                 value={orderSearch}
                 onChange={(e) => setOrderSearch(e.target.value)}
-                placeholder="Search by wine or WEVINO..."
+                placeholder="Rechercher par vin ou WEVINO..."
                 className="w-full sm:w-56 bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[#4A5D23]"
               />
               <Search size={12} className="text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -412,8 +412,8 @@ function AffiliatePortalView({
         {filteredOrders.length === 0 ? (
           <div className="p-8 text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl text-xs text-slate-500">
             <ShoppingBag size={24} className="mx-auto text-slate-300 mb-2" />
-            <p className="font-bold text-slate-700">No orders recorded yet with code {affiliate.code}.</p>
-            <p className="text-[11px] text-slate-400 mt-0.5">As soon as a customer places an order using this code or referral link, the order will appear here.</p>
+            <p className="font-bold text-slate-700">Aucune commande enregistrée pour le moment avec le code {affiliate.code}.</p>
+            <p className="text-[11px] text-slate-400 mt-0.5">Dès qu&apos;un client passera commande via ce code ou ce lien d&apos;affiliation, la commande s&apos;affichera ici.</p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -427,7 +427,7 @@ function AffiliatePortalView({
                     <span className="text-slate-300">•</span>
                     <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1">
                       <Clock size={11} className="text-slate-400" />
-                      {order.formattedDate || new Date(order.createdAt).toLocaleDateString('en-GB')}
+                      {order.formattedDate || new Date(order.createdAt).toLocaleDateString('fr-FR')}
                     </span>
                     <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full border ${
                       order.status === 'delivered' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
@@ -435,13 +435,13 @@ function AffiliatePortalView({
                       order.status === 'returned' || order.status === 'cancelled' ? 'bg-red-50 text-red-700 border-red-200' :
                       'bg-blue-50 text-blue-700 border-blue-200'
                     }`}>
-                      {order.status === 'delivered' ? 'Delivered' : order.status === 'shipped' ? 'Shipped' : order.status === 'returned' ? 'Returned' : 'Processing'}
+                      {order.status === 'delivered' ? 'Livrée' : order.status === 'shipped' ? 'Expédiée' : order.status === 'returned' ? 'Retournée' : 'En cours'}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-3">
                     <div className="text-right">
-                      <span className="text-[10px] text-slate-400 uppercase font-bold block">Order Total</span>
+                      <span className="text-[10px] text-slate-400 uppercase font-bold block">Total commande</span>
                       <span className="text-xs font-black text-slate-900">{order.totalAmount?.toFixed(2)} {order.currency || 'EUR'}</span>
                     </div>
                     <div className="text-right pl-2 border-l border-slate-200">
@@ -475,7 +475,7 @@ function AffiliatePortalView({
                     ))}
                   </div>
                 ) : (
-                  <p className="text-[11px] text-slate-400 italic">Item details are unavailable for this order.</p>
+                  <p className="text-[11px] text-slate-400 italic">Le détail des articles n&apos;est pas disponible pour cette commande.</p>
                 )}
               </div>
             ))}
@@ -495,7 +495,7 @@ function AffiliatePortalView({
                 className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black rounded-xl transition-all shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <CheckCircle2 size={14} />
-                <span>Approve Affiliate & Activate Code</span>
+                <span>Approuver l&apos;affilié &amp; activer le code</span>
               </button>
               <button
                 type="button"
@@ -503,7 +503,7 @@ function AffiliatePortalView({
                 disabled={processingId === affiliate.id}
                 className="px-4 py-2 bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs font-bold rounded-xl transition-all cursor-pointer disabled:opacity-50"
               >
-                Reject
+                Refuser
               </button>
             </>
           ) : (
@@ -515,7 +515,7 @@ function AffiliatePortalView({
                 className="px-4 py-2 bg-secondary hover:bg-[#00bad9] text-slate-950 text-xs font-black rounded-xl transition-all shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <Pencil size={13} />
-                <span>Edit Code & Commission</span>
+                <span>Modifier code &amp; commission</span>
               </button>
 
               {affiliate.status === 'active' ? (
@@ -525,7 +525,7 @@ function AffiliatePortalView({
                   disabled={processingId === affiliate.id}
                   className="px-3.5 py-2 bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-bold rounded-xl transition-all cursor-pointer disabled:opacity-50"
                 >
-                  Deactivate Code
+                  Désactiver le code
                 </button>
               ) : (
                 <button
@@ -534,7 +534,7 @@ function AffiliatePortalView({
                   disabled={processingId === affiliate.id}
                   className="px-3.5 py-2 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold rounded-xl transition-all cursor-pointer disabled:opacity-50"
                 >
-                  Reactivate Code
+                  Réactiver le code
                 </button>
               )}
             </>
@@ -548,7 +548,7 @@ function AffiliatePortalView({
           className="px-3.5 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs font-bold rounded-xl transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5 ml-auto"
         >
           <Trash2 size={13} />
-          <span>Delete Affiliate</span>
+          <span>Supprimer l&apos;affilié</span>
         </button>
       </div>
 
@@ -620,14 +620,14 @@ export default function AffiliatesPage() {
   const handleCopy = (text: string, key: string, label: string) => {
     navigator.clipboard.writeText(text);
     setCopiedKey(key);
-    toast.success(`${label} copied!`);
+    toast.success(`${label} copié !`);
     setTimeout(() => setCopiedKey(null), 2500);
   };
 
   const handleCopyIban = (iban: string, id: string) => {
     navigator.clipboard.writeText(iban);
     setCopiedIbanId(id);
-    toast.success('IBAN copied to clipboard!');
+    toast.success('IBAN copié dans le presse-papiers !');
     setTimeout(() => setCopiedIbanId(null), 2500);
   };
 
@@ -647,7 +647,7 @@ export default function AffiliatesPage() {
     if (!payoutAffiliate) return;
     const amount = Number(payoutAmount);
     if (!amount || isNaN(amount) || amount <= 0) {
-      toast.error('Please enter a valid payout amount.');
+      toast.error('Veuillez saisir un montant de versement valide.');
       return;
     }
 
@@ -656,12 +656,12 @@ export default function AffiliatesPage() {
     setIsRecordingPayout(false);
 
     if (res.success) {
-      toast.success(`Payout of ${amount.toFixed(2)} EUR to ${payoutAffiliate.name} recorded!`);
+      toast.success(`Versement de ${amount.toFixed(2)} EUR à ${payoutAffiliate.name} enregistré !`);
       setIsPayoutModalOpen(false);
       setPayoutAffiliate(null);
       await fetchAffiliates();
     } else {
-      toast.error(res.error || 'Failed to record payout.');
+      toast.error(res.error || "Échec de l'enregistrement du versement.");
     }
   };
 
@@ -711,19 +711,19 @@ export default function AffiliatesPage() {
   const handleConfirmEdit = async () => {
     if (!editingData) return;
     if (!editingData.code) {
-      toast.error('Please enter a discount code.');
+      toast.error('Veuillez saisir un code promo.');
       return;
     }
     setProcessingId(editingData.id);
     const { updateAffiliate } = await import('@/app/actions/admin-affiliates');
     const res = await updateAffiliate(editingData.id, editingData.code, editingData.commission);
     if (res.success) {
-      toast.success(`Partner ${editingData.name} updated!`);
+      toast.success(`Partenaire ${editingData.name} mis à jour !`);
       setIsEditModalOpen(false);
       setEditingData(null);
       await fetchAffiliates();
     } else {
-      toast.error(res.error || 'Update error.');
+      toast.error(res.error || 'Erreur lors de la mise à jour.');
     }
     setProcessingId(null);
   };
@@ -731,18 +731,18 @@ export default function AffiliatesPage() {
   const handleConfirmApprove = async () => {
     if (!approvingData) return;
     if (!approvingData.code) {
-      toast.error('Please enter or select a discount code.');
+      toast.error('Veuillez saisir ou sélectionner un code promo.');
       return;
     }
     setProcessingId(approvingData.id);
     const res = await approveAffiliate(approvingData.id, approvingData.code, approvingData.commission);
     if (res.success) {
-      toast.success(`Affiliate ${approvingData.name} approved! Welcome email sent to ${approvingData.email}.`);
+      toast.success(`Affilié ${approvingData.name} approuvé ! E-mail de bienvenue envoyé à ${approvingData.email}.`);
       setIsApproveModalOpen(false);
       setApprovingData(null);
       await fetchAffiliates();
     } else {
-      toast.error(res.error || 'Approval error.');
+      toast.error(res.error || "Erreur lors de l'approbation.");
     }
     setProcessingId(null);
   };
@@ -750,18 +750,18 @@ export default function AffiliatesPage() {
   const handleCreateAffiliate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newAffiliate.name || !newAffiliate.email || !newAffiliate.code) {
-      toast.error('Name, email, and discount code are required.');
+      toast.error("Le nom, l'adresse e-mail et le code promo sont obligatoires.");
       return;
     }
     setIsCreating(true);
     const res = await createAdminAffiliate(newAffiliate);
     if (res.success) {
-      toast.success(`Affiliate ${newAffiliate.name} added! Code "${newAffiliate.code}" is now active.`);
+      toast.success(`Affilié ${newAffiliate.name} ajouté ! Le code « ${newAffiliate.code} » est désormais actif.`);
       setIsAddModalOpen(false);
       setNewAffiliate({ name: '', email: '', code: '', commission: 10, sendEmail: true });
       await fetchAffiliates();
     } else {
-      toast.error(res.error || 'Error saving affiliate.');
+      toast.error(res.error || "Erreur lors de l'enregistrement de l'affilié.");
     }
     setIsCreating(false);
   };
@@ -771,10 +771,10 @@ export default function AffiliatesPage() {
     setProcessingId(id);
     const res = await rejectAffiliate(id);
     if (res.success) {
-      toast.success('Application rejected.');
+      toast.success('Candidature refusée.');
       await fetchAffiliates();
     } else {
-      toast.error(res.error || 'Failed to reject application.');
+      toast.error(res.error || 'Échec du refus de la candidature.');
     }
     setProcessingId(null);
   };
@@ -783,10 +783,10 @@ export default function AffiliatesPage() {
     setProcessingId(id);
     const res = await suspendAffiliate(id);
     if (res.success) {
-      toast.success('Affiliate suspended.');
+      toast.success('Affilié suspendu.');
       await fetchAffiliates();
     } else {
-      toast.error(res.error || 'Failed to suspend affiliate.');
+      toast.error(res.error || "Échec de la suspension de l'affilié.");
     }
     setProcessingId(null);
   };
@@ -795,10 +795,10 @@ export default function AffiliatesPage() {
     setProcessingId(id);
     const res = await activateAffiliate(id);
     if (res.success) {
-      toast.success('Affiliate activated!');
+      toast.success('Affilié activé !');
       await fetchAffiliates();
     } else {
-      toast.error(res.error || 'Failed to activate affiliate.');
+      toast.error(res.error || "Échec de l'activation de l'affilié.");
     }
     setProcessingId(null);
   };
@@ -807,10 +807,10 @@ export default function AffiliatesPage() {
     setProcessingId(id);
     const res = await deleteAffiliate(id);
     if (res.success) {
-      toast.success('Affiliate deleted.');
+      toast.success('Affilié supprimé.');
       await fetchAffiliates();
     } else {
-      toast.error(res.error || 'Failed to delete affiliate.');
+      toast.error(res.error || "Échec de la suppression de l'affilié.");
     }
     setProcessingId(null);
   };
@@ -836,32 +836,32 @@ export default function AffiliatesPage() {
       {/* HEADER */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl tracking-tight font-bold text-slate-900">Affiliate Program</h1>
-          <p className="text-sm text-slate-500 mt-1">Manage wine ambassadors and track attributed sales commissions.</p>
+          <h1 className="text-2xl tracking-tight font-bold text-slate-900">Programme d&apos;affiliation</h1>
+          <p className="text-sm text-slate-500 mt-1">Gérez les ambassadeurs vin et suivez les commissions sur les ventes attribuées.</p>
         </div>
         <button onClick={() => setIsAddModalOpen(true)} className="h-10 px-4 bg-secondary text-black rounded-lg text-[13px] font-bold hover:bg-[#3B4A1C] transition-all flex items-center gap-2 shadow-sm">
-          <Plus size={16} /> Add Affiliate
+          <Plus size={16} /> Ajouter un affilié
         </button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-500">Total Partner Sales</h3>
+            <h3 className="text-sm font-bold text-slate-500">Ventes totales partenaires</h3>
             <TrendingUp size={16} className="text-secondary" />
           </div>
-          <p className="text-2xl font-black mt-2">{stats.totalSales.toLocaleString('en-GB')} EUR</p>
+          <p className="text-2xl font-black mt-2">{stats.totalSales.toLocaleString('fr-FR')} EUR</p>
         </div>
         <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-500">Total Commissions (Payable)</h3>
+            <h3 className="text-sm font-bold text-slate-500">Total des commissions (à verser)</h3>
             <UserCheck size={16} className="text-secondary" />
           </div>
-          <p className="text-2xl font-black mt-2">{stats.totalCommissions.toLocaleString('en-GB')} EUR</p>
+          <p className="text-2xl font-black mt-2">{stats.totalCommissions.toLocaleString('fr-FR')} EUR</p>
         </div>
         <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-500">Active Affiliates</h3>
+            <h3 className="text-sm font-bold text-slate-500">Affiliés actifs</h3>
             <ArrowUpRight size={16} className="text-secondary" />
           </div>
           <p className="text-2xl font-black mt-2">{stats.activeCount}</p>
@@ -875,7 +875,7 @@ export default function AffiliatesPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             <input 
               type="text" 
-              placeholder="Search affiliate or code..." 
+              placeholder="Rechercher un affilié ou un code..." 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-10 pr-4 text-sm focus:outline-none focus:border-[#4A5D23] transition-colors"
@@ -886,7 +886,7 @@ export default function AffiliatesPage() {
               onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}
               className={`w-full md:w-auto h-9 px-4 border rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2 ${filterType !== 'all' ? "border-[#4A5D23] text-secondary bg-secondary/10" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}
             >
-              <Filter size={14} /> Filter
+              <Filter size={14} /> Filtrer
             </button>
 
             <AnimatePresence>
@@ -902,28 +902,28 @@ export default function AffiliatesPage() {
                     onClick={() => { setFilterType('all'); setIsFilterDropdownOpen(false); }}
                     className={`text-left px-3 py-2 text-sm font-bold rounded-lg transition-colors flex items-center gap-2 ${filterType === 'all' ? 'bg-secondary/10 text-secondary' : 'text-slate-600 hover:bg-slate-50'}`}
                   >
-                    All affiliates
+                    Tous les affiliés
                   </button>
                   <button 
                     onClick={() => { setFilterType('active'); setIsFilterDropdownOpen(false); }}
                     className={`text-left px-3 py-2 text-sm font-bold rounded-lg transition-colors flex items-center gap-2 ${filterType === 'active' ? 'bg-secondary/10 text-secondary' : 'text-slate-600 hover:bg-slate-50'}`}
                   >
                     <div className="w-2 h-2 rounded-full bg-green-500"></div>
-                    Active
+                    Actifs
                   </button>
                   <button 
                     onClick={() => { setFilterType('pending'); setIsFilterDropdownOpen(false); }}
                     className={`text-left px-3 py-2 text-sm font-bold rounded-lg transition-colors flex items-center gap-2 ${filterType === 'pending' ? 'bg-secondary/10 text-secondary' : 'text-slate-600 hover:bg-slate-50'}`}
                   >
                     <div className="w-2 h-2 rounded-full bg-primary"></div>
-                    Pending
+                    En attente
                   </button>
                   <button 
                     onClick={() => { setFilterType('suspended'); setIsFilterDropdownOpen(false); }}
                     className={`text-left px-3 py-2 text-sm font-bold rounded-lg transition-colors flex items-center gap-2 ${filterType === 'suspended' ? 'bg-secondary/10 text-secondary' : 'text-slate-600 hover:bg-slate-50'}`}
                   >
                     <div className="w-2 h-2 rounded-full bg-red-500"></div>
-                    Suspended
+                    Suspendus
                   </button>
                 </motion.div>
               )}
@@ -933,7 +933,7 @@ export default function AffiliatesPage() {
 
         <div className="md:hidden flex flex-col">
           {paginatedAffiliates.length === 0 ? (
-            <div className="p-8 text-center text-slate-500 text-sm font-bold">No affiliates found.</div>
+            <div className="p-8 text-center text-slate-500 text-sm font-bold">Aucun affilié trouvé.</div>
           ) : (
             paginatedAffiliates.map((affiliate) => (
               <div 
@@ -944,34 +944,34 @@ export default function AffiliatesPage() {
                 <div className="flex items-center justify-between">
                   <div className="flex flex-col">
                     <span className="text-sm font-bold text-slate-900">{affiliate.name}</span>
-                    <span className="text-[11px] font-bold text-slate-500">{affiliate.commission} Commission</span>
+                    <span className="text-[11px] font-bold text-slate-500">Commission {affiliate.commission}</span>
                   </div>
                   <div className="flex gap-2">
-                    {affiliate.status === 'pending' && <span className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider rounded-full bg-orange-100 text-orange-600">Pending</span>}
-                    {affiliate.status === 'active' && <span className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider rounded-full bg-green-100 text-green-600">Active</span>}
-                    {affiliate.status === 'suspended' && <span className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider rounded-full bg-red-100 text-red-600">Suspended</span>}
-                    {affiliate.status === 'rejected' && <span className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider rounded-full bg-slate-100 text-slate-500">Rejected</span>}
+                    {affiliate.status === 'pending' && <span className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider rounded-full bg-orange-100 text-orange-600">En attente</span>}
+                    {affiliate.status === 'active' && <span className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider rounded-full bg-green-100 text-green-600">Actif</span>}
+                    {affiliate.status === 'suspended' && <span className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider rounded-full bg-red-100 text-red-600">Suspendu</span>}
+                    {affiliate.status === 'rejected' && <span className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider rounded-full bg-slate-100 text-slate-500">Refusé</span>}
                   </div>
                 </div>
                 
                 <div className="flex items-center justify-between">
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Discount Code</span>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Code promo</span>
                     <span className="px-2.5 py-1 bg-slate-100 border border-slate-200 rounded text-xs font-mono font-bold text-slate-700 w-fit">
                       {affiliate.code}
                     </span>
                   </div>
                   <div className="flex flex-col items-end">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Attributed Sales</span>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Ventes attribuées</span>
                     <div className="flex flex-col items-end">
                       <span className="text-sm font-black text-slate-900 leading-none">{affiliate.totalSales}</span>
-                      <span className="text-[10px] font-bold text-slate-400 mt-1">{affiliate.usages} uses</span>
+                      <span className="text-[10px] font-bold text-slate-400 mt-1">{affiliate.usages} {Number(affiliate.usages) > 1 ? 'utilisations' : 'utilisation'}</span>
                     </div>
                   </div>
                 </div>
                 
                 <div className="flex items-center justify-between pt-2.5 border-t border-slate-100 text-xs font-bold text-[#008ba3]">
-                  <span className="flex items-center gap-1.5"><Eye size={14} /> View Stats &amp; Portal</span>
+                  <span className="flex items-center gap-1.5"><Eye size={14} /> Voir les stats &amp; le portail</span>
                   <ArrowUpRight size={14} />
                 </div>
               </div>
@@ -984,18 +984,18 @@ export default function AffiliatesPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/50">
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Affiliate</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Discount Code</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Affilié</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Code promo</th>
                 <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Commission</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Attributed Sales</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">Stats</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Ventes attribuées</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Statut</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">Statistiques</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {paginatedAffiliates.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-slate-500 text-sm">No affiliates found.</td>
+                  <td colSpan={6} className="px-6 py-12 text-center text-slate-500 text-sm">Aucun affilié trouvé.</td>
                 </tr>
               ) : (
                 paginatedAffiliates.map((affiliate) => (
@@ -1024,15 +1024,15 @@ export default function AffiliatesPage() {
                     <td className="px-6 py-4">
                       <div className="flex flex-col">
                         <span className="text-sm font-bold text-slate-900">{affiliate.totalSales}</span>
-                        <span className="text-xs text-slate-500">{affiliate.usages} uses</span>
+                        <span className="text-xs text-slate-500">{affiliate.usages} {Number(affiliate.usages) > 1 ? 'utilisations' : 'utilisation'}</span>
                       </div>
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex gap-1">
-                        {affiliate.status === 'pending' && <span className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full bg-orange-100 text-orange-600">Pending</span>}
-                        {affiliate.status === 'active' && <span className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full bg-green-100 text-green-600">Active</span>}
-                        {affiliate.status === 'suspended' && <span className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full bg-red-100 text-red-600">Suspended</span>}
-                        {affiliate.status === 'rejected' && <span className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full bg-slate-100 text-slate-500">Rejected</span>}
+                        {affiliate.status === 'pending' && <span className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full bg-orange-100 text-orange-600">En attente</span>}
+                        {affiliate.status === 'active' && <span className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full bg-green-100 text-green-600">Actif</span>}
+                        {affiliate.status === 'suspended' && <span className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full bg-red-100 text-red-600">Suspendu</span>}
+                        {affiliate.status === 'rejected' && <span className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full bg-slate-100 text-slate-500">Refusé</span>}
                       </div>
                     </td>
                     <td className="px-6 py-4 text-right">
@@ -1045,7 +1045,7 @@ export default function AffiliatesPage() {
                         className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-100 group-hover:bg-secondary text-slate-700 group-hover:text-black border border-slate-200 group-hover:border-[#4A5D23] text-xs font-bold transition-all shadow-2xs active:scale-95 cursor-pointer"
                       >
                         <Eye size={13} />
-                        <span>Open Portal</span>
+                        <span>Ouvrir le portail</span>
                       </button>
                     </td>
                   </tr>
@@ -1059,7 +1059,7 @@ export default function AffiliatesPage() {
         {totalPages > 1 && (
           <div className="p-4 border-t border-slate-100 flex items-center justify-between">
             <span className="text-sm text-slate-500">
-              Page <span className="font-bold text-slate-900">{currentPage}</span> of <span className="font-bold text-slate-900">{totalPages}</span>
+              Page <span className="font-bold text-slate-900">{currentPage}</span> sur <span className="font-bold text-slate-900">{totalPages}</span>
             </span>
             <div className="flex items-center gap-2">
               <button 
@@ -1067,14 +1067,14 @@ export default function AffiliatesPage() {
                 disabled={currentPage === 1}
                 className="px-4 py-2 border border-slate-200 rounded-lg text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors"
               >
-                Previous
+                Précédent
               </button>
               <button 
                 onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                 disabled={currentPage === totalPages}
                 className="px-4 py-2 border border-slate-200 rounded-lg text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors"
               >
-                Next
+                Suivant
               </button>
             </div>
           </div>
@@ -1101,10 +1101,10 @@ export default function AffiliatesPage() {
                     <h2 className="text-base sm:text-lg font-black text-slate-900 leading-tight">
                       {selectedPortalAffiliate.name}
                     </h2>
-                    {selectedPortalAffiliate.status === 'active' && <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-full bg-green-100 text-green-700">Active</span>}
-                    {selectedPortalAffiliate.status === 'pending' && <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-full bg-orange-100 text-orange-700">Pending</span>}
-                    {selectedPortalAffiliate.status === 'suspended' && <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-full bg-red-100 text-red-700">Suspended</span>}
-                    {selectedPortalAffiliate.status === 'rejected' && <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-full bg-slate-100 text-slate-600">Rejected</span>}
+                    {selectedPortalAffiliate.status === 'active' && <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-full bg-green-100 text-green-700">Actif</span>}
+                    {selectedPortalAffiliate.status === 'pending' && <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-full bg-orange-100 text-orange-700">En attente</span>}
+                    {selectedPortalAffiliate.status === 'suspended' && <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-full bg-red-100 text-red-700">Suspendu</span>}
+                    {selectedPortalAffiliate.status === 'rejected' && <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-full bg-slate-100 text-slate-600">Refusé</span>}
                   </div>
                   <p className="text-xs text-slate-500 font-medium">{selectedPortalAffiliate.email}</p>
                 </div>
@@ -1112,12 +1112,12 @@ export default function AffiliatesPage() {
 
               <div className="flex items-center gap-2.5">
                 <span className="hidden sm:inline-block bg-secondary/15 text-[#008ba3] border border-[#4A5D23]/30 text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full">
-                  Affiliate Stats Portal
+                  Portail statistiques affilié
                 </span>
                 <button 
                   onClick={() => setSelectedPortalAffiliateId(null)}
                   className="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
-                  title="Close"
+                  title="Fermer"
                 >
                   <X size={18} />
                 </button>
@@ -1154,8 +1154,8 @@ export default function AffiliatesPage() {
           <div className="relative bg-white w-full max-w-lg rounded-3xl shadow-2xl animate-in fade-in zoom-in-95 duration-200 overflow-hidden">
             <div className="p-5 md:p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 rounded-t-3xl">
               <div>
-                <h2 className="text-lg md:text-xl font-black text-slate-900">Add New Affiliate</h2>
-                <p className="text-xs font-bold text-slate-500 mt-0.5">Configure a new brand ambassador and their discount code.</p>
+                <h2 className="text-lg md:text-xl font-black text-slate-900">Ajouter un nouvel affilié</h2>
+                <p className="text-xs font-bold text-slate-500 mt-0.5">Configurez un nouvel ambassadeur de marque et son code promo.</p>
               </div>
               <button onClick={() => setIsAddModalOpen(false)} disabled={isCreating} className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-200/50 text-slate-500 hover:bg-slate-200 hover:text-slate-900 transition-colors disabled:opacity-50">
                 <X size={16} />
@@ -1165,11 +1165,11 @@ export default function AffiliatesPage() {
             <form onSubmit={handleCreateAffiliate}>
               <div className="p-5 md:p-6 space-y-4">
                 <div className="space-y-2">
-                  <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Full Name *</label>
+                  <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Nom complet *</label>
                   <input 
                     type="text" 
                     required 
-                    placeholder="e.g. Sophie Vermeulen" 
+                    placeholder="ex. Sophie Vermeulen" 
                     value={newAffiliate.name}
                     onChange={(e) => setNewAffiliate(prev => ({ ...prev, name: e.target.value }))}
                     className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-900 focus:outline-none focus:border-[#4A5D23] shadow-sm" 
@@ -1177,11 +1177,11 @@ export default function AffiliatesPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Email Address *</label>
+                  <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Adresse e-mail *</label>
                   <input 
                     type="email" 
                     required 
-                    placeholder="sophie@example.be" 
+                    placeholder="sophie@exemple.be" 
                     value={newAffiliate.email}
                     onChange={(e) => setNewAffiliate(prev => ({ ...prev, email: e.target.value }))}
                     className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-900 focus:outline-none focus:border-[#4A5D23] shadow-sm" 
@@ -1190,11 +1190,11 @@ export default function AffiliatesPage() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Discount Code *</label>
+                    <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Code promo *</label>
                     <input 
                       type="text" 
                       required 
-                      placeholder="e.g. SOPHIE10" 
+                      placeholder="ex. SOPHIE10" 
                       value={newAffiliate.code}
                       onChange={(e) => setNewAffiliate(prev => ({ ...prev, code: e.target.value.toUpperCase() }))}
                       className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-[#4A5D23] shadow-sm uppercase" 
@@ -1219,7 +1219,7 @@ export default function AffiliatesPage() {
                     />
                     <span className="flex items-center gap-1.5">
                       <Mail size={14} className="text-slate-400" />
-                      Send official welcome email with login link &amp; code
+                      Envoyer l&apos;e-mail officiel de bienvenue avec le lien de connexion et le code
                     </span>
                   </label>
                 </div>
@@ -1232,9 +1232,9 @@ export default function AffiliatesPage() {
                   className="w-full h-12 bg-secondary text-black rounded-xl font-bold hover:bg-[#3B4A1C] transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
                 >
                   {isCreating ? (
-                    <><Loader2 size={18} className="animate-spin" /> Saving...</>
+                    <><Loader2 size={18} className="animate-spin" /> Enregistrement...</>
                   ) : (
-                    <><Save size={18} /> Save Affiliate</>
+                    <><Save size={18} /> Enregistrer l&apos;affilié</>
                   )}
                 </button>
               </div>
@@ -1254,7 +1254,7 @@ export default function AffiliatesPage() {
                   <CheckCircle2 size={20} />
                 </div>
                 <div>
-                  <h2 className="text-lg font-black text-slate-900">Approve Affiliate Application</h2>
+                  <h2 className="text-lg font-black text-slate-900">Approuver la candidature d&apos;affilié</h2>
                   <p className="text-xs font-bold text-slate-500">{approvingData.name} ({approvingData.email})</p>
                 </div>
               </div>
@@ -1265,12 +1265,12 @@ export default function AffiliatesPage() {
 
             <div className="p-5 md:p-6 space-y-4">
               <div className="p-3.5 bg-blue-50/70 border border-blue-100 rounded-xl text-xs text-blue-900 leading-relaxed font-medium">
-                Upon approval, the discount code will be activated in the database and the affiliate will automatically receive an official email with their code and dashboard link.
+                Dès validation, le code promo sera activé dans la base de données et l&apos;affilié recevra automatiquement un e-mail officiel contenant son code et le lien vers son tableau de bord.
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Assigned Discount Code *</label>
+                  <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Code promo attribué *</label>
                   <input 
                     type="text" 
                     required 
@@ -1296,7 +1296,7 @@ export default function AffiliatesPage() {
                 disabled={!!processingId}
                 className="px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors disabled:opacity-50"
               >
-                Cancel
+                Annuler
               </button>
               <button 
                 type="button" 
@@ -1305,9 +1305,9 @@ export default function AffiliatesPage() {
                 className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm transition-colors flex items-center gap-2 shadow-sm disabled:opacity-50"
               >
                 {processingId ? (
-                  <><Loader2 size={16} className="animate-spin" /> Approving...</>
+                  <><Loader2 size={16} className="animate-spin" /> Approbation...</>
                 ) : (
-                  <><Mail size={16} /> Approve &amp; Send Email</>
+                  <><Mail size={16} /> Approuver &amp; envoyer l&apos;e-mail</>
                 )}
               </button>
             </div>
@@ -1326,7 +1326,7 @@ export default function AffiliatesPage() {
                   <Ticket size={20} />
                 </div>
                 <div>
-                  <h2 className="text-lg font-black text-slate-900">Edit Affiliate Details</h2>
+                  <h2 className="text-lg font-black text-slate-900">Modifier les informations de l&apos;affilié</h2>
                   <p className="text-xs font-bold text-slate-500">{editingData.name} ({editingData.email})</p>
                 </div>
               </div>
@@ -1337,12 +1337,12 @@ export default function AffiliatesPage() {
 
             <div className="p-5 md:p-6 space-y-4">
               <div className="p-3.5 bg-amber-50 border border-amber-100 rounded-xl text-xs text-amber-900 leading-relaxed font-medium">
-                If you update the discount code or commission rate, the affiliate will be notified automatically by email and the updated coupon will be activated.
+                Si vous modifiez le code promo ou le taux de commission, l&apos;affilié en sera automatiquement informé par e-mail et le nouveau coupon sera activé.
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Discount Code *</label>
+                  <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Code promo *</label>
                   <input 
                     type="text" 
                     required 
@@ -1368,7 +1368,7 @@ export default function AffiliatesPage() {
                 disabled={!!processingId}
                 className="px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors disabled:opacity-50"
               >
-                Cancel
+                Annuler
               </button>
               <button 
                 type="button" 
@@ -1377,9 +1377,9 @@ export default function AffiliatesPage() {
                 className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-sm transition-colors flex items-center gap-2 shadow-sm disabled:opacity-50"
               >
                 {processingId ? (
-                  <><Loader2 size={16} className="animate-spin" /> Saving...</>
+                  <><Loader2 size={16} className="animate-spin" /> Enregistrement...</>
                 ) : (
-                  <><Save size={16} /> Save &amp; Notify Affiliate</>
+                  <><Save size={16} /> Enregistrer &amp; notifier l&apos;affilié</>
                 )}
               </button>
             </div>
@@ -1398,7 +1398,7 @@ export default function AffiliatesPage() {
                   <Banknote size={20} />
                 </div>
                 <div>
-                  <h2 className="text-lg font-black text-slate-900">Record Commission Payout</h2>
+                  <h2 className="text-lg font-black text-slate-900">Enregistrer un versement de commission</h2>
                   <p className="text-xs font-bold text-slate-500">{payoutAffiliate.name}</p>
                 </div>
               </div>
@@ -1409,20 +1409,20 @@ export default function AffiliatesPage() {
 
             <div className="p-5 md:p-6 space-y-4">
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-1">
-                <p><span className="font-bold text-slate-500">IBAN:</span> <span className="font-mono font-bold text-slate-900">{payoutAffiliate.paymentDetails?.iban || 'Not set'}</span></p>
-                <p><span className="font-bold text-slate-500">Current payable balance:</span> <span className="font-black text-amber-800">{payoutAffiliate.pendingPayout}</span></p>
-                <p><span className="font-bold text-slate-500">Previously paid:</span> <span className="font-bold text-slate-700">{payoutAffiliate.paidPayout}</span></p>
+                <p><span className="font-bold text-slate-500">IBAN :</span> <span className="font-mono font-bold text-slate-900">{payoutAffiliate.paymentDetails?.iban || 'Non renseigné'}</span></p>
+                <p><span className="font-bold text-slate-500">Solde dû actuel :</span> <span className="font-black text-amber-800">{payoutAffiliate.pendingPayout}</span></p>
+                <p><span className="font-bold text-slate-500">Déjà versé :</span> <span className="font-bold text-slate-700">{payoutAffiliate.paidPayout}</span></p>
               </div>
 
               <div className="space-y-2">
-                <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Transferred Amount (EUR) *</label>
+                <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Montant viré (EUR) *</label>
                 <input 
                   type="number" 
                   step="0.01"
                   required 
                   value={payoutAmount}
                   onChange={(e) => setPayoutAmount(e.target.value)}
-                  placeholder="e.g. 150.00"
+                  placeholder="ex. 150.00"
                   className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-black text-slate-900 focus:outline-none focus:border-[#4A5D23] shadow-sm" 
                 />
               </div>
@@ -1435,7 +1435,7 @@ export default function AffiliatesPage() {
                 disabled={isRecordingPayout}
                 className="px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors disabled:opacity-50"
               >
-                Cancel
+                Annuler
               </button>
               <button 
                 type="button" 
@@ -1444,9 +1444,9 @@ export default function AffiliatesPage() {
                 className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm transition-colors flex items-center gap-2 shadow-sm disabled:opacity-50"
               >
                 {isRecordingPayout ? (
-                  <><Loader2 size={16} className="animate-spin" /> Recording...</>
+                  <><Loader2 size={16} className="animate-spin" /> Enregistrement...</>
                 ) : (
-                  <><CheckCircle2 size={16} /> Confirm Payout</>
+                  <><CheckCircle2 size={16} /> Confirmer le versement</>
                 )}
               </button>
             </div>

@@ -14,9 +14,9 @@ function VariantRow({ v, variants, setVariants, setCroppingImage, variantType }:
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const statusOptions = [
-    { value: 'in_stock', label: 'In stock' },
-    { value: 'sold_out', label: 'Sold out' },
-    { value: 'best_seller', label: 'Best Seller' }
+    { value: 'in_stock', label: 'En stock' },
+    { value: 'sold_out', label: 'Rupture de stock' },
+    { value: 'best_seller', label: 'Best-seller' }
   ];
 
   useEffect(() => {
@@ -66,21 +66,21 @@ function VariantRow({ v, variants, setVariants, setCroppingImage, variantType }:
           value={v.name} 
           onChange={(e) => updateField('name', e.target.value)}
           className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#5E1724]" 
-          placeholder="Variant name..."
+          placeholder="Nom de la variante..."
         />
         <input 
           type="text" 
           value={v.price || ''} 
           onChange={(e) => updateField('price', e.target.value)}
           className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#5E1724]" 
-          placeholder="Price (optional)..."
+          placeholder="Prix (optionnel)..."
         />
         <input 
           type="number" 
           value={v.stock === undefined || v.stock === '' ? '' : v.stock} 
           onChange={(e) => updateField('stock', e.target.value === '' ? '' : parseInt(e.target.value))}
           className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#5E1724]" 
-          placeholder="Stock (optional)"
+          placeholder="Stock (optionnel)"
         />
       </div>
       
@@ -127,7 +127,7 @@ function VariantRow({ v, variants, setVariants, setCroppingImage, variantType }:
       <button 
         onClick={() => setVariants(variants.filter((va: any) => va.id !== v.id))}
         className="p-2 w-full sm:w-auto flex justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors shrink-0"
-        title="Delete variant"
+        title="Supprimer la variante"
       >
         <Trash2 size={16} />
       </button>
@@ -165,12 +165,12 @@ export default function ProductsPage() {
   }, []);
 
   const productStatusOptions = [
-    { value: 'active', label: 'Active (Published)' },
-    { value: 'draft', label: 'Draft (Hidden)' }
+    { value: 'active', label: 'Actif (Publié)' },
+    { value: 'draft', label: 'Brouillon (Masqué)' }
   ];
   const variantTypeOptions = [
-    { value: 'size', label: 'Sizes / Formats' },
-    { value: 'flavor', label: 'Vintages / Cuvees (Show Color)' }
+    { value: 'size', label: 'Tailles / Formats' },
+    { value: 'flavor', label: 'Millésimes / Cuvées (afficher la couleur)' }
   ];
 
   const fetchProducts = async () => {
@@ -225,7 +225,7 @@ export default function ProductsPage() {
   const handleCreateProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newProductForm.name.trim()) {
-      toast.error('Please enter a product name.');
+      toast.error('Veuillez saisir un nom de produit.');
       return;
     }
 
@@ -372,15 +372,15 @@ export default function ProductsPage() {
       });
 
       if (res.success && res.data?.slug) {
-        toast.success(newProductForm.isCollection ? 'Collection created! Opening editor...' : 'Product created!');
+        toast.success(newProductForm.isCollection ? 'Coffret créé ! Ouverture de l’éditeur...' : 'Produit créé !');
         setIsCreateModalOpen(false);
         router.push(`/admin/products/${res.data.slug}`);
       } else {
-        toast.error('Error creating product.');
+        toast.error('Erreur lors de la création du produit.');
       }
     } catch (err: any) {
       console.error(err);
-      toast.error(err.message || 'Creation failed.');
+      toast.error(err.message || 'Échec de la création.');
     } finally {
       setIsCreating(false);
     }
@@ -421,13 +421,13 @@ export default function ProductsPage() {
       if (res.success) {
         setSelectedProduct(null);
         fetchProducts();
-        toast.success("Product saved successfully!");
+        toast.success("Produit enregistré avec succès !");
       } else {
-        toast.error("Save error: " + res.error);
+        toast.error("Erreur lors de l'enregistrement : " + res.error);
       }
     } catch (err) {
       console.error(err);
-      toast.error("An error occurred while saving.");
+      toast.error("Une erreur est survenue lors de l'enregistrement.");
     } finally {
       setIsSaving(false);
     }
@@ -456,13 +456,13 @@ export default function ProductsPage() {
       if (res.success) {
         // Optimistically remove from state
         setProducts(prev => prev.filter(p => p.id !== productToDelete.id));
-        toast.success("Product deleted successfully!");
+        toast.success("Produit supprimé avec succès !");
       } else {
-        toast.error("An error occurred while deleting the product.");
+        toast.error("Une erreur est survenue lors de la suppression du produit.");
       }
     } catch (error) {
       console.error(error);
-      toast.error("An unexpected error occurred.");
+      toast.error("Une erreur inattendue est survenue.");
     } finally {
       setIsDeleting(false);
       setProductToDelete(null);
@@ -479,13 +479,13 @@ export default function ProductsPage() {
     try {
       await toggleProductFeaturedOnHome(product.id, nextFeatured);
       if (nextFeatured) {
-        toast.success(`"${product.name}" is now featured on Home!`);
+        toast.success(`« ${product.name} » est désormais mis en avant sur l'accueil !`);
       } else {
-        toast.success(`"${product.name}" has been removed from Home.`);
+        toast.success(`« ${product.name} » a été retiré de l'accueil.`);
       }
     } catch (err: any) {
       console.error(err);
-      toast.error('Failed to update featured status.');
+      toast.error("Échec de la mise à jour de la mise en avant.");
       // Revert optimistic update
       setProducts(prev => prev.map(p => p.id === product.id ? { ...p, featured_on_home: !nextFeatured } : p));
     }
@@ -497,8 +497,8 @@ export default function ProductsPage() {
       {/* HEADER */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl tracking-tight font-bold text-slate-900">Wines & Tasting Cases</h1>
-          <p className="text-sm text-slate-500 mt-1">Manage individual bottles, curated gift cases, and pre-orders.</p>
+          <h1 className="text-2xl tracking-tight font-bold text-slate-900">Vins & Coffrets Dégustation</h1>
+          <p className="text-sm text-slate-500 mt-1">Gérez vos bouteilles à l'unité, coffrets dégustation et précommandes.</p>
         </div>
         <div className="flex items-center gap-2.5 flex-wrap">
           <button 
@@ -516,7 +516,7 @@ export default function ProductsPage() {
             }}
             className="h-10 px-4 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 shadow-sm shadow-amber-500/20 active:scale-95 cursor-pointer"
           >
-            <Gift size={16} /> + Add Tasting Case / Gift Box
+            <Gift size={16} /> + Ajouter un coffret
           </button>
           <button 
             onClick={() => {
@@ -533,7 +533,7 @@ export default function ProductsPage() {
             }}
             className="h-10 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 shadow-sm active:scale-95 cursor-pointer"
           >
-            <Plus size={16} /> + Single Bottle
+            <Plus size={16} /> + Ajouter un vin
           </button>
         </div>
       </div>
@@ -544,7 +544,7 @@ export default function ProductsPage() {
         {/* MOBILE VIEW (Cards) */}
         <div className="md:hidden flex flex-col">
           {products.length === 0 ? (
-            <div className="p-8 text-center text-slate-500 text-sm">No products found.</div>
+            <div className="p-8 text-center text-slate-500 text-sm">Aucun produit trouvé.</div>
           ) : (
             products.map((product, i) => (
               <div key={i} onClick={() => handleSelectProduct(product)} className="p-4 flex flex-col gap-3 bg-white border-b border-slate-100 last:border-0 hover:bg-slate-50 transition-colors cursor-pointer group">
@@ -561,7 +561,7 @@ export default function ProductsPage() {
                       <span className="text-sm font-bold text-slate-900 leading-tight group-hover:text-[#5E1724] transition-colors">{product.name}</span>
                       {product.is_collection && (
                         <div className="flex items-center gap-1">
-                          <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-black uppercase tracking-wider border border-amber-200">Case</span>
+                          <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-black uppercase tracking-wider border border-amber-200">Coffret</span>
                           <button
                             type="button"
                             onClick={(e) => handleToggleFeaturedOnHome(e, product)}
@@ -570,27 +570,27 @@ export default function ProductsPage() {
                                 ? 'bg-amber-500 text-white shadow-amber-500/20'
                                 : 'bg-slate-100 text-slate-500 border border-slate-200'
                             }`}
-                            title="Toggle featured on Home"
+                            title="Afficher ou masquer sur l'accueil"
                           >
                             <Sparkles size={10} />
-                            {product.featured_on_home ? '✓ Featured' : '○ Hidden'}
+                            {product.featured_on_home ? '✓ En vedette' : '○ Masqué'}
                           </button>
                         </div>
                       )}
                       {product.is_preorder && (
-                        <span className="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 text-[9px] font-black uppercase tracking-wider border border-purple-200">Pre-order</span>
+                        <span className="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 text-[9px] font-black uppercase tracking-wider border border-purple-200">Précommande</span>
                       )}
                     </div>
-                    <span className="text-xs text-slate-500 mt-1">{product.variants > 0 ? `${product.variants} variants` : 'Single bottle'}</span>
+                    <span className="text-xs text-slate-500 mt-1">{product.variants > 0 ? `${product.variants} variantes` : 'Bouteille à l’unité'}</span>
                   </div>
                   <div className="flex flex-col items-end gap-1">
                     <span className={`px-2 py-1 text-[9px] font-bold uppercase tracking-wider rounded-md ${
                       product.status === 'active' ? 'bg-green-100 text-green-600' : 'bg-slate-100 text-slate-500'
                     }`}>
-                      {product.status === 'active' ? 'Active' : 'Draft'}
+                      {product.status === 'active' ? 'Actif' : 'Brouillon'}
                     </span>
                     <span className={`text-xs font-bold mt-1 ${product.inventory > 10 ? 'text-slate-700' : product.inventory > 0 ? 'text-primary' : 'text-red-500'}`}>
-                      {product.inventory} in stock
+                      {product.inventory} en stock
                     </span>
                   </div>
                   <button 
@@ -610,18 +610,18 @@ export default function ProductsPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/50">
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Product</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Featured Home</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Inventory</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Price</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Produit</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Statut</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Accueil</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Stock</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Prix</th>
                 <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {products.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-slate-500 text-sm">No products found.</td>
+                  <td colSpan={6} className="px-6 py-12 text-center text-slate-500 text-sm">Aucun produit trouvé.</td>
                 </tr>
               ) : (
                 products.map((product, i) => (
@@ -640,16 +640,16 @@ export default function ProductsPage() {
                             <span className="text-sm font-bold text-slate-900 group-hover:text-[#5E1724] transition-colors">{product.name}</span>
                             {product.is_collection && (
                               <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-black uppercase tracking-wider border border-amber-200">
-                                Case
+                                Coffret
                               </span>
                             )}
                             {product.is_preorder && (
                               <span className="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 text-[9px] font-black uppercase tracking-wider border border-purple-200">
-                                Pre-order
+                                Précommande
                               </span>
                             )}
                           </div>
-                          <span className="text-xs text-slate-500 mt-0.5">{product.variants > 0 ? `${product.variants} variants` : 'Single bottle'}</span>
+                          <span className="text-xs text-slate-500 mt-0.5">{product.variants > 0 ? `${product.variants} variantes` : 'Bouteille à l’unité'}</span>
                         </div>
                       </div>
                     </td>
@@ -657,7 +657,7 @@ export default function ProductsPage() {
                       <span className={`px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full ${
                         product.status === 'active' ? 'bg-green-100 text-green-600' : 'bg-slate-100 text-slate-500'
                       }`}>
-                        {product.status === 'active' ? 'Active' : 'Draft'}
+                        {product.status === 'active' ? 'Actif' : 'Brouillon'}
                       </span>
                     </td>
                     <td className="px-6 py-4">
@@ -670,10 +670,10 @@ export default function ProductsPage() {
                               ? 'bg-amber-500 text-white shadow-amber-500/20 hover:bg-amber-600'
                               : 'bg-slate-100 text-slate-500 border border-slate-200 hover:bg-slate-200'
                           }`}
-                          title={product.featured_on_home ? "Click to hide from Home" : "Click to feature on Home"}
+                          title={product.featured_on_home ? "Cliquer pour masquer de l'accueil" : "Cliquer pour mettre en avant sur l'accueil"}
                         >
                           <Sparkles size={13} className={product.featured_on_home ? 'text-amber-100' : 'text-slate-400'} />
-                          {product.featured_on_home ? '✓ Featured' : '○ Hidden'}
+                          {product.featured_on_home ? '✓ En vedette' : '○ Masqué'}
                         </button>
                       ) : (
                         <span className="text-slate-300 text-xs">—</span>
@@ -681,7 +681,7 @@ export default function ProductsPage() {
                     </td>
                     <td className="px-6 py-4">
                       <span className={`text-sm font-bold ${product.inventory > 10 ? 'text-slate-700' : product.inventory > 0 ? 'text-primary' : 'text-red-500'}`}>
-                        {product.inventory} in stock
+                        {product.inventory} en stock
                       </span>
                     </td>
                     <td className="px-6 py-4">
@@ -691,7 +691,7 @@ export default function ProductsPage() {
                       <button 
                         onClick={(e) => handleDeleteClick(e, product)}
                         className="p-2 inline-flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                        title="Delete product"
+                        title="Supprimer le produit"
                       >
                         <Trash2 size={16} />
                       </button>
@@ -710,7 +710,7 @@ export default function ProductsPage() {
           <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" onClick={() => setSelectedProduct(null)} />
           <div className="relative bg-white w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl animate-in fade-in zoom-in-95 duration-200 custom-scrollbar">
             <div className="p-5 md:p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-              <h2 className="text-lg md:text-xl font-black text-slate-900">Edit Product</h2>
+              <h2 className="text-lg md:text-xl font-black text-slate-900">Modifier le produit</h2>
               <button onClick={() => setSelectedProduct(null)} className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-200/50 text-slate-500 hover:bg-slate-200 hover:text-slate-900 transition-colors">
                 <X size={16} />
               </button>
@@ -725,7 +725,7 @@ export default function ProductsPage() {
                      <ImageIcon className="text-slate-300 w-full h-full p-4 group-hover:opacity-50 transition-opacity" />
                    )}
                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-900 bg-white/90 px-2 py-1 rounded-md shadow-sm">Change</span>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-900 bg-white/90 px-2 py-1 rounded-md shadow-sm">Modifier</span>
                    </div>
                    <input 
                      type="file" 
@@ -740,7 +740,7 @@ export default function ProductsPage() {
                 </label>
                 <div className="flex-1 w-full space-y-3">
                   <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Product Name</label>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Nom du produit</label>
                     <input 
                       type="text" 
                       value={selectedProduct.name} 
@@ -748,13 +748,13 @@ export default function ProductsPage() {
                       className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:border-[#5E1724] shadow-sm" 
                     />
                   </div>
-                  <p className="text-xs text-slate-500">ID: {selectedProduct.id}</p>
+                  <p className="text-xs text-slate-500">ID : {selectedProduct.id}</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className={`space-y-2 ${selectedProduct.variant_type === 'size' ? 'col-span-2' : ''}`}>
-                  <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Price (EUR)</label>
+                  <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Prix (EUR)</label>
                   <input 
                     type="text" 
                     value={selectedProduct.price.replace(' EUR', '')} 
@@ -764,7 +764,7 @@ export default function ProductsPage() {
                 </div>
                 {selectedProduct.variant_type !== 'size' && (
                   <div className="space-y-2">
-                    <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Total Inventory</label>
+                    <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Stock total</label>
                     <input 
                       type="number" 
                       value={selectedProduct.inventory} 
@@ -777,13 +777,13 @@ export default function ProductsPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Product Status</label>
+                  <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Statut du produit</label>
                   <div className="relative w-full" ref={statusDropdownRef}>
                     <button 
                       onClick={() => setIsStatusDropdownOpen(!isStatusDropdownOpen)}
                       className="w-full flex items-center justify-between bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 hover:border-[#5E1724] transition-colors focus:outline-none focus:border-[#5E1724] shadow-sm"
                     >
-                      {productStatusOptions.find(o => o.value === selectedProduct.status)?.label || 'Select...'}
+                      {productStatusOptions.find(o => o.value === selectedProduct.status)?.label || 'Sélectionner...'}
                       <ChevronDown size={16} className={`transition-transform duration-200 ${isStatusDropdownOpen ? 'rotate-180' : ''}`} />
                     </button>
                     {isStatusDropdownOpen && (
@@ -803,13 +803,13 @@ export default function ProductsPage() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Variant Type</label>
+                  <label className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">Type de variante</label>
                   <div className="relative w-full" ref={variantTypeDropdownRef}>
                     <button 
                       onClick={() => setIsVariantTypeDropdownOpen(!isVariantTypeDropdownOpen)}
                       className="w-full flex items-center justify-between bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 hover:border-[#5E1724] transition-colors focus:outline-none focus:border-[#5E1724] shadow-sm"
                     >
-                      {variantTypeOptions.find(o => o.value === (selectedProduct.variant_type || 'size'))?.label || 'Select...'}
+                      {variantTypeOptions.find(o => o.value === (selectedProduct.variant_type || 'size'))?.label || 'Sélectionner...'}
                       <ChevronDown size={16} className={`transition-transform duration-200 ${isVariantTypeDropdownOpen ? 'rotate-180' : ''}`} />
                     </button>
                     {isVariantTypeDropdownOpen && (
@@ -833,12 +833,12 @@ export default function ProductsPage() {
               {/* VARIANTS SECTION */}
               <div className="pt-6 border-t border-slate-100 space-y-4">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-[12px] font-black text-slate-900 uppercase tracking-wider">Product Variants</h4>
+                  <h4 className="text-[12px] font-black text-slate-900 uppercase tracking-wider">Variantes du produit</h4>
                   <button 
                     onClick={() => setVariants([...variants, { id: Date.now().toString(), name: '', image: null, price: '', stock: '', status: 'in_stock' }])}
                     className="text-[10px] font-bold uppercase tracking-wider text-[#5E1724] hover:text-[#3D0E17] flex items-center gap-1 bg-[#5E1724]/10 px-3 py-1.5 rounded-lg transition-colors"
                   >
-                    <Plus size={14} /> Add Variant
+                    <Plus size={14} /> Ajouter une variante
                   </button>
                 </div>
                 
@@ -848,7 +848,7 @@ export default function ProductsPage() {
                   ))}
                   {variants.length === 0 && (
                     <div className="text-center py-6 border-2 border-dashed border-slate-100 rounded-xl">
-                      <p className="text-xs text-slate-400 font-bold">This product has no variants yet.</p>
+                      <p className="text-xs text-slate-400 font-bold">Ce produit n'a pas encore de variantes.</p>
                     </div>
                   )}
                 </div>
@@ -861,7 +861,7 @@ export default function ProductsPage() {
                 disabled={isSaving}
                 className="w-full h-12 bg-[#5E1724] text-black rounded-xl font-bold hover:bg-[#3D0E17] transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
               >
-                {isSaving ? 'Saving...' : <><Save size={18} /> Save Changes</>}
+                {isSaving ? 'Enregistrement...' : <><Save size={18} /> Enregistrer</>}
               </button>
               <button 
                 onClick={() => {
@@ -871,7 +871,7 @@ export default function ProductsPage() {
                 }} 
                 className="w-full h-12 bg-white border border-red-200 text-red-600 rounded-xl font-bold hover:bg-red-50 hover:border-red-300 transition-colors flex items-center justify-center gap-2 shadow-sm"
               >
-                <Trash2 size={18} /> Delete Product
+                <Trash2 size={18} /> Supprimer le produit
               </button>
             </div>
           </div>
@@ -886,9 +886,9 @@ export default function ProductsPage() {
             <div className="mx-auto w-12 h-12 bg-red-100 text-red-500 rounded-full flex items-center justify-center mb-4">
               <Trash2 size={24} />
             </div>
-            <h3 className="text-lg font-black text-slate-900 mb-2">Delete this product?</h3>
+            <h3 className="text-lg font-black text-slate-900 mb-2">Supprimer ce produit ?</h3>
             <p className="text-sm text-slate-500 mb-6">
-              Are you sure you want to delete <strong className="text-slate-800">{productToDelete.name}</strong>? This action cannot be undone.
+              Voulez-vous vraiment supprimer <strong className="text-slate-800">{productToDelete.name}</strong> ? Cette action est irréversible.
             </p>
             <div className="flex items-center gap-3">
               <button 
@@ -896,14 +896,14 @@ export default function ProductsPage() {
                 disabled={isDeleting}
                 className="flex-1 px-4 py-2.5 bg-slate-100 text-slate-700 font-bold rounded-xl hover:bg-slate-200 transition-colors disabled:opacity-50"
               >
-                Cancel
+                Annuler
               </button>
               <button 
                 onClick={handleConfirmDelete}
                 disabled={isDeleting}
                 className="flex-1 px-4 py-2.5 bg-red-500 text-white font-bold rounded-xl hover:bg-red-600 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
               >
-                {isDeleting ? 'Deleting...' : 'Yes, Delete'}
+                {isDeleting ? 'Suppression...' : 'Oui, supprimer'}
               </button>
             </div>
           </div>
@@ -942,12 +942,12 @@ export default function ProductsPage() {
                 </div>
                 <div>
                   <h3 className="text-xl font-bold text-slate-800">
-                    {newProductForm.isCollection ? 'Create Tasting Case / Box' : 'Create New Wine'}
+                    {newProductForm.isCollection ? 'Créer un coffret dégustation' : 'Ajouter un nouveau vin'}
                   </h3>
                   <p className="text-xs text-slate-500 font-medium">
                     {newProductForm.isCollection 
-                      ? 'Curated gift case with dynamic selection of included bottles' 
-                      : 'Individual cellar bottle listing'}
+                      ? 'Coffret cadeau avec sélection dynamique des bouteilles incluses' 
+                      : 'Fiche produit pour une bouteille de cave à l’unité'}
                   </p>
                 </div>
               </div>
@@ -978,7 +978,7 @@ export default function ProductsPage() {
                   }`}
                 >
                   <Sparkles className="w-4 h-4" />
-                  Single Bottle
+                  Bouteille à l’unité
                 </button>
                 <button
                   type="button"
@@ -995,20 +995,20 @@ export default function ProductsPage() {
                   }`}
                 >
                   <Gift className="w-4 h-4" />
-                  Tasting Case / Box
+                  Coffret dégustation
                 </button>
               </div>
 
               {/* Title / Name */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  {newProductForm.isCollection ? 'Case Title' : 'Wine Title'} *
+                  {newProductForm.isCollection ? 'Titre du coffret' : 'Nom du vin'} *
                 </label>
                 <input
                   type="text"
                   value={newProductForm.name}
                   onChange={(e) => setNewProductForm(f => ({ ...f, name: e.target.value }))}
-                  placeholder={newProductForm.isCollection ? 'e.g. Grand Cru Discovery Box (6 bottles)' : 'e.g. Château Margaux Pavillon Rouge 2019'}
+                  placeholder={newProductForm.isCollection ? 'ex. Coffret Découverte Grands Crus (6 bouteilles)' : 'ex. Château Margaux Pavillon Rouge 2019'}
                   className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5E1724]/30 focus:border-[#5E1724]"
                 />
               </div>
@@ -1016,13 +1016,13 @@ export default function ProductsPage() {
               {/* Producer / Brand */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Estate / Producer
+                  Domaine / Producteur
                 </label>
                 <input
                   type="text"
                   value={newProductForm.brand}
                   onChange={(e) => setNewProductForm(f => ({ ...f, brand: e.target.value }))}
-                  placeholder="e.g. WeVino Selection"
+                  placeholder="ex. WeVino Selection"
                   className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5E1724]/30 focus:border-[#5E1724]"
                 />
               </div>
@@ -1031,7 +1031,7 @@ export default function ProductsPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Sale Price (EUR) *
+                    Prix de vente (EUR) *
                   </label>
                   <input
                     type="number"
@@ -1042,7 +1042,7 @@ export default function ProductsPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Compare-at Price (EUR)
+                    Ancien prix / Prix barré (EUR)
                   </label>
                   <input
                     type="number"
@@ -1060,8 +1060,8 @@ export default function ProductsPage() {
                     <Clock className="w-4 h-4" />
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-amber-950">Enable Pre-order</div>
-                    <div className="text-[11px] text-amber-800/80">Displays the PRE-ORDER badge on the storefront</div>
+                    <div className="text-xs font-bold text-amber-950">Activer la précommande</div>
+                    <div className="text-[11px] text-amber-800/80">Affiche le badge PRÉCOMMANDE sur la boutique</div>
                   </div>
                 </div>
                 <input
@@ -1079,13 +1079,13 @@ export default function ProductsPage() {
               {/* Badge */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Badge (optional)
+                  Badge (optionnel)
                 </label>
                 <input
                   type="text"
                   value={newProductForm.badge}
                   onChange={(e) => setNewProductForm(f => ({ ...f, badge: e.target.value }))}
-                  placeholder={newProductForm.isPreorder ? 'PRE-ORDER' : newProductForm.isCollection ? 'GIFT CASE' : 'BESTSELLER'}
+                  placeholder={newProductForm.isPreorder ? 'PRÉCOMMANDE' : newProductForm.isCollection ? 'COFFRET' : 'BEST-SELLER'}
                   className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5E1724]/30 focus:border-[#5E1724]"
                 />
               </div>
@@ -1098,7 +1098,7 @@ export default function ProductsPage() {
                 disabled={isCreating}
                 className="flex-1 px-4 py-3 bg-slate-100 text-slate-700 font-bold rounded-xl hover:bg-slate-200 transition-colors disabled:opacity-50 text-sm"
               >
-                Cancel
+                Annuler
               </button>
               <button 
                 type="button"
@@ -1106,8 +1106,8 @@ export default function ProductsPage() {
                 disabled={isCreating || !newProductForm.name.trim()}
                 className="flex-1 px-4 py-3 bg-[#5E1724] text-white font-bold rounded-xl hover:bg-[#3d4d1d] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 text-sm shadow-md"
               >
-                {isCreating ? 'Creating...' : (
-                  newProductForm.isCollection ? 'Create & Configure' : 'Create Product'
+                {isCreating ? 'Création...' : (
+                  newProductForm.isCollection ? 'Créer et configurer' : 'Créer le produit'
                 )}
               </button>
             </div>

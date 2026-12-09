@@ -15,7 +15,7 @@ export default function AdminLoginPage() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password) {
-      setError('Please enter both your email address and password.');
+      setError('Veuillez saisir votre adresse e-mail et votre mot de passe.');
       return;
     }
 
@@ -34,8 +34,8 @@ export default function AdminLoginPage() {
         // Full navigation clears any cached RSC redirect on /admin and ensures AdminLayout mounts with the sidebar
         window.location.assign('/admin');
       }
-    } catch (err: any) {
-      setError(err?.message || 'Authentication error.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Erreur d'authentification.");
       setLoading(false);
     }
   };
@@ -55,13 +55,13 @@ export default function AdminLoginPage() {
 
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#E6DDD0] text-[#5E1724] text-xs font-bold tracking-wider uppercase mb-2.5 shadow-2xs">
             <KeyRound size={13} className="text-[#C8A253]" />
-            <span>Admin Console</span>
+            <span>Console Admin</span>
           </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-bold tracking-tight text-[#190D10]">
-            Secure Sign In
+            Connexion sécurisée
           </h1>
           <p className="text-xs text-[#66585B] font-medium mt-1.5">
-            Restricted access for authorized administrators only
+            Accès restreint aux administrateurs autorisés uniquement
           </p>
         </div>
 
@@ -79,7 +79,7 @@ export default function AdminLoginPage() {
             {/* Email Field */}
             <div className="space-y-1.5">
               <label className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#190D10]/80 block">
-                Administrator Email
+                E-mail administrateur
               </label>
               <div className="relative">
                 <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#66585B]">
@@ -88,9 +88,10 @@ export default function AdminLoginPage() {
                 <input
                   type="email"
                   required
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="jdeweghe@wevino.be"
+                  placeholder="Entrez votre e-mail administrateur"
                   className="w-full pl-10 pr-4 py-3 bg-[#FAF6F0]/65 hover:bg-[#FAF6F0] focus:bg-white border border-[#E6DDD0] focus:border-[#5E1724] rounded-xl text-xs sm:text-sm font-semibold text-[#190D10] placeholder:text-[#66585B]/60 focus:outline-none focus:ring-2 focus:ring-[#5E1724]/15 transition-all"
                 />
               </div>
@@ -100,7 +101,7 @@ export default function AdminLoginPage() {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#190D10]/80 block">
-                  Password
+                  Mot de passe
                 </label>
               </div>
               <div className="relative">
@@ -118,7 +119,7 @@ export default function AdminLoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-[#66585B] hover:text-[#5E1724] p-1 rounded-md transition-colors cursor-pointer"
                   tabIndex={-1}
                 >
@@ -136,12 +137,12 @@ export default function AdminLoginPage() {
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin text-[#C8A253]" />
-                  <span>Verifying credentials...</span>
+                  <span>Vérification des identifiants...</span>
                 </>
               ) : (
                 <>
                   <ShieldCheck size={18} className="text-[#C8A253]" />
-                  <span>Sign In to Console</span>
+                  <span>Accéder à la console</span>
                 </>
               )}
             </button>
@@ -150,14 +151,14 @@ export default function AdminLoginPage() {
             <div className="pt-3 text-center border-t border-[#E6DDD0]/80">
               <span className="text-[11px] text-[#66585B] font-medium flex items-center justify-center gap-1.5">
                 <ShieldCheck size={14} className="text-[#C8A253]" />
-                WeVino Protected Management System
+                Système de gestion protégé WeVino
               </span>
             </div>
           </form>
         </div>
 
         <p className="text-center mt-6 text-[11px] text-[#66585B] font-medium tracking-wide">
-          WEVINO® · Cellar Management Console · Liedekerke
+          WEVINO® · Console de gestion de la cave · Liedekerke
         </p>
       </div>
     </div>

@@ -15,8 +15,8 @@ export function VariantsEditor({ product, onChange }: VariantsEditorProps) {
   const [openDropdown, setOpenDropdown] = useState<number | null>(null);
 
   const statusOptions = [
-    { value: 'in_stock', label: 'In Stock' },
-    { value: 'sold_out', label: 'Sold Out' },
+    { value: 'in_stock', label: 'En stock' },
+    { value: 'sold_out', label: 'Rupture de stock' },
   ];
 
   const handleUpdateOption = (index: number, field: string, value: any) => {
@@ -42,14 +42,14 @@ export function VariantsEditor({ product, onChange }: VariantsEditorProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-lg font-black text-slate-900">Product Variants</h3>
-          <p className="text-sm text-slate-500 font-medium">Manage bottle formats, vintages, or options</p>
+          <h3 className="text-lg font-black text-slate-900">Variantes du produit</h3>
+          <p className="text-sm text-slate-500 font-medium">Gérez les formats de bouteilles, millésimes ou options</p>
         </div>
         <button
           onClick={handleAddOption}
           className="h-10 px-4 rounded-xl bg-slate-900 text-white text-sm font-bold flex items-center gap-2 hover:bg-slate-800 transition-colors"
         >
-          <Plus size={16} /> Add Variant
+          <Plus size={16} /> Ajouter une variante
         </button>
       </div>
 
@@ -63,7 +63,7 @@ export function VariantsEditor({ product, onChange }: VariantsEditorProps) {
               {/* Name */}
               <div className="flex-1 grid grid-cols-2 gap-3 w-full">
                 <div>
-                  <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Name (FR)</label>
+                  <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Nom (FR)</label>
                   <input 
                     type="text" 
                     value={namePrimary || ''}
@@ -72,7 +72,7 @@ export function VariantsEditor({ product, onChange }: VariantsEditorProps) {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Name (EN)</label>
+                  <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Nom (EN)</label>
                   <input 
                     type="text" 
                     value={nameEN || ''}
@@ -84,7 +84,7 @@ export function VariantsEditor({ product, onChange }: VariantsEditorProps) {
 
               {/* Optional price */}
               <div className="w-full md:w-32">
-                <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Price (optional)</label>
+                <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Prix (optionnel)</label>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
                     <Tag size={14} />
@@ -101,7 +101,7 @@ export function VariantsEditor({ product, onChange }: VariantsEditorProps) {
 
               {/* Status */}
               <div className="relative w-full md:w-36">
-                <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Status</label>
+                <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block">Statut</label>
                 <button 
                   onClick={() => setOpenDropdown(openDropdown === idx ? null : idx)}
                   className="w-full flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 h-10 text-sm font-bold text-slate-700 hover:border-[#5E1724] transition-colors"
@@ -128,7 +128,7 @@ export function VariantsEditor({ product, onChange }: VariantsEditorProps) {
               {/* Color (only for flavors/categories) */}
               {isFlavor && (
                 <div className="w-full md:w-20">
-                  <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block text-center">Color</label>
+                  <label className="text-[10px] font-black uppercase text-slate-400 mb-1 block text-center">Couleur</label>
                   <div className="flex justify-center">
                     <label 
                       className="relative w-10 h-10 rounded-xl border border-slate-200 flex items-center justify-center cursor-pointer overflow-hidden transition-colors hover:border-[#5E1724]"
@@ -159,7 +159,7 @@ export function VariantsEditor({ product, onChange }: VariantsEditorProps) {
 
         {variants.options.length === 0 && (
           <div className="text-center p-8 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
-            <p className="text-sm font-bold text-slate-500">No variants added yet.</p>
+            <p className="text-sm font-bold text-slate-500">Aucune variante ajoutée pour le moment.</p>
           </div>
         )}
       </div>
